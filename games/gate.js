@@ -23,7 +23,7 @@
     "#shh-gate button:focus-visible{outline:3px solid #f2b134;outline-offset:2px}" +
     "#shh-gate button svg{width:22px;height:22px;background:#fff;border-radius:50%;padding:3px}" +
     "#shh-gate .msg{min-height:1.4em;margin-top:12px;font-size:14px;color:#c4462a;font-weight:700}" +
-    "#shh-gate .note{margin-top:16px;font-size:12.5px;color:#9a7465;line-height:1.5}" +
+    "#shh-gate .note{margin-top:12px;font-size:12px;color:#a8877a;line-height:1.4}" +
     "#shh-gate a{color:#c4462a;font-weight:700}" +
     "#shh-badge{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));z-index:2147482999;font:700 12.5px/1 'Noto Sans TC','Microsoft JhengHei',sans-serif;background:#fff6eee6;color:#7a4630;border:1px solid #f0c9a8;border-radius:999px;padding:6px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 14px #0000001a;cursor:pointer;max-width:90vw}" +
     "#shh-badge b{color:#3a1d12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}" +
@@ -42,7 +42,7 @@
     "<p>請先用 Google 帳號登入再開始。</p>" +
     '<button type="button" id="shh-login" disabled><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.7-2.9-.7-4.7s.3-3.3.7-4.7l-7.8-6.1C1 16.5 0 20.1 0 24s1 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>載入中…</span></button>' +
     '<div class="msg" id="shh-msg" aria-live="polite"></div>' +
-    '<div class="note">登入後會記錄您的姓名、Email、遊玩時間與使用時長，僅供雙和醫院護理部教學評估使用。</div>' +
+    '<div class="note">登入即記錄使用時間，供教學評估</div>' +
     "</div>";
   function mountGate() { if (!gate.isConnected) document.body.appendChild(gate); gate.querySelector("#shh-t").textContent = info.title; }
   if (document.body) mountGate(); else document.addEventListener("DOMContentLoaded", mountGate);

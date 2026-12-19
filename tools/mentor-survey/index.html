@@ -1,0 +1,900 @@
+<!doctype html><html><head>
+<script src="../claude-shim.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>導師關係滿意度問卷｜雙和醫院護理教育</title>
+<style>
+  /* Layout: navy header band, single centered form column; admin view widens to a dashboard grid */
+  :root{
+    --navy:#16324F; --blue:#2E75B6; --blue-tint:#EAF2FB;
+    --amber:#C9922B; --amber-tint:#FBF2E1; --amber-ink:#8A5F17;
+    --bg:#F4F6F9; --card:#FFFFFF; --ink:#1F2937; --sub:#5B6B7C; --line:#DCE4EC; --soft:#EEF2F6; --field:#FBFCFE; --track:#E7ECF2;
+    --good:#3C8F6E; --warn:#C0574B; --warn-tint:#FBECEA;
+    --head-a:#16324F; --head-b:#1F4E79; --head-c:#2E75B6;
+    --font:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --navy:#CFE0F3; --blue:#5B9BD8; --blue-tint:#1C3047;
+      --amber:#E0AE52; --amber-tint:#3A2E17; --amber-ink:#F0CD8A;
+      --bg:#0F1720; --card:#16212D; --ink:#E5ECF3; --sub:#9AABBD; --line:#2A3948; --soft:#22303E; --field:#1A2632; --track:#2A3948;
+      --good:#5FB892; --warn:#E3867B; --warn-tint:#3A1F1C;
+      --head-a:#0D2138; --head-b:#15385A; --head-c:#1F5A91;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --navy:#CFE0F3; --blue:#5B9BD8; --blue-tint:#1C3047;
+    --amber:#E0AE52; --amber-tint:#3A2E17; --amber-ink:#F0CD8A;
+    --bg:#0F1720; --card:#16212D; --ink:#E5ECF3; --sub:#9AABBD; --line:#2A3948; --soft:#22303E; --field:#1A2632; --track:#2A3948;
+    --good:#5FB892; --warn:#E3867B; --warn-tint:#3A1F1C;
+    --head-a:#0D2138; --head-b:#15385A; --head-c:#1F5A91;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); -webkit-font-smoothing:antialiased;}
+  .topbar{ background:linear-gradient(135deg, var(--head-a), var(--head-b) 55%, var(--head-c)); color:#fff; padding-block:30px 40px; padding-inline:16px; position:relative; overflow:hidden;}
+  .topbar::after{ content:""; position:absolute; right:-60px; top:-70px; width:280px; height:280px; border-radius:50%; background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.14), transparent 70%); pointer-events:none;}
+  .topbar-inner{ max-width:1040px; margin:0 auto; position:relative;}
+  .eyebrow{ font-size:12px; letter-spacing:.22em; opacity:.8; font-weight:700;}
+  h1{ font-weight:700; font-size:clamp(22px,3.4vw,30px); margin:8px 0 6px; text-wrap:balance;}
+  .lede{ color:rgba(255,255,255,.88); font-size:14px; max-width:620px; line-height:1.7; margin:0;}
+  .nav{ display:flex; gap:8px; margin-top:20px; flex-wrap:wrap;}
+  .nav button{ background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.35); padding:7px 16px; border-radius:20px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit;}
+  .nav button.active{ background:#fff; color:#16324F; border-color:#fff;}
+  .nav button:focus-visible, .btn:focus-visible, .role-opt:focus-visible, .likert-opt:focus-visible{ outline:2px solid var(--amber); outline-offset:2px;}
+
+  .wrap{ max-width:800px; margin:-16px auto 60px; padding-inline:16px; position:relative;}
+  .wrap.wide{ max-width:1040px;}
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px 22px 20px; box-shadow:0 1px 2px rgba(20,30,50,.04); margin-bottom:18px; min-width:0;}
+  .card h2{ font-size:16px; margin:0 0 4px; color:var(--navy);}
+  .hint{ color:var(--sub); font-size:12.5px; margin:0 0 16px; line-height:1.6;}
+
+  .role-toggle{ display:flex; gap:10px; margin-bottom:16px;}
+  .role-opt{ flex:1; border:1.5px solid var(--line); border-radius:10px; padding:12px; text-align:center; cursor:pointer; font-weight:700; font-size:13.5px; color:var(--sub); background:var(--card); font-family:inherit; transition:all .15s;}
+  .role-opt.selected{ border-color:var(--blue); background:var(--blue-tint); color:var(--navy);}
+
+  .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;}
+  @media (max-width:560px){ .row{ grid-template-columns:1fr;} }
+  label{ font-size:12px; color:var(--sub); font-weight:700; display:block; margin-bottom:4px;}
+  .req{ color:var(--warn);}
+  input[type=text], input[type=number], input[type=password]{ width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font-family:inherit; font-size:13.5px; background:var(--field); color:var(--ink);}
+  input:focus, textarea:focus{ outline:2px solid var(--blue); outline-offset:1px; border-color:var(--blue);}
+  textarea{ width:100%; min-height:80px; padding:10px; border:1px solid var(--line); border-radius:8px; font-family:inherit; font-size:13.5px; resize:vertical; background:var(--field); color:var(--ink);}
+
+  .instruction{ background:var(--blue-tint); color:var(--navy); border-radius:10px; padding:12px 14px; font-size:13px; line-height:1.65; margin-bottom:6px;}
+  .instruction b{ font-weight:700;}
+  .dim-label{ display:inline-block; font-size:11.5px; font-weight:700; letter-spacing:.03em; color:var(--navy); background:var(--blue-tint); padding:3px 10px; border-radius:20px; margin:22px 0 8px;}
+  .dim-label.sat{ background:var(--amber-tint); color:var(--amber-ink);}
+  .likert{ padding:12px 0; border-bottom:1px solid var(--soft);}
+  .likert:last-child{ border-bottom:none;}
+  .likert.missing .likert-q{ color:var(--warn);}
+  .likert-q{ font-size:13.5px; margin-bottom:10px; line-height:1.55; display:flex; gap:8px;}
+  .qno{ flex:none; font-variant-numeric:tabular-nums; color:var(--sub); font-weight:700; min-width:22px;}
+  .likert-scale{ display:grid; grid-template-columns:repeat(5,1fr); gap:6px;}
+  .likert-opt{ border:1px solid var(--line); border-radius:8px; padding:8px 2px; text-align:center; cursor:pointer; font-size:12px; color:var(--sub); background:var(--card); font-family:inherit; transition:all .12s;}
+  .likert-opt small{ display:block; font-size:9.5px; margin-top:2px; opacity:.8;}
+  .likert-opt.selected{ background:var(--blue); border-color:var(--blue); color:#fff;}
+
+  .btn{ border:none; border-radius:9px; padding:11px 20px; font-family:inherit; font-weight:700; font-size:14px; cursor:pointer;}
+  .btn-primary{ background:var(--blue); color:#fff; width:100%; margin-top:6px;}
+  .btn-primary:hover{ box-shadow:0 4px 12px rgba(46,117,182,.35);}
+  .btn-ghost{ background:transparent; color:var(--sub); border:1px solid var(--line); padding:9px 14px; font-size:13px;}
+  .btn-ghost:hover{ background:var(--soft);}
+  .btn:disabled{ opacity:.6; cursor:default;}
+  .btn-small{ padding:6px 12px; font-size:12.5px;}
+
+  .msg{ border-radius:9px; padding:10px 12px; font-size:13px; margin:10px 0 0; line-height:1.55;}
+  .msg.error{ background:var(--warn-tint); color:var(--warn);}
+  .msg.info{ background:var(--blue-tint); color:var(--navy);}
+  .confirm-bar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--amber-tint); color:var(--amber-ink); border-radius:9px; padding:10px 12px; font-size:13px; margin-bottom:12px;}
+  .confirm-bar span{ flex:1 1 200px;}
+
+  .success{ text-align:center; padding:50px 20px;}
+  .success .check{ width:56px; height:56px; border-radius:50%; background:var(--good); color:#fff; display:flex; align-items:center; justify-content:center; font-size:28px; margin:0 auto 16px;}
+  .success h2{ color:var(--navy); font-size:19px;}
+  .success p{ color:var(--sub); font-size:13.5px;}
+
+  .gate{ max-width:360px; margin:60px auto;}
+  .gate input{ text-align:center; margin:14px 0;}
+  .stat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px;}
+  @media (max-width:800px){ .stat-grid{ grid-template-columns:repeat(2,1fr);} }
+  .stat-box{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px;}
+  .stat-box .num{ font-size:26px; font-weight:900; color:var(--navy); font-variant-numeric:tabular-nums;}
+  .stat-box .lbl{ font-size:11.5px; color:var(--sub); font-weight:700; margin-top:2px;}
+
+  .legend{ display:flex; gap:16px; font-size:12px; color:var(--sub); margin-bottom:8px; flex-wrap:wrap;}
+  .legend i{ display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px;}
+  .cmp-row{ display:grid; grid-template-columns:120px 1fr; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--soft);}
+  .cmp-row:last-child{ border-bottom:none;}
+  @media (max-width:560px){ .cmp-row{ grid-template-columns:1fr; gap:6px;} }
+  .cmp-row .name{ font-size:12.5px; font-weight:700;}
+  .cmp-row .name small{ display:block; color:var(--sub); font-weight:400; font-size:11px;}
+  .bars{ display:grid; gap:5px; min-width:0;}
+  .bar-line{ display:grid; grid-template-columns:1fr 44px; gap:10px; align-items:center;}
+  .bar-track{ height:9px; background:var(--track); border-radius:6px; overflow:hidden;}
+  .bar-fill{ height:100%; border-radius:6px;}
+  .bar-fill.mentor{ background:var(--blue);}
+  .bar-fill.mentee{ background:var(--amber);}
+  .bar-line .val{ font-size:12.5px; font-weight:700; text-align:right; font-variant-numeric:tabular-nums;}
+
+  .table-wrap{ overflow-x:auto;}
+  table.resp{ width:100%; border-collapse:collapse; font-size:12.5px; margin-top:6px; font-variant-numeric:tabular-nums;}
+  table.resp th{ text-align:left; color:var(--sub); font-size:11px; letter-spacing:.03em; border-bottom:1px solid var(--line); padding:7px 6px; white-space:nowrap;}
+  table.resp td{ padding:8px 6px; border-bottom:1px solid var(--soft); vertical-align:top;}
+  .role-chip{ font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:10px; white-space:nowrap;}
+  .role-chip.mentor{ background:var(--blue-tint); color:var(--navy);}
+  .role-chip.mentee{ background:var(--amber-tint); color:var(--amber-ink);}
+  .gap-pos{ color:var(--warn); font-weight:700;}
+  .gap-neg{ color:var(--good); font-weight:700;}
+  .toolbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;}
+  .toolbar .actions{ display:flex; gap:8px; flex-wrap:wrap;}
+  .check-line{ display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--sub); font-weight:400; margin:0;}
+  .report-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap;}
+  .report-head .actions{ display:flex; gap:8px; flex-wrap:wrap;}
+  .btn-inline{ width:auto; margin-top:0; padding:9px 16px; font-size:13px;}
+  #report-out:empty{ display:none;}
+  .rep{ margin-top:18px; border-top:1px solid var(--line); padding-top:6px;}
+  .rep .demo-banner{ background:var(--amber-tint); color:var(--amber-ink); border-radius:9px; padding:10px 12px; font-size:13px; font-weight:700; margin:12px 0 4px;}
+  .rep .meta{ color:var(--sub); font-size:12px; margin:10px 0 0;}
+  .rep h3{ font-size:14.5px; color:var(--navy); margin:22px 0 8px; padding-left:10px; border-left:3px solid var(--blue);}
+  .rep p, .rep li{ font-size:13.5px; line-height:1.7; max-width:72ch;}
+  .rep ul{ padding-left:20px; margin:6px 0;}
+  .rep .note{ color:var(--sub); font-size:12px;}
+  .rep table.resp td.num, .rep table.resp th.num{ text-align:right;}
+  .sig{ font-weight:700; color:var(--navy);}
+  .prio{ font-size:11px; font-weight:700; padding:2px 9px; border-radius:10px; white-space:nowrap; display:inline-block;}
+  .prio.high{ background:var(--warn-tint); color:var(--warn);}
+  .prio.mid{ background:var(--amber-tint); color:var(--amber-ink);}
+  .prio.low{ background:var(--blue-tint); color:var(--navy);}
+  .plan-table td{ min-width:120px;}
+  .plan-table td.wide{ min-width:240px;}
+  .plan-table ul{ margin:0; padding-left:18px;}
+  .plan-table input[type=text]{ font-size:12.5px; padding:6px 8px;}
+  .ai-box{ background:var(--soft); border-radius:10px; padding:14px; margin-top:12px; font-size:13.5px; line-height:1.75; white-space:pre-wrap;}
+  footer{ text-align:center; color:var(--sub); font-size:11.5px; padding:10px 16px 30px;}
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important;} }
+</style>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="eyebrow">護理教育行政 · 新手導師制度成效評估</div>
+    <h1>導師關係滿意度問卷</h1>
+    <p class="lede">導師功能採用導師功能問卷 MFQ-9（職涯支持、心理支持、角色模範），另加角色滿意度。導師與學員填寫相互對應的題目，以比較雙方看法。</p>
+    <div class="nav">
+      <button id="nav-form" class="active" type="button">填寫問卷</button>
+      <button id="nav-admin" type="button">管理端統計</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="view-form">
+  <div id="form-area">
+    <div class="card">
+      <h2>基本資料</h2>
+      <p class="hint">請先選擇身分，題目會依身分自動調整。</p>
+      <div class="role-toggle">
+        <button class="role-opt" id="role-mentor" type="button" data-role="mentor">我是導師</button>
+        <button class="role-opt" id="role-mentee" type="button" data-role="mentee">我是學員</button>
+      </div>
+      <div class="confirm-bar" id="role-confirm" hidden>
+        <span>切換身分會清空已作答的題目，確定要切換嗎？</span>
+        <button class="btn btn-ghost btn-small" id="role-confirm-yes" type="button">確定切換</button>
+        <button class="btn btn-ghost btn-small" id="role-confirm-no" type="button">取消</button>
+      </div>
+      <div class="row">
+        <div><label for="f-name">姓名 <span class="req">*必填</span></label><input type="text" id="f-name" autocomplete="name"></div>
+        <div><label for="f-unit">單位／病房（選填）</label><input type="text" id="f-unit"></div>
+      </div>
+      <div class="row" id="mentee-extra" hidden style="grid-template-columns:1fr;">
+        <div><label for="f-partner">您的導師姓名 <span class="req">*必填</span></label><input type="text" id="f-partner"></div>
+      </div>
+      <div class="row" id="mentor-extra" hidden style="grid-template-columns:1fr;">
+        <div><label for="f-count">近一年內輔導過的學員人數（選填）</label><input type="number" id="f-count" min="0" max="50" inputmode="numeric"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>問卷題目</h2>
+      <p class="hint">1 非常不同意 · 2 不同意 · 3 普通 · 4 同意 · 5 非常同意</p>
+      <div id="instruction-area"></div>
+      <div id="likert-area"></div>
+    </div>
+
+    <div class="card">
+      <h2>其他意見</h2>
+      <label for="f-comment" style="position:absolute; left:-9999px;">其他意見</label>
+      <textarea id="f-comment" placeholder="對導師制度的想法或建議（選填）"></textarea>
+    </div>
+
+    <button class="btn btn-primary" id="submit-btn" type="button">送出問卷</button>
+    <div class="msg error" id="form-msg" hidden></div>
+  </div>
+
+  <div class="success" id="success-area" hidden>
+    <div class="check">✓</div>
+    <h2>感謝您完成問卷</h2>
+    <p>您的回饋將用於改善新手導師制度。</p>
+    <button class="btn btn-ghost" style="margin-top:16px;" id="again-btn" type="button">再填一份</button>
+  </div>
+</div>
+
+<div class="wrap wide" id="view-admin" hidden>
+  <div class="gate" id="admin-gate">
+    <div class="card" style="text-align:center;">
+      <h2>管理端登入</h2>
+      <p class="hint">請輸入管理密碼以檢視統計資料</p>
+      <label for="admin-pass" style="position:absolute; left:-9999px;">管理密碼</label>
+      <input type="password" id="admin-pass" placeholder="管理密碼">
+      <button class="btn btn-primary" id="admin-login" type="button">登入</button>
+      <div class="msg error" id="gate-msg" hidden></div>
+    </div>
+  </div>
+
+  <div id="admin-dashboard" hidden>
+    <div class="toolbar">
+      <label class="check-line"><input type="checkbox" id="only-new" checked> 只看新版問卷（MFQ-9）的回覆</label>
+      <div class="actions">
+        <button class="btn btn-ghost" id="import-btn" type="button">批次匯入回覆 CSV</button>
+        <button class="btn btn-ghost" id="export-btn" type="button">匯出全部回覆 CSV</button>
+        <button class="btn btn-ghost" id="reload-btn" type="button">重新整理</button>
+        <input type="file" id="resp-csv-input" accept=".csv" hidden>
+      </div>
+    </div>
+    <div class="msg info" id="admin-msg" hidden></div>
+    <div class="msg info" id="csv-template" hidden></div>
+
+    <div class="stat-grid" id="stat-grid"></div>
+
+    <div class="card">
+      <h2>導師自評 vs. 學員評分（群體層級）</h2>
+      <p class="hint">各構面為題目平均（1–5 分）。繼續意願為單題：導師為「願意繼續擔任導師」，學員為「會推薦他人接受導師輔導」。</p>
+      <div class="legend"><span><i style="background:var(--blue)"></i>導師自評</span><span><i style="background:var(--amber)"></i>學員評分</span></div>
+      <div id="cmp-bars"></div>
+    </div>
+
+    <div class="card">
+      <h2>導師層級對照</h2>
+      <p class="hint">以學員填寫的「導師姓名」比對導師本人的回覆。MFQ 為三構面 9 題平均；落差＝導師自評－學員平均，正值代表導師自評高於學員感受。</p>
+      <div class="table-wrap">
+        <table class="resp">
+          <thead><tr><th>導師</th><th>導師自評 MFQ</th><th>學員平均 MFQ</th><th>學員數</th><th>落差</th><th>導師滿意度</th><th>學員滿意度</th></tr></thead>
+          <tbody id="mentor-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="report-card">
+      <div class="report-head">
+        <div style="min-width:0;">
+          <h2>分析報告與改善計畫</h2>
+          <p class="hint" style="margin-bottom:0;">依目前篩選的回覆，自動完成描述統計、信度、導師與學員比較、相關與迴歸分析，並依結果產生改善計畫草案。計畫中的負責單位、時程與成效指標可直接修改。</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary btn-inline" id="gen-report" type="button">產生分析報告</button>
+          <button class="btn btn-ghost" id="demo-report" type="button">以示範資料預覽</button>
+          <button class="btn btn-ghost" id="dl-report" type="button" hidden>下載報告</button>
+        </div>
+      </div>
+      <div id="report-out"></div>
+    </div>
+
+    <div class="card">
+      <h2>全部回覆</h2>
+      <div class="table-wrap">
+        <table class="resp">
+          <thead><tr><th>時間</th><th>身分</th><th>姓名</th><th>單位</th><th>導師（學員填）</th><th>職涯</th><th>心理</th><th>角色</th><th>滿意度</th><th>意願</th><th>意見</th></tr></thead>
+          <tbody id="resp-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>問卷回覆儲存於護理部 Google 試算表 · 導師功能題目改編自 MFQ-9（Castro, Scandura &amp; Williams, 2004）</footer>
+
+<script>
+const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyyIN0vosuBpVy2xhU4-dq4dc428JTR1hJ6bcoiVvrUkLg7zJPYs7ZRVUqhx4cCaDY9kg/exec';
+const ADMIN_PASSWORD = '413414Ac';
+const SURVEY_VERSION = 'MFQ9-2026';
+
+const INSTRUCTIONS = {
+  mentor: '請依您<b>近一年內所輔導過的所有學員的整體情況</b>作答，不需針對特定某一位學員。',
+  mentee: '請以<b>您的導師</b>為對象作答。'
+};
+
+const QUESTIONS = [
+  { dim:'career', label:'職涯支持', items:{
+    mentor:['我會關注所輔導學員的職涯發展','我會協助所輔導的學員統整其專業目標','我會為所輔導學員的職涯投入特別的時間與心力'],
+    mentee:['我的導師對我的職涯發展抱有個人關注','我的導師協助我統整專業目標','我的導師為我的職涯投入特別的時間與心力']
+  }},
+  { dim:'psych', label:'心理支持', items:{
+    mentor:['我所輔導的學員會與我分享個人問題','我與所輔導的學員會彼此分享心事','我視所輔導的學員為朋友'],
+    mentee:['我會與導師分享個人問題','我與導師彼此分享心事','我視導師為朋友']
+  }},
+  { dim:'role', label:'角色模範', items:{
+    mentor:['我所輔導的學員會以我為榜樣調整自己的行為','我所輔導的學員欣賞我激勵他人的能力','我所輔導的學員敬重我教導他人的能力'],
+    mentee:['我會以導師為榜樣調整自己的行為','我欣賞導師激勵他人的能力','我敬重導師教導他人的能力']
+  }},
+  { dim:'sat', label:'角色滿意度', sat:true, items:{
+    mentor:['整體而言，我對擔任導師的經驗感到滿意','我對自己與所輔導學員之間的互動關係感到滿意','我對擔任導師所投入的時間感到滿意','我對所輔導學員在輔導期間的成長感到滿意'],
+    mentee:['整體而言，我對接受導師輔導的經驗感到滿意','我對自己與導師之間的互動關係感到滿意','我對導師投入在我身上的時間感到滿意','我對自己在導師輔導期間的成長感到滿意']
+  }},
+  { dim:'intent', label:'繼續意願（單題，單獨報告）', sat:true, items:{
+    mentor:['若情況允許，我願意繼續擔任導師'],
+    mentee:['我會推薦其他新進人員接受導師輔導']
+  }}
+];
+const DIM_NAMES = { career:'職涯支持', psych:'心理支持', role:'角色模範', sat:'角色滿意度', intent:'繼續意願' };
+const MFQ_DIMS = ['career','psych','role'];
+const SCALE = [{v:1,t:'非常不同意'},{v:2,t:'不同意'},{v:3,t:'普通'},{v:4,t:'同意'},{v:5,t:'非常同意'}];
+
+let currentRole = null, pendingRole = null, answers = {};
+const $ = id => document.getElementById(id);
+
+function showMsg(el, text){ el.textContent = text; el.hidden = !text; }
+
+function buildLikertArea(){
+  const area = $('likert-area'), ins = $('instruction-area');
+  area.innerHTML = '';
+  if(!currentRole){
+    ins.innerHTML = '';
+    area.innerHTML = '<div class="hint" style="margin:0;">請先在上方選擇您的身分。</div>';
+    return;
+  }
+  ins.innerHTML = '<div class="instruction">' + INSTRUCTIONS[currentRole] + '</div>';
+  let n = 0;
+  QUESTIONS.forEach(group=>{
+    const lab = document.createElement('div');
+    lab.className = 'dim-label' + (group.sat ? ' sat' : '');
+    lab.textContent = group.label;
+    area.appendChild(lab);
+    group.items[currentRole].forEach((q, idx)=>{
+      n++;
+      const qid = group.dim + '_' + idx;
+      const wrap = document.createElement('div');
+      wrap.className = 'likert'; wrap.id = 'q-' + qid;
+      wrap.innerHTML = '<div class="likert-q"><span class="qno">' + n + '.</span><span></span></div>' +
+        '<div class="likert-scale" role="radiogroup">' +
+        SCALE.map(s=>'<button type="button" class="likert-opt" role="radio" aria-checked="false" data-q="' + qid + '" data-v="' + s.v + '">' + s.v + '<small>' + s.t + '</small></button>').join('') +
+        '</div>';
+      wrap.querySelector('.likert-q span:last-child').textContent = q;
+      wrap.querySelector('.likert-scale').setAttribute('aria-label', q);
+      area.appendChild(wrap);
+    });
+  });
+}
+
+$('likert-area').addEventListener('click', e=>{
+  const opt = e.target.closest('.likert-opt'); if(!opt) return;
+  const qid = opt.dataset.q, v = +opt.dataset.v;
+  answers[qid] = v;
+  const box = $('q-' + qid);
+  box.classList.remove('missing');
+  box.querySelectorAll('.likert-opt').forEach(el=>{
+    const on = +el.dataset.v === v;
+    el.classList.toggle('selected', on); el.setAttribute('aria-checked', on);
+  });
+});
+
+function applyRole(role){
+  currentRole = role; answers = {};
+  $('role-mentor').classList.toggle('selected', role==='mentor');
+  $('role-mentee').classList.toggle('selected', role==='mentee');
+  $('mentee-extra').hidden = role !== 'mentee';
+  $('mentor-extra').hidden = role !== 'mentor';
+  $('role-confirm').hidden = true;
+  showMsg($('form-msg'), '');
+  buildLikertArea();
+}
+document.querySelectorAll('.role-opt').forEach(btn=>btn.addEventListener('click', ()=>{
+  const role = btn.dataset.role;
+  if(role === currentRole) return;
+  if(currentRole && Object.keys(answers).length){ pendingRole = role; $('role-confirm').hidden = false; return; }
+  applyRole(role);
+}));
+$('role-confirm-yes').addEventListener('click', ()=>applyRole(pendingRole));
+$('role-confirm-no').addEventListener('click', ()=>{ pendingRole = null; $('role-confirm').hidden = true; });
+
+function allQids(){
+  const ids = [];
+  QUESTIONS.forEach(g=>g.items[currentRole].forEach((_,i)=>ids.push(g.dim + '_' + i)));
+  return ids;
+}
+
+async function submitSurvey(){
+  const msg = $('form-msg');
+  if(!currentRole){ showMsg(msg, '請先選擇您的身分（導師／學員）。'); return; }
+  const name = $('f-name').value.trim();
+  if(!name){ showMsg(msg, '請填寫姓名。'); $('f-name').focus(); return; }
+  const partner = $('f-partner').value.trim();
+  if(currentRole === 'mentee' && !partner){ showMsg(msg, '請填寫您的導師姓名，才能比對導師與學員的看法。'); $('f-partner').focus(); return; }
+  const missing = allQids().filter(id => !(id in answers));
+  if(missing.length){
+    missing.forEach(id=>$('q-' + id).classList.add('missing'));
+    showMsg(msg, '還有 ' + missing.length + ' 題未作答，已用紅字標示。');
+    $('q-' + missing[0]).scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  const dims = {};
+  QUESTIONS.forEach(g=>{
+    const vals = g.items[currentRole].map((_,i)=>answers[g.dim + '_' + i]);
+    dims[g.dim] = +(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2);
+  });
+  dims.overall = dims.sat; // 與舊版欄位相容
+  const countVal = $('f-count').value.trim();
+  const record = {
+    ts: new Date().toISOString(), version: SURVEY_VERSION, role: currentRole,
+    name, unit: $('f-unit').value.trim(),
+    partner: currentRole === 'mentee' ? partner : '',
+    menteeCount: currentRole === 'mentor' && countVal !== '' ? +countVal : null,
+    comment: $('f-comment').value.trim(), dims, answers
+  };
+  const btn = $('submit-btn');
+  btn.disabled = true; btn.textContent = '送出中…'; showMsg(msg, '');
+  try{
+    await fetch(GAS_WEB_APP_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'submit', record }) });
+    $('form-area').hidden = true; $('success-area').hidden = false;
+    window.scrollTo({top:0});
+  }catch(e){
+    console.error(e);
+    showMsg(msg, '送出失敗：無法連到問卷資料庫。請確認網路連線後再按一次「送出問卷」，您的作答仍保留在頁面上。');
+  }finally{
+    btn.disabled = false; btn.textContent = '送出問卷';
+  }
+}
+$('submit-btn').addEventListener('click', submitSurvey);
+
+function resetForm(){
+  ['f-name','f-unit','f-partner','f-count','f-comment'].forEach(id=>$(id).value='');
+  currentRole = null; answers = {};
+  $('role-mentor').classList.remove('selected'); $('role-mentee').classList.remove('selected');
+  $('mentee-extra').hidden = true; $('mentor-extra').hidden = true;
+  buildLikertArea();
+  $('form-area').hidden = false; $('success-area').hidden = true;
+}
+$('again-btn').addEventListener('click', resetForm);
+
+function showView(view){
+  $('view-form').hidden = view !== 'form';
+  $('view-admin').hidden = view !== 'admin';
+  $('nav-form').classList.toggle('active', view==='form');
+  $('nav-admin').classList.toggle('active', view==='admin');
+}
+$('nav-form').addEventListener('click', ()=>showView('form'));
+$('nav-admin').addEventListener('click', ()=>showView('admin'));
+
+function checkAdminPass(){
+  if($('admin-pass').value === ADMIN_PASSWORD){
+    $('admin-gate').hidden = true; $('admin-dashboard').hidden = false; loadDashboard();
+  }else{ showMsg($('gate-msg'), '密碼錯誤，請再試一次。'); }
+}
+$('admin-login').addEventListener('click', checkAdminPass);
+$('admin-pass').addEventListener('keydown', e=>{ if(e.key === 'Enter') checkAdminPass(); });
+
+let allRecords = [];
+async function loadDashboard(){
+  showMsg($('admin-msg'), '讀取中…');
+  try{
+    const res = await fetch(GAS_WEB_APP_URL + '?action=stats&pass=' + encodeURIComponent(ADMIN_PASSWORD));
+    const json = await res.json();
+    if(!json.ok) throw new Error(json.error || 'backend error');
+    allRecords = (json.records || []).sort((a,b)=> new Date(b.ts) - new Date(a.ts));
+    showMsg($('admin-msg'), '');
+  }catch(e){
+    console.error(e);
+    allRecords = [];
+    showMsg($('admin-msg'), '無法讀取回覆資料：連不到 Google 試算表後端。請稍後按「重新整理」再試。');
+  }
+  renderDashboard();
+}
+$('reload-btn').addEventListener('click', loadDashboard);
+$('only-new').addEventListener('change', renderDashboard);
+
+const num = v => typeof v === 'number' && !isNaN(v);
+const avg = arr => { const v = arr.filter(num); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+const fmt = v => v == null ? '—' : v.toFixed(2);
+function intentOf(r){ return num(r.dims && r.dims.intent) ? r.dims.intent : (r.answers && num(r.answers.intent_0) ? r.answers.intent_0 : null); }
+function mfqOf(r){ return avg(MFQ_DIMS.map(d=>r.dims && r.dims[d])); }
+function esc(s){ const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+
+function visibleRecords(){
+  return $('only-new').checked ? allRecords.filter(r=>r.version === SURVEY_VERSION) : allRecords;
+}
+
+function renderDashboard(){
+  const recs = visibleRecords();
+  const mentors = recs.filter(r=>r.role==='mentor'), mentees = recs.filter(r=>r.role==='mentee');
+  const satAll = avg(recs.map(r=>r.dims && (num(r.dims.sat) ? r.dims.sat : r.dims.overall)));
+  $('stat-grid').innerHTML =
+    '<div class="stat-box"><div class="num">' + recs.length + '</div><div class="lbl">總回覆數</div></div>' +
+    '<div class="stat-box"><div class="num">' + mentors.length + '</div><div class="lbl">導師填寫</div></div>' +
+    '<div class="stat-box"><div class="num">' + mentees.length + '</div><div class="lbl">學員填寫</div></div>' +
+    '<div class="stat-box"><div class="num">' + fmt(satAll) + '</div><div class="lbl">角色滿意度平均（5 分制）</div></div>';
+
+  const bars = $('cmp-bars'); bars.innerHTML = '';
+  ['career','psych','role','sat','intent'].forEach(d=>{
+    const get = r => d === 'intent' ? intentOf(r) : (r.dims ? r.dims[d] : null);
+    const mVal = avg(mentors.map(get)), sVal = avg(mentees.map(get));
+    const row = document.createElement('div'); row.className = 'cmp-row';
+    const line = (v, cls) => '<div class="bar-line"><div class="bar-track"><div class="bar-fill ' + cls + '" style="width:' + (v ? v/5*100 : 0) + '%"></div></div><div class="val">' + fmt(v) + '</div></div>';
+    row.innerHTML = '<div class="name">' + DIM_NAMES[d] + (d==='intent' ? '<small>單題</small>' : '') + '</div><div class="bars">' + line(mVal,'mentor') + line(sVal,'mentee') + '</div>';
+    bars.appendChild(row);
+  });
+
+  const byMentor = {};
+  const key = s => (s||'').replace(/\s+/g,'');
+  mentors.forEach(r=>{ const k = key(r.name); if(!k) return; (byMentor[k] = byMentor[k] || {name:r.name, self:[], selfSat:[], tees:[], teeSat:[]}); byMentor[k].self.push(mfqOf(r)); byMentor[k].selfSat.push(r.dims && r.dims.sat); });
+  mentees.forEach(r=>{ const k = key(r.partner); if(!k) return; (byMentor[k] = byMentor[k] || {name:r.partner, self:[], selfSat:[], tees:[], teeSat:[]}); byMentor[k].tees.push(mfqOf(r)); byMentor[k].teeSat.push(r.dims && r.dims.sat); });
+  const mt = $('mentor-tbody'); mt.innerHTML = '';
+  const list = Object.values(byMentor).sort((a,b)=>b.tees.length - a.tees.length);
+  if(!list.length) mt.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--sub);padding:18px;">尚無可比對的資料</td></tr>';
+  list.forEach(m=>{
+    const s = avg(m.self), t = avg(m.tees);
+    const gap = (s != null && t != null) ? s - t : null;
+    const gapCell = gap == null ? '—' : '<span class="' + (gap > 0 ? 'gap-pos' : 'gap-neg') + '">' + (gap > 0 ? '+' : '') + gap.toFixed(2) + '</span>';
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + esc(m.name) + '</td><td>' + fmt(s) + '</td><td>' + fmt(t) + '</td><td>' + m.tees.length + '</td><td>' + gapCell + '</td><td>' + fmt(avg(m.selfSat)) + '</td><td>' + fmt(avg(m.teeSat)) + '</td>';
+    mt.appendChild(tr);
+  });
+
+  const tbody = $('resp-tbody'); tbody.innerHTML = '';
+  if(!recs.length) tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--sub);padding:20px;">目前尚無回覆資料</td></tr>';
+  recs.forEach(r=>{
+    const d = r.dims || {};
+    const dateStr = new Date(r.ts).toLocaleString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + esc(dateStr) + '</td><td><span class="role-chip ' + (r.role==='mentor'?'mentor':'mentee') + '">' + (r.role==='mentor'?'導師':'學員') + '</span></td>' +
+      '<td>' + (esc(r.name)||'—') + '</td><td>' + (esc(r.unit)||'—') + '</td><td>' + (r.role==='mentee' ? (esc(r.partner)||'—') : '—') + '</td>' +
+      '<td>' + fmt(num(d.career)?d.career:null) + '</td><td>' + fmt(num(d.psych)?d.psych:null) + '</td><td>' + fmt(num(d.role)?d.role:null) + '</td>' +
+      '<td>' + fmt(num(d.sat)?d.sat:(num(d.overall)?d.overall:null)) + '</td><td>' + fmt(intentOf(r)) + '</td>' +
+      '<td style="min-width:160px;">' + esc(r.comment) + '</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------- CSV ---------- */
+const CSV_HEAD = ['時間','身分','姓名','單位','導師姓名(學員填)','職涯支持','心理支持','角色模範','角色滿意度','繼續意願','意見'];
+function parseCSV(text){
+  text = text.replace(/^﻿/, '');
+  const rows = []; let row = [], field = '', q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i], nx = text[i+1];
+    if(q){ if(c==='"' && nx==='"'){ field+='"'; i++; } else if(c==='"'){ q=false; } else field+=c; }
+    else if(c==='"') q=true; else if(c===','){ row.push(field); field=''; }
+    else if(c==='\r'){} else if(c==='\n'){ row.push(field); rows.push(row); row=[]; field=''; } else field+=c;
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(r=>r.some(c=>c.trim()!==''));
+}
+function toCSV(rows){ return '﻿' + rows.map(r=>r.map(v=>'"' + String(v==null?'':v).replace(/"/g,'""').replace(/\n/g,' ') + '"').join(',')).join('\n') + '\n'; }
+
+async function offerFile(filename, text){
+  try{
+    const dl = await window.claude?.use?.('downloads');
+    if(dl){ await dl.save({ filename, data: new Blob([text], {type:'text/csv;charset=utf-8'}) }); return; }
+  }catch(e){ console.error(e); }
+  const box = $('csv-template');
+  box.innerHTML = '';
+  const p = document.createElement('div'); p.textContent = '此檢視無法直接下載檔案。請複製下方內容，貼到記事本後另存為 ' + filename + '：';
+  const ta = document.createElement('textarea'); ta.value = text.replace(/^﻿/,''); ta.style.marginTop = '8px'; ta.style.minHeight = '140px';
+  const copy = document.createElement('button'); copy.className = 'btn btn-ghost btn-small'; copy.type = 'button'; copy.textContent = '複製內容'; copy.style.marginTop = '8px';
+  copy.addEventListener('click', ()=>{ navigator.clipboard.writeText(ta.value).then(()=>{ copy.textContent = '已複製'; }, ()=>{ ta.select(); }); });
+  box.append(p, ta, copy); box.hidden = false;
+}
+
+$('export-btn').addEventListener('click', ()=>{
+  const recs = visibleRecords();
+  if(!recs.length){ showMsg($('admin-msg'), '目前沒有可匯出的回覆。'); return; }
+  const rows = [CSV_HEAD.concat(['版本'])];
+  recs.forEach(r=>{ const d = r.dims || {};
+    rows.push([r.ts, r.role==='mentor'?'導師':'學員', r.name, r.unit, r.role==='mentee'?r.partner:'', d.career, d.psych, d.role, num(d.sat)?d.sat:d.overall, intentOf(r), r.comment, r.version||'舊版']);
+  });
+  offerFile('導師滿意度問卷回覆_' + new Date().toISOString().slice(0,10) + '.csv', toCSV(rows));
+});
+
+$('import-btn').addEventListener('click', ()=>$('resp-csv-input').click());
+$('resp-csv-input').addEventListener('change', event=>{
+  const file = event.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async e=>{
+    try{
+      const rows = parseCSV(e.target.result);
+      const start = rows.length && (rows[0][0]||'').includes('時間') ? 1 : 0;
+      const records = [];
+      for(let i=start;i<rows.length;i++){
+        const r = rows[i]; const nm = (r[2]||'').trim(); if(!nm) continue;
+        const f = x => { const v = parseFloat(x); return isNaN(v) ? null : v; };
+        const role = ((r[1]||'').trim()==='導師' || (r[1]||'').trim()==='mentor') ? 'mentor' : 'mentee';
+        const ts = isNaN(Date.parse(r[0])) ? new Date().toISOString() : new Date(r[0]).toISOString();
+        records.push({ ts, version:SURVEY_VERSION, role, name:nm, unit:(r[3]||'').trim(), partner:role==='mentee'?(r[4]||'').trim():'',
+          comment:(r[10]||'').trim(), dims:{ career:f(r[5]), psych:f(r[6]), role:f(r[7]), sat:f(r[8]), overall:f(r[8]), intent:f(r[9]) }, answers:{}, imported:true });
+      }
+      if(!records.length){ showMsg($('admin-msg'), '檔案中沒有可匯入的資料列。欄位順序：' + CSV_HEAD.join('、')); return; }
+      const res = await fetch(GAS_WEB_APP_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'importBatch', records, pass:ADMIN_PASSWORD }) });
+      const result = await res.json();
+      showMsg($('admin-msg'), '已匯入 ' + (result.count || 0) + ' 筆回覆。');
+      loadDashboard();
+    }catch(err){
+      console.error(err);
+      showMsg($('admin-msg'), '匯入失敗：請確認欄位順序為 ' + CSV_HEAD.join('、') + '，並確認網路可連到 Google 試算表。');
+    }finally{ event.target.value = ''; }
+  };
+  reader.readAsText(file, 'UTF-8');
+});
+
+/* ================= 分析報告 ================= */
+const ST = {
+  mean(a){ const v=a.filter(num); return v.length ? v.reduce((x,y)=>x+y,0)/v.length : null; },
+  sd(a){ const v=a.filter(num); if(v.length<2) return null; const m=ST.mean(v); return Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/(v.length-1)); },
+  skew(a){ const v=a.filter(num); const n=v.length; if(n<3) return 0; const m=ST.mean(v), s=ST.sd(v); if(!s) return 0; return v.reduce((t,x)=>t+((x-m)/s)**3,0)*n/((n-1)*(n-2)); },
+  lgamma(z){ const g=7, c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    if(z<0.5) return Math.log(Math.PI/Math.sin(Math.PI*z)) - ST.lgamma(1-z);
+    z-=1; let x=c[0]; for(let i=1;i<g+2;i++) x+=c[i]/(z+i); const t=z+g+0.5; return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x); },
+  betacf(x,a,b){ const MAXIT=200, EPS=3e-12, FPMIN=1e-300; let qab=a+b, qap=a+1, qam=a-1, c=1, d=1-qab*x/qap; if(Math.abs(d)<FPMIN) d=FPMIN; d=1/d; let h=d;
+    for(let m=1;m<=MAXIT;m++){ const m2=2*m; let aa=m*(b-m)*x/((qam+m2)*(a+m2)); d=1+aa*d; if(Math.abs(d)<FPMIN) d=FPMIN; c=1+aa/c; if(Math.abs(c)<FPMIN) c=FPMIN; d=1/d; h*=d*c;
+      aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2)); d=1+aa*d; if(Math.abs(d)<FPMIN) d=FPMIN; c=1+aa/c; if(Math.abs(c)<FPMIN) c=FPMIN; d=1/d; const del=d*c; h*=del; if(Math.abs(del-1)<EPS) break; } return h; },
+  ibeta(x,a,b){ if(x<=0) return 0; if(x>=1) return 1; const bt=Math.exp(ST.lgamma(a+b)-ST.lgamma(a)-ST.lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+    return x<(a+1)/(a+b+2) ? bt*ST.betacf(x,a,b)/a : 1-bt*ST.betacf(1-x,b,a)/b; },
+  pT(t,df){ if(!isFinite(t)) return 0; return ST.ibeta(df/(df+t*t), df/2, 0.5); },
+  phi(z){ const t=1/(1+0.3275911*Math.abs(z)/Math.SQRT2); const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z/2); return z>=0 ? (1+y)/2 : (1-y)/2; },
+  pZ(z){ return 2*(1-ST.phi(Math.abs(z))); },
+  welch(a,b){ const n1=a.length,n2=b.length; if(n1<2||n2<2) return null; const m1=ST.mean(a),m2=ST.mean(b),v1=ST.sd(a)**2,v2=ST.sd(b)**2; const se=Math.sqrt(v1/n1+v2/n2); if(!se) return null;
+    const t=(m1-m2)/se, df=(v1/n1+v2/n2)**2/((v1/n1)**2/(n1-1)+(v2/n2)**2/(n2-1)); return {name:'Welch t 檢定', stat:'t('+df.toFixed(1)+') = '+t.toFixed(2), p:ST.pT(t,df)}; },
+  ranks(arr){ const idx=arr.map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]); const r=new Array(arr.length); let i=0;
+    while(i<idx.length){ let j=i; while(j+1<idx.length && idx[j+1][0]===idx[i][0]) j++; const rk=(i+j)/2+1; for(let k=i;k<=j;k++) r[idx[k][1]]=rk; i=j+1; } return r; },
+  mwu(a,b){ const n1=a.length,n2=b.length; if(n1<3||n2<3) return null; const r=ST.ranks(a.concat(b)); const R1=r.slice(0,n1).reduce((x,y)=>x+y,0); const U=R1-n1*(n1+1)/2;
+    const z=(U-n1*n2/2)/Math.sqrt(n1*n2*(n1+n2+1)/12); return {name:'Mann-Whitney U 檢定', stat:'U = '+U.toFixed(1)+'，z = '+z.toFixed(2), p:ST.pZ(z)}; },
+  cohenD(a,b){ const n1=a.length,n2=b.length; if(n1<2||n2<2) return null; const sp=Math.sqrt(((n1-1)*ST.sd(a)**2+(n2-1)*ST.sd(b)**2)/(n1+n2-2)); return sp ? (ST.mean(a)-ST.mean(b))/sp : null; },
+  compare(a,b){ if(a.length<2||b.length<2) return null; const nonNormal = a.length<15 || b.length<15 || Math.abs(ST.skew(a))>1 || Math.abs(ST.skew(b))>1;
+    const res = nonNormal ? (ST.mwu(a,b) || ST.welch(a,b)) : ST.welch(a,b); if(!res) return null; res.d=ST.cohenD(a,b); return res; },
+  paired(diffs){ const n=diffs.length; if(n<3) return null;
+    if(n>=15 && Math.abs(ST.skew(diffs))<=1){ const m=ST.mean(diffs), s=ST.sd(diffs); if(!s) return null; const t=m/(s/Math.sqrt(n)); return {name:'配對 t 檢定', stat:'t('+(n-1)+') = '+t.toFixed(2), p:ST.pT(t,n-1)}; }
+    const nz=diffs.filter(d=>d!==0); if(nz.length<3) return null; const r=ST.ranks(nz.map(Math.abs)); const W=nz.reduce((s,d,i)=>s+(d>0?r[i]:0),0); const N=nz.length;
+    const z=(W-N*(N+1)/4)/Math.sqrt(N*(N+1)*(2*N+1)/24); return {name:'Wilcoxon 符號等級檢定', stat:'W = '+W.toFixed(1)+'，z = '+z.toFixed(2), p:ST.pZ(z)}; },
+  pearson(x,y){ const P=x.map((v,i)=>[v,y[i]]).filter(p=>num(p[0])&&num(p[1])); const n=P.length; if(n<5) return null; const mx=ST.mean(P.map(p=>p[0])), my=ST.mean(P.map(p=>p[1]));
+    let sxy=0,sxx=0,syy=0; P.forEach(([a,b])=>{ sxy+=(a-mx)*(b-my); sxx+=(a-mx)**2; syy+=(b-my)**2; }); if(!sxx||!syy) return null; const r=sxy/Math.sqrt(sxx*syy);
+    const t=r*Math.sqrt((n-2)/Math.max(1e-12,1-r*r)); return {r, n, p:ST.pT(t,n-2)}; },
+  alpha(rows){ const k=rows[0]?rows[0].length:0; if(rows.length<5||k<2) return null; let sv=0; for(let j=0;j<k;j++) sv+=ST.sd(rows.map(r=>r[j]))**2; const tv=ST.sd(rows.map(r=>r.reduce((a,b)=>a+b,0)))**2; if(!tv) return null; return k/(k-1)*(1-sv/tv); },
+  ols(y, X){ // 標準化迴歸，X 為欄陣列
+    const n=y.length, k=X.length; if(n < k+10) return null;
+    const z=a=>{ const m=ST.mean(a), s=ST.sd(a); return s ? a.map(v=>(v-m)/s) : null; }; const Y=z(y); const Z=X.map(z); if(!Y||Z.some(c=>!c)) return null;
+    const A=[...Array(k)].map((_,i)=>[...Array(k)].map((_,j)=>Z[i].reduce((s,v,t)=>s+v*Z[j][t],0))); const bv=[...Array(k)].map((_,i)=>Z[i].reduce((s,v,t)=>s+v*Y[t],0));
+    const inv=ST.inverse(A); if(!inv) return null; const beta=inv.map(row=>row.reduce((s,v,j)=>s+v*bv[j],0));
+    const pred=Y.map((_,t)=>beta.reduce((s,b,i)=>s+b*Z[i][t],0)); const sse=Y.reduce((s,v,t)=>s+(v-pred[t])**2,0); const sst=Y.reduce((s,v)=>s+v*v,0); const R2=1-sse/sst;
+    const df=n-k-1, s2=sse/df; const se=inv.map((row,i)=>Math.sqrt(s2*row[i])); const p=beta.map((b,i)=>ST.pT(b/se[i],df));
+    const F=(R2/k)/((1-R2)/df); const pF=ST.ibeta(df/(df+k*F), df/2, k/2); return {beta, p, R2, n, F, df, pF}; },
+  inverse(M){ const n=M.length, A=M.map((r,i)=>r.concat([...Array(n)].map((_,j)=>i===j?1:0)));
+    for(let c=0;c<n;c++){ let piv=c; for(let r=c+1;r<n;r++) if(Math.abs(A[r][c])>Math.abs(A[piv][c])) piv=r; if(Math.abs(A[piv][c])<1e-10) return null; [A[c],A[piv]]=[A[piv],A[c]];
+      const d=A[c][c]; for(let j=0;j<2*n;j++) A[c][j]/=d; for(let r=0;r<n;r++) if(r!==c){ const f=A[r][c]; for(let j=0;j<2*n;j++) A[r][j]-=f*A[c][j]; } } return A.map(r=>r.slice(n)); }
+};
+const f2 = v => v==null||!isFinite(v) ? '—' : v.toFixed(2);
+const fp = p => p==null ? '—' : (p<.001 ? '< .001' : p.toFixed(3).replace(/^0/,''));
+const pct = v => v==null ? '—' : Math.round(v*100)+'%';
+const ITEM_KEYS = { career:['career_0','career_1','career_2'], psych:['psych_0','psych_1','psych_2'], role:['role_0','role_1','role_2'], sat:['sat_0','sat_1','sat_2','sat_3'], intent:['intent_0'] };
+function itemText(role, key){ const [d,i]=key.split('_'); const g=QUESTIONS.find(q=>q.dim===d); return g ? g.items[role][+i] : key; }
+function itemNo(key){ let n=0; for(const g of QUESTIONS){ for(let i=0;i<g.items.mentor.length;i++){ n++; if(g.dim+'_'+i===key) return n; } } return ''; }
+const dimVal = (r,d) => d==='intent' ? intentOf(r) : (r.dims && num(r.dims[d]) ? r.dims[d] : (d==='sat' && r.dims && num(r.dims.overall) ? r.dims.overall : null));
+const DIM_ORDER = ['career','psych','role','sat','intent'];
+
+function analyze(recs){
+  const M = recs.filter(r=>r.role==='mentor'), S = recs.filter(r=>r.role==='mentee');
+  const R = { nM:M.length, nS:S.length, desc:{}, alpha:{mentor:{}, mentee:{}}, cmp:{}, items:{mentor:[], mentee:[]}, ceiling:[], corr:[], reg:null, mentorLevel:null, comments:[] };
+  const tsList = recs.map(r=>new Date(r.ts)).filter(d=>!isNaN(d)); if(tsList.length){ R.from=new Date(Math.min(...tsList)); R.to=new Date(Math.max(...tsList)); }
+  DIM_ORDER.concat(['mfq']).forEach(d=>{
+    const g = arr => arr.map(r=> d==='mfq' ? mfqOf(r) : dimVal(r,d)).filter(num);
+    const a=g(M), b=g(S);
+    R.desc[d] = { mM:ST.mean(a), sM:ST.sd(a), nM:a.length, mS:ST.mean(b), sS:ST.sd(b), nS:b.length, agreeS: b.length ? b.filter(v=>v>=4).length/b.length : null, agreeM: a.length ? a.filter(v=>v>=4).length/a.length : null };
+    R.cmp[d] = ST.compare(a,b);
+  });
+  ['career','psych','role','sat'].forEach(d=>{
+    [['mentor',M],['mentee',S]].forEach(([role,arr])=>{
+      const rows = arr.map(r=>ITEM_KEYS[d].map(k=>r.answers && r.answers[k])).filter(row=>row.every(num));
+      R.alpha[role][d] = { a:ST.alpha(rows), n:rows.length };
+    });
+  });
+  [['mentor',M],['mentee',S]].forEach(([role,arr])=>{
+    Object.values(ITEM_KEYS).flat().forEach(k=>{
+      const v = arr.map(r=>r.answers && r.answers[k]).filter(num); if(!v.length) return;
+      const top = v.filter(x=>x===5).length/v.length;
+      R.items[role].push({ key:k, no:itemNo(k), text:itemText(role,k), m:ST.mean(v), sd:ST.sd(v), n:v.length, top });
+      if(top>0.15 && v.length>=5) R.ceiling.push({ role, no:itemNo(k), top });
+    });
+  });
+  // 相關：學員端導師功能 vs 滿意度、意願
+  [['career','psych','role','mfq'],['sat','intent']].reduce((a,b)=>{ a.forEach(x=>b.forEach(y=>{
+    const xs=S.map(r=> x==='mfq'?mfqOf(r):dimVal(r,x)), ys=S.map(r=>dimVal(r,y)); const res=ST.pearson(xs,ys); if(res) R.corr.push({x,y,...res}); })); return a; });
+  // 迴歸：學員滿意度 ~ 三功能
+  const full = S.filter(r=>['career','psych','role','sat'].every(d=>num(dimVal(r,d))));
+  if(full.length) R.reg = ST.ols(full.map(r=>dimVal(r,'sat')), ['career','psych','role'].map(d=>full.map(r=>dimVal(r,d))));
+  if(R.reg) R.reg.nAvail = full.length; R.regN = full.length;
+  // 導師層級
+  const key = s => (s||'').replace(/\s+/g,''); const map={};
+  M.forEach(r=>{ const k=key(r.name); if(k){ (map[k]=map[k]||{name:r.name,self:[],tees:[]}).self.push(mfqOf(r)); } });
+  S.forEach(r=>{ const k=key(r.partner); if(k){ (map[k]=map[k]||{name:r.partner,self:[],tees:[]}).tees.push(mfqOf(r)); } });
+  const matched = Object.values(map).filter(m=>m.self.some(num) && m.tees.some(num)).map(m=>({ name:m.name, s:ST.mean(m.self), t:ST.mean(m.tees), n:m.tees.filter(num).length }));
+  matched.forEach(m=>m.gap=m.s-m.t);
+  R.mentorLevel = { matched, unmatchedMentees: S.filter(r=>{ const k=key(r.partner); return !(map[k] && map[k].self.length); }).length,
+    test: ST.paired(matched.map(m=>m.gap)), meanGap: ST.mean(matched.map(m=>m.gap)), big: matched.filter(m=>m.gap>=1).sort((a,b)=>b.gap-a.gap) };
+  R.comments = recs.filter(r=>r.comment && r.comment.trim()).map(r=>({ role:r.role, text:r.comment.trim() }));
+  return R;
+}
+
+function level(v){ if(v==null) return null; return v<3.5 ? 'high' : v<4 ? 'mid' : 'ok'; }
+const PRIO_TXT = { high:'高', mid:'中', low:'低' };
+const ACTIONS = {
+  career:['導師培訓加入「職涯對談」模組，介紹能力進階（N1–N4）、專科護理師等發展路徑','導師每季至少與學員進行一次職涯對談，並記錄於輔導紀錄表'],
+  psych:['導師每兩週安排 15 分鐘非正式關懷會談，主動詢問轉銜期壓力','開設導師溝通與同理技巧工作坊（含情境演練）','建立學員困擾的轉介流程，連結護理部或院內心理支持資源'],
+  role:['導師以「放聲思考」示範臨床判斷過程，交班後與學員討論','辦理優良導師經驗分享與觀摩，讓導師互相學習示範方式'],
+  satS:['檢討配對機制：配對前蒐集學員需求與導師專長','第 3 個月加做簡短期中滿意度調查，及早調整配對'],
+  satM:['檢視導師帶教期間的照護負荷，並落實帶教時數或積分認列','建立導師支持群組，每季與教學護理長座談'],
+  intentM:['提供導師具體激勵（積分、表揚、優先進修機會）','訪談不願續任的導師，了解原因並納入制度修正'],
+  intentS:['蒐集學員不推薦的原因（開放題或焦點團體），作為制度修正依據']
+};
+function buildPlan(R){
+  const plan=[]; const D=R.desc;
+  const add=(prio, issue, evidence, actions, kpi)=>plan.push({prio, issue, evidence, actions, owner:'護理部教育組／教學護理長', due:prio==='high'?'1 個月內啟動，下一梯次評值':'下一梯次（3 個月內）', kpi});
+  const target = v => Math.min(5, Math.max(4, v+0.3)).toFixed(1);
+  if(R.nS<10 || R.nM<5) add('mid','回收樣本偏少，分析結果穩定性不足','導師 '+R.nM+' 份、學員 '+R.nS+' 份',['延長收集期並由單位護理長提醒未填答者','下次調查前公告目的與匿名處理方式，提高填答意願'],'導師與學員回收率皆 ≥ 80%');
+  ['career','psych','role'].forEach(d=>{
+    const v = D[d].mS!=null ? D[d].mS : D[d].mM; const lv=level(v); if(!lv||lv==='ok') return;
+    const who = D[d].mS!=null ? '學員' : '導師';
+    add(lv, DIM_NAMES[d]+'構面偏低', who+'平均 '+f2(v)+'（同意以上 '+pct(D[d].mS!=null?D[d].agreeS:D[d].agreeM)+'）', ACTIONS[d], '下次調查'+who+'「'+DIM_NAMES[d]+'」平均 ≥ '+target(v));
+  });
+  if(level(D.sat.mS) && level(D.sat.mS)!=='ok') add(level(D.sat.mS),'學員對導師輔導的滿意度偏低','學員滿意度平均 '+f2(D.sat.mS),ACTIONS.satS,'下次調查學員滿意度平均 ≥ '+target(D.sat.mS));
+  if(level(D.sat.mM) && level(D.sat.mM)!=='ok') add(level(D.sat.mM),'導師的角色滿意度偏低','導師滿意度平均 '+f2(D.sat.mM),ACTIONS.satM,'下次調查導師滿意度平均 ≥ '+target(D.sat.mM));
+  if(level(D.intent.mM) && level(D.intent.mM)!=='ok') add(level(D.intent.mM),'導師繼續擔任意願不足','繼續意願平均 '+f2(D.intent.mM)+'（同意以上 '+pct(D.intent.agreeM)+'）',ACTIONS.intentM,'願意續任（4–5 分）導師比例 ≥ 80%');
+  if(level(D.intent.mS) && level(D.intent.mS)!=='ok') add(level(D.intent.mS),'學員推薦導師輔導的意願不足','推薦意願平均 '+f2(D.intent.mS),ACTIONS.intentS,'推薦意願平均 ≥ '+target(D.intent.mS));
+  const gaps = ['career','psych','role'].filter(d=>D[d].mM!=null && D[d].mS!=null && D[d].mM-D[d].mS>=0.5);
+  if(gaps.length) add('mid','導師自評明顯高於學員感受', gaps.map(d=>DIM_NAMES[d]+' 差 '+f2(D[d].mM-D[d].mS)).join('；'), ['將學員評分以匿名彙整方式回饋給導師，搭配反思單','導師培訓加入「學員觀點」案例討論'], '各構面導師與學員平均差 < 0.5');
+  const big = R.mentorLevel.big; if(big.length) add('mid', big.length+' 位導師的自評高於所輔導學員 1 分以上','名單見「導師層級對照」', ['由教學護理長進行個別回饋面談，以支持與成長為目的，不列入考核','必要時安排資深導師協同輔導'], '下次調查個別落差 < 1 分');
+  if(R.reg && R.reg.pF<.05){ const i=R.reg.beta.map((b,j)=>[b,j]).filter(x=>R.reg.p[x[1]]<.05).sort((a,b)=>b[0]-a[0])[0]; if(i){ const d=['career','psych','role'][i[1]];
+    add('mid','對學員滿意度影響最大的是「'+DIM_NAMES[d]+'」','標準化 β = '+f2(i[0])+'，p '+fp(R.reg.p[i[1]]), ['下一期導師培訓以「'+DIM_NAMES[d]+'」為優先主題，並設計對應的情境演練'], '培訓後學員「'+DIM_NAMES[d]+'」平均提升 ≥ 0.3'); } }
+  const lowA = []; ['mentor','mentee'].forEach(role=>['career','psych','role','sat'].forEach(d=>{ const a=R.alpha[role][d].a; if(a!=null && a<0.6) lowA.push((role==='mentor'?'導師':'學員')+DIM_NAMES[d]+' α = '+f2(a)); }));
+  if(lowA.length) add('low','部分構面內部一致性偏低，結果解讀需保守', lowA.join('；'), ['抽 5–10 位填答者做簡短訪談，確認題意理解','必要時於問卷說明補充題目情境'], '各構面 α ≥ .60');
+  const okDims = ['career','psych','role','sat'].filter(d=>{ const v = D[d].mS!=null?D[d].mS:D[d].mM; return v!=null && v>=4; });
+  if(okDims.length) add('low','維持優勢構面', okDims.map(d=>DIM_NAMES[d]+' '+f2(D[d].mS!=null?D[d].mS:D[d].mM)).join('；'), ['將做法整理為導師輔導範例，納入下一期導師培訓教材'], '下次調查維持平均 ≥ 4.0');
+  const order={high:0,mid:1,low:2}; return plan.sort((a,b)=>order[a.prio]-order[b.prio]);
+}
+
+function interpCmp(d, D, c){
+  if(!c) return '樣本不足，無法檢定';
+  const diff = D.mM - D.mS; const dir = diff>0 ? '導師自評高於學員' : '學員評分高於導師自評';
+  if(c.p>=.05) return '兩者無顯著差異';
+  const mag = c.d==null ? '' : Math.abs(c.d)>=.8 ? '（大效果）' : Math.abs(c.d)>=.5 ? '（中效果）' : '（小效果）';
+  return dir+'，達顯著'+mag;
+}
+
+let lastReport = null, planState = [], isDemo = false;
+function renderReport(recs, demo){
+  isDemo = !!demo;
+  if(!recs.length){ $('report-out').innerHTML = '<div class="rep"><p class="note">目前沒有可分析的回覆。可先按「以示範資料預覽」查看報告樣式。</p></div>'; $('dl-report').hidden = true; return; }
+  const R = analyze(recs); planState = buildPlan(R); lastReport = R;
+  const D = R.desc; const h=[];
+  h.push('<div class="rep" id="rep-body">');
+  if(isDemo) h.push('<div class="demo-banner">示範資料，非實際回覆。正式報告請按「產生分析報告」。</div>');
+  h.push('<p class="meta">產生時間：'+esc(new Date().toLocaleString('zh-TW'))+(R.from?'　資料期間：'+esc(R.from.toLocaleDateString('zh-TW'))+'–'+esc(R.to.toLocaleDateString('zh-TW')):'')+'　問卷版本：MFQ-9＋角色滿意度</p>');
+
+  h.push('<h3>一、樣本概況</h3><p>導師 '+R.nM+' 份、學員 '+R.nS+' 份。可與導師本人回覆比對的學員共 '+R.mentorLevel.matched.reduce((s,m)=>s+m.n,0)+' 位，對應 '+R.mentorLevel.matched.length+' 位導師；另有 '+R.mentorLevel.unmatchedMentees+' 位學員填寫的導師尚未填答或姓名對不上。</p>');
+
+  h.push('<h3>二、各構面得分</h3><p class="note">各構面為題目平均，1–5 分；同意以上為平均 ≥ 4 的比例。</p><div class="table-wrap"><table class="resp"><thead><tr><th>構面</th><th class="num">導師 M（SD）</th><th class="num">導師同意以上</th><th class="num">學員 M（SD）</th><th class="num">學員同意以上</th></tr></thead><tbody>');
+  ['career','psych','role','mfq','sat','intent'].forEach(d=>{ const x=D[d]; h.push('<tr><td>'+(d==='mfq'?'<b>MFQ 整體（9 題）</b>':DIM_NAMES[d]+(d==='intent'?'（單題）':''))+'</td><td class="num">'+f2(x.mM)+'（'+f2(x.sM)+'）</td><td class="num">'+pct(x.agreeM)+'</td><td class="num">'+f2(x.mS)+'（'+f2(x.sS)+'）</td><td class="num">'+pct(x.agreeS)+'</td></tr>'); });
+  h.push('</tbody></table></div>');
+  const ranked = ['career','psych','role'].filter(d=>D[d].mS!=null).sort((a,b)=>D[a].mS-D[b].mS);
+  if(ranked.length) h.push('<p>學員評分最高的是「'+DIM_NAMES[ranked[ranked.length-1]]+'」（'+f2(D[ranked[ranked.length-1]].mS)+'），最低的是「'+DIM_NAMES[ranked[0]]+'」（'+f2(D[ranked[0]].mS)+'）。</p>');
+
+  h.push('<h3>三、信度（Cronbach\'s α）</h3><div class="table-wrap"><table class="resp"><thead><tr><th>構面</th><th class="num">題數</th><th class="num">導師 α</th><th class="num">學員 α</th></tr></thead><tbody>');
+  ['career','psych','role','sat'].forEach(d=>{ const a=R.alpha.mentor[d], b=R.alpha.mentee[d]; h.push('<tr><td>'+DIM_NAMES[d]+'</td><td class="num">'+ITEM_KEYS[d].length+'</td><td class="num">'+f2(a.a)+'</td><td class="num">'+f2(b.a)+'</td></tr>'); });
+  h.push('</tbody></table></div><p class="note">3 題構面 α ≥ .60、4 題構面 α ≥ .70 視為可接受；每組至少 5 份完整作答才計算。匯入的 CSV 資料沒有逐題分數，不納入 α 與題目分析。</p>');
+
+  h.push('<h3>四、導師自評與學員評分比較（群體層級）</h3><div class="table-wrap"><table class="resp"><thead><tr><th>構面</th><th class="num">差值（導師－學員）</th><th>檢定方法</th><th>統計量</th><th class="num">p</th><th class="num">Cohen\'s d</th><th>解讀</th></tr></thead><tbody>');
+  ['career','psych','role','mfq','sat'].forEach(d=>{ const x=D[d], c=R.cmp[d]; h.push('<tr><td>'+(d==='mfq'?'MFQ 整體':DIM_NAMES[d])+'</td><td class="num">'+(x.mM!=null&&x.mS!=null?f2(x.mM-x.mS):'—')+'</td><td>'+(c?c.name:'—')+'</td><td>'+(c?c.stat:'—')+'</td><td class="num'+(c&&c.p<.05?' sig':'')+'">'+fp(c&&c.p)+'</td><td class="num">'+f2(c&&c.d)+'</td><td>'+interpCmp(d,x,c)+'</td></tr>'); });
+  h.push('</tbody></table></div><p class="note">導師版依「所有學員的整體情況」作答，兩組為獨立樣本。任一組少於 15 份或分數明顯偏態時改用 Mann-Whitney U 檢定。滿意度兩版題目對象不同，差異僅供參考。</p>');
+
+  const ML = R.mentorLevel;
+  h.push('<h3>五、導師層級對照</h3>');
+  if(ML.matched.length){
+    h.push('<p>可比對的導師 '+ML.matched.length+' 位，導師自評平均比所輔導學員的評分'+(ML.meanGap>=0?'高 ':'低 ')+f2(Math.abs(ML.meanGap))+' 分'+(ML.test?'（'+ML.test.name+'，'+ML.test.stat+'，p '+fp(ML.test.p)+'）':'（導師數不足 3 位，未做檢定）')+'。</p>');
+    if(ML.big.length){ h.push('<p>自評高於學員平均 1 分以上的導師：</p><div class="table-wrap"><table class="resp"><thead><tr><th>導師</th><th class="num">自評</th><th class="num">學員平均</th><th class="num">學員數</th><th class="num">落差</th></tr></thead><tbody>'+ML.big.map(m=>'<tr><td>'+esc(m.name)+'</td><td class="num">'+f2(m.s)+'</td><td class="num">'+f2(m.t)+'</td><td class="num">'+m.n+'</td><td class="num gap-pos">+'+f2(m.gap)+'</td></tr>').join('')+'</tbody></table></div>'+(ML.big.some(m=>m.n===1)?'<p class="note">僅 1 位學員評分的導師，落差容易受個別經驗影響，解讀時請保守。</p>':'')); }
+    else h.push('<p>沒有導師的自評高於學員平均 1 分以上。</p>');
+  } else h.push('<p class="note">目前沒有同時具備導師本人回覆與學員回覆的導師，無法比對。</p>');
+
+  h.push('<h3>六、導師功能與學員滿意度的關係</h3>');
+  const corrRows = R.corr.filter(c=>c.y==='sat' || c.y==='intent');
+  if(corrRows.length){
+    h.push('<div class="table-wrap"><table class="resp"><thead><tr><th>導師功能</th><th>結果</th><th class="num">r</th><th class="num">n</th><th class="num">p</th></tr></thead><tbody>'+corrRows.map(c=>'<tr><td>'+(c.x==='mfq'?'MFQ 整體':DIM_NAMES[c.x])+'</td><td>'+(c.y==='sat'?'學員滿意度':'推薦意願')+'</td><td class="num">'+f2(c.r)+'</td><td class="num">'+c.n+'</td><td class="num'+(c.p<.05?' sig':'')+'">'+fp(c.p)+'</td></tr>').join('')+'</tbody></table></div>');
+  } else h.push('<p class="note">學員完整作答少於 5 份，未計算相關。</p>');
+  if(R.reg){
+    const names=['職涯支持','心理支持','角色模範'];
+    h.push('<p>以三項導師功能預測學員滿意度的複迴歸：R² = '+f2(R.reg.R2)+'，F('+3+', '+R.reg.df+') = '+f2(R.reg.F)+'，p '+fp(R.reg.pF)+'（n = '+R.reg.n+'）。</p><div class="table-wrap"><table class="resp"><thead><tr><th>預測變項</th><th class="num">標準化 β</th><th class="num">p</th></tr></thead><tbody>'+R.reg.beta.map((b,i)=>'<tr><td>'+names[i]+'</td><td class="num">'+f2(b)+'</td><td class="num'+(R.reg.p[i]<.05?' sig':'')+'">'+fp(R.reg.p[i])+'</td></tr>').join('')+'</tbody></table></div>');
+  } else h.push('<p class="note">複迴歸需至少 13 份完整的學員回覆（目前 '+R.regN+' 份），建議學員達 50 份以上再解讀。</p>');
+
+  h.push('<h3>七、題目層級分析</h3>');
+  ['mentee','mentor'].forEach(role=>{
+    const its = R.items[role].filter(i=>!i.key.startsWith('intent')).sort((a,b)=>a.m-b.m).slice(0,3);
+    if(its.length) h.push('<p><b>'+(role==='mentee'?'學員':'導師')+'版得分最低的 3 題</b></p><ul>'+its.map(i=>'<li>第 '+i.no+' 題「'+esc(i.text)+'」：'+f2(i.m)+'（SD '+f2(i.sd)+'）</li>').join('')+'</ul>');
+  });
+  if(R.ceiling.length) h.push('<p class="note">天花板效應：'+R.ceiling.map(c=>(c.role==='mentor'?'導師':'學員')+'第 '+c.no+' 題（'+pct(c.top)+' 選 5 分）').join('、')+'。超過 15% 選最高分，代表該題區辨力有限。</p>');
+  if(!R.items.mentee.length && !R.items.mentor.length) h.push('<p class="note">沒有逐題作答資料。</p>');
+
+  h.push('<h3>八、開放式意見</h3>');
+  if(R.comments.length) h.push('<ul>'+R.comments.slice(0,40).map(c=>'<li><span class="role-chip '+c.role+'">'+(c.role==='mentor'?'導師':'學員')+'</span> '+esc(c.text)+'</li>').join('')+'</ul>'+(R.comments.length>40?'<p class="note">共 '+R.comments.length+' 則，僅列前 40 則；完整內容請匯出 CSV。</p>':''));
+  else h.push('<p class="note">沒有開放式意見。</p>');
+
+  h.push('<h3>九、改善計畫（PDCA）</h3><p class="note">依上述結果自動產生，優先順序由高到低。負責單位、時程與成效指標可直接修改，修改內容會一併寫入下載的報告。</p>');
+  h.push('<div class="table-wrap"><table class="resp plan-table"><thead><tr><th>優先</th><th>問題（Plan）</th><th>數據依據</th><th>改善措施（Do）</th><th>負責單位</th><th>時程</th><th>成效指標（Check）</th></tr></thead><tbody>');
+  planState.forEach((p,i)=>h.push('<tr><td><span class="prio '+p.prio+'">'+PRIO_TXT[p.prio]+'</span></td><td>'+esc(p.issue)+'</td><td>'+esc(p.evidence)+'</td><td class="wide"><ul>'+p.actions.map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></td>'+
+    '<td><input type="text" id="plan-owner-'+i+'" data-i="'+i+'" data-f="owner" value="'+esc(p.owner)+'" aria-label="負責單位"></td>'+
+    '<td><input type="text" id="plan-due-'+i+'" data-i="'+i+'" data-f="due" value="'+esc(p.due)+'" aria-label="時程"></td>'+
+    '<td><input type="text" id="plan-kpi-'+i+'" data-i="'+i+'" data-f="kpi" value="'+esc(p.kpi)+'" aria-label="成效指標"></td></tr>'));
+  h.push('</tbody></table></div><p class="note">Act：下一梯次以同一份問卷再測，比較成效指標是否達成，未達成者調整措施後延續至下一循環。</p>');
+  h.push('<div id="ai-area" hidden><button class="btn btn-ghost" id="ai-btn" type="button">請 Claude 依分析結果撰寫改善計畫說明</button><div class="ai-box" id="ai-out" hidden></div></div>');
+  h.push('</div>');
+  $('report-out').innerHTML = h.join('');
+  $('dl-report').hidden = false;
+  $('report-out').querySelectorAll('input[data-f]').forEach(inp=>inp.addEventListener('input', ()=>{ planState[+inp.dataset.i][inp.dataset.f] = inp.value; }));
+  setupAI();
+  $('report-card').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+async function setupAI(){
+  let sample = null; try{ sample = await window.claude?.use?.('sample'); }catch(e){}
+  if(!sample) return;
+  $('ai-area').hidden = false;
+  $('ai-btn').addEventListener('click', async ()=>{
+    const R = lastReport; const out = $('ai-out'); const btn = $('ai-btn');
+    btn.disabled = true; out.hidden = false; out.textContent = '撰寫中…';
+    const summary = { 導師份數:R.nM, 學員份數:R.nS,
+      構面得分: Object.fromEntries(['career','psych','role','sat','intent'].map(d=>[DIM_NAMES[d], {導師:R.desc[d].mM&&+R.desc[d].mM.toFixed(2), 學員:R.desc[d].mS&&+R.desc[d].mS.toFixed(2)}])),
+      導師與學員差異: Object.fromEntries(['career','psych','role','sat'].map(d=>[DIM_NAMES[d], R.cmp[d]?{p:+R.cmp[d].p.toFixed(3), d:R.cmp[d].d&&+R.cmp[d].d.toFixed(2)}:null])),
+      學員最低分題目: R.items.mentee.filter(i=>!i.key.startsWith('intent')).sort((a,b)=>a.m-b.m).slice(0,3).map(i=>i.text+' '+i.m.toFixed(2)),
+      自評高於學員1分以上導師數: R.mentorLevel.big.length,
+      迴歸: R.reg ? {R2:+R.reg.R2.toFixed(2), beta:{職涯:+R.reg.beta[0].toFixed(2), 心理:+R.reg.beta[1].toFixed(2), 角色:+R.reg.beta[2].toFixed(2)}} : '樣本不足',
+      開放意見: R.comments.slice(0,20).map(c=>(c.role==='mentor'?'導師：':'學員：')+c.text),
+      系統草擬計畫: planState.map(p=>({優先:PRIO_TXT[p.prio], 問題:p.issue, 措施:p.actions, 指標:p.kpi})) };
+    const prompt = '你是台灣醫學中心護理部的護理教育顧問。以下是新手導師制度問卷（MFQ-9 導師功能＋角色滿意度，1–5 分）的分析結果與系統草擬的改善計畫。請用繁體中文撰寫一份可直接放進護理部會議報告的「改善計畫說明」，約 400–600 字，結構為：1. 主要發現（3 點，引用數字）2. 優先改善項目與具體做法（依優先順序，每項含負責單位、時程、成效指標）3. 下次評值方式。不要使用表情符號，不要加入資料中沒有的數字。資料樣本若不足要明確說明。\n\n分析結果（JSON）：\n' + JSON.stringify(summary);
+    try{
+      await sample(prompt, { onText: ({text}) => { out.textContent = text; } });
+    }catch(e){
+      out.textContent = e && e.code === 'rate_limited' ? '目前使用次數已達上限，請稍後再試。' : '無法產生說明（' + (e && e.code || '未知原因') + '）。';
+    }finally{ btn.disabled = false; }
+  });
+}
+
+$('gen-report').addEventListener('click', ()=>renderReport(visibleRecords(), false));
+$('demo-report').addEventListener('click', ()=>renderReport(makeDemo(), true));
+
+function makeDemo(){
+  let seed = 7; const rnd = ()=>{ seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; };
+  let trait = 0;
+  const pick = (base) => Math.max(1, Math.min(5, Math.round(base + trait + (rnd()-0.5)*1.1)));
+  const mentorNames = ['示範導師A','示範導師B','示範導師C','示範導師D','示範導師E','示範導師F','示範導師G','示範導師H'];
+  const recs = []; const now = Date.now();
+  const mk = (role, name, partner, base, comment) => {
+    const answers = {}; trait = (rnd()-0.5)*1.6;
+    Object.entries(ITEM_KEYS).forEach(([d,keys])=>keys.forEach(k=>{ answers[k] = pick(base[d]); }));
+    const dims = {}; Object.entries(ITEM_KEYS).forEach(([d,keys])=>{ dims[d] = +(ST.mean(keys.map(k=>answers[k]))).toFixed(2); }); dims.overall = dims.sat;
+    recs.push({ ts:new Date(now - rnd()*30*864e5).toISOString(), version:SURVEY_VERSION, role, name, unit:'示範病房', partner, comment, dims, answers });
+  };
+  mentorNames.forEach((n,i)=>mk('mentor', n, '', {career:4.1, psych:3.9, role:4.3, sat:3.7-(i%3)*0.2, intent:3.6}, i===2?'帶教期間病人數沒有減少，時間很難安排':''));
+  for(let i=0;i<36;i++){ const m = mentorNames[i % mentorNames.length]; const harsh = m==='示範導師C' ? -0.9 : 0;
+    mk('mentee', '示範學員'+(i+1), m, {career:3.6+harsh, psych:3.2+harsh, role:4.0+harsh, sat:3.8+harsh, intent:3.9+harsh}, i===4?'希望導師能多一點時間聊聊工作壓力':(i===11?'導師很願意教，學到很多':'')); }
+  return recs;
+}
+
+function reportHTMLForDownload(){
+  const body = $('rep-body').cloneNode(true);
+  body.querySelectorAll('input[data-f]').forEach(inp=>{ const span=document.createElement('span'); span.textContent = planState[+inp.dataset.i][inp.dataset.f]; inp.replaceWith(span); });
+  const ai = body.querySelector('#ai-area'); const aiText = $('ai-out') && !$('ai-out').hidden ? $('ai-out').textContent : '';
+  if(ai){ if(aiText && aiText !== '撰寫中…'){ ai.innerHTML = '<h3>附錄：改善計畫說明</h3><div class="ai-box"></div>'; ai.querySelector('.ai-box').textContent = aiText; ai.hidden = false; } else ai.remove(); }
+  const css = 'body{font-family:"Microsoft JhengHei","PingFang TC",sans-serif;color:#1F2937;max-width:960px;margin:24px auto;padding:0 16px;line-height:1.7}h1{color:#16324F;font-size:22px}h3{color:#16324F;border-left:3px solid #2E75B6;padding-left:10px;margin-top:26px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}th,td{border:1px solid #DCE4EC;padding:6px 8px;text-align:left;vertical-align:top}th{background:#EAF2FB}.num{text-align:right}.note,.meta{color:#5B6B7C;font-size:12px}.prio{font-weight:700}.prio.high{color:#C0574B}.prio.mid{color:#8A5F17}.demo-banner{background:#FBF2E1;padding:8px 12px;font-weight:700}.ai-box{white-space:pre-wrap;background:#F4F6F9;padding:12px}.gap-pos{color:#C0574B;font-weight:700}.sig{font-weight:700}';
+  return '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8"><title>新手導師制度問卷分析報告</title><style>'+css+'</style></head><body><h1>新手導師制度問卷分析報告與改善計畫</h1>'+body.innerHTML+'</body></html>';
+}
+$('dl-report').addEventListener('click', async ()=>{
+  const html = reportHTMLForDownload(); const filename = '導師制度分析報告_' + new Date().toISOString().slice(0,10) + (isDemo?'_示範':'') + '.html';
+  try{ const dl = await window.claude?.use?.('downloads'); if(dl){ await dl.save({ filename, data:new Blob([html], {type:'text/html;charset=utf-8'}) }); return; } }catch(e){ console.error(e); if(e && e.code === 'declined') return; }
+  showMsg($('admin-msg'), '此檢視無法直接下載。請在 claude.ai 開啟本頁後再按「下載報告」。');
+});
+
+buildLikertArea();
+</script>
+
+</body></html>

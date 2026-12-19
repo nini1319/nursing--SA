@@ -1,0 +1,1024 @@
+<!doctype html><html><head>
+<script src="../claude-shim.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>護理部公文工坊</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&display=swap">
+<style>
+/* Layout: 頂部分頁 → 左範本清單｜中表單｜右公文紙預覽；窄螢幕依序堆疊 */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#1d2733; --muted:#5d6b7a; --line:#d5dbe2;
+  --accent:#1f4e79; --accent-soft:#e3ecf5; --seal:#b3261e; --seal-soft:#fbe9e7;
+  --paper:#fffdf8; --paper-ink:#1a1a1a; --paper-line:#c9c2b2; --ok:#2e7d4f;
+  --f-ui:"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;
+  --f-doc:"DFKai-SB","BiauKai","標楷體","Noto Serif TC",serif;
+  --f-head:"Noto Serif TC","DFKai-SB",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a21; --panel:#1c242d; --ink:#e4e9ee; --muted:#9aa8b6; --line:#2f3a46;
+  --accent:#8fb8e0; --accent-soft:#22364a; --seal:#ef8a80; --seal-soft:#3a2321;
+  --paper:#f4f0e6; --paper-ink:#1a1a1a; --paper-line:#bdb5a3; --ok:#7fcf9e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a21; --panel:#1c242d; --ink:#e4e9ee; --muted:#9aa8b6; --line:#2f3a46;
+  --accent:#8fb8e0; --accent-soft:#22364a; --seal:#ef8a80; --seal-soft:#3a2321;
+  --paper:#f4f0e6; --paper-ink:#1a1a1a; --paper-line:#bdb5a3; --ok:#7fcf9e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+.wrap{max-width:1480px;margin:0 auto}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-block:22px 14px;border-bottom:2px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:14px}
+.seal{width:48px;height:48px;border:2.5px solid var(--seal);color:var(--seal);border-radius:6px;display:grid;place-items:center;
+  font-family:var(--f-head);font-weight:900;font-size:24px;transform:rotate(-4deg);flex:none}
+h1{font-family:var(--f-head);font-weight:900;font-size:1.65rem;margin:0;letter-spacing:.06em;text-wrap:balance}
+.sub{color:var(--muted);font-size:.86rem;margin:0}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 16px;border-radius:6px 6px 0 0;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1.15fr);gap:18px;margin-top:18px;align-items:start}
+@media (max-width:1150px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-column:1/-1}}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.side h3{font-size:.74rem;letter-spacing:.14em;color:var(--muted);margin:14px 0 6px;font-weight:700}
+.side h3:first-child{margin-top:0}
+.tlist{display:flex;flex-direction:column;gap:3px}
+@media (max-width:1150px){.tlist{flex-direction:row;flex-wrap:wrap}}
+.tbtn{font:inherit;text-align:left;border:1px solid transparent;background:none;color:var(--ink);padding:7px 10px;border-radius:6px;cursor:pointer;display:flex;gap:8px;align-items:baseline}
+.tbtn:hover{background:var(--accent-soft)}
+.tbtn[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.kind{font-size:.7rem;font-weight:700;padding:0 5px;border-radius:3px;border:1px solid currentColor;flex:none;line-height:1.5}
+.k-簽{color:var(--seal)} .k-函{color:var(--accent)} .k-承辦意見{color:var(--ok)}
+.new{font-size:.66rem;color:var(--seal);font-weight:700;margin-left:auto}
+.ftitle{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ftitle h2{font-family:var(--f-head);font-size:1.2rem;margin:0}
+.desc{color:var(--muted);font-size:.86rem;margin:4px 0 12px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+@media (max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fld.wide{grid-column:1/-1}
+.fld label{font-size:.8rem;font-weight:500;color:var(--muted)}
+.fld .hint{font-size:.74rem;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:7px 9px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:64px;line-height:1.55}
+.chk{flex-direction:row;align-items:center;gap:8px}
+.chk input{width:auto}
+details.meta{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+details.meta summary{cursor:pointer;font-weight:500;font-size:.88rem}
+.calc{margin-top:12px;background:var(--accent-soft);border-radius:6px;padding:8px 12px;font-size:.86rem;font-variant-numeric:tabular-nums}
+.calc:empty{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.btn{font:inherit;font-weight:500;border:1px solid var(--accent);background:var(--accent);color:var(--panel);padding:7px 14px;border-radius:6px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.seal{border-color:var(--seal);background:var(--seal);color:var(--panel)}
+.btn:disabled{opacity:.5;cursor:wait}
+.toast{font-size:.82rem;color:var(--ok);min-height:1.2em}
+/* 公文紙 */
+.paperwrap{overflow-x:auto}
+.paper{background:var(--paper);color:var(--paper-ink);border:1px solid var(--paper-line);box-shadow:0 1px 0 var(--paper-line),0 8px 24px -16px rgba(0,0,0,.35);
+  padding:34px 34px 40px;font-family:var(--f-doc);font-size:16.5px;line-height:1.95;min-width:320px}
+.paper .org{text-align:center;font-family:var(--f-head);font-weight:700;font-size:1.02rem;letter-spacing:.04em}
+.paper .dtype{text-align:center;font-family:var(--f-head);font-weight:900;font-size:1.7rem;letter-spacing:.5em;margin:2px 0 10px;padding-left:.5em}
+.paper .metas{font-size:.86rem;border-top:1px solid var(--paper-line);border-bottom:1px solid var(--paper-line);padding:6px 0;margin-bottom:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.paper .metas div{min-width:0;overflow-wrap:anywhere}
+.paper .blk{display:grid;grid-template-columns:4.2em minmax(0,1fr);margin-bottom:6px}
+.paper .lbl{font-weight:700;white-space:nowrap}
+.paper .lbl.long{grid-column:1/-1}
+.paper ol{list-style:none;margin:0;padding:0}
+.paper ol li{display:grid;grid-template-columns:2.1em minmax(0,1fr)}
+.paper .sub{color:inherit;font-size:inherit;padding-left:0}
+.paper .tail{margin-top:18px;font-size:.9rem;border-top:1px dashed var(--paper-line);padding-top:8px}
+.paper .ph{background:#fff1a8;padding:0 2px}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+/* 來文回覆 / AI */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;margin-top:18px;align-items:start}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--bg)}
+.chip b{color:var(--accent)}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px;background:var(--bg)}
+.card h4{margin:0 0 6px;font-size:.92rem;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.card pre{white-space:pre-wrap;font-family:var(--f-doc);font-size:15.5px;margin:0;line-height:1.85;overflow-wrap:anywhere}
+.note{font-size:.82rem;color:var(--muted)}
+.warn{font-size:.82rem;color:var(--seal);background:var(--seal-soft);border-radius:6px;padding:6px 10px;margin-top:8px}
+.warn:empty{display:none}
+.mini{font:inherit;font-size:.78rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:5px;padding:2px 9px;cursor:pointer}
+@media (prefers-reduced-motion:no-preference){.paper{transition:box-shadow .2s}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <div class="seal" aria-hidden="true">簽</div>
+    <div>
+      <h1>護理部公文工坊</h1>
+      <p class="sub">雙和醫院護理部｜簽稿製作・來文擬辦・函復稿・AI 新創</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-make" aria-selected="true" data-tab="make">製作公文</button>
+    <button role="tab" id="tab-reply" aria-selected="false" data-tab="reply">來文回覆</button>
+    <button role="tab" id="tab-ai" aria-selected="false" data-tab="ai">AI 新創公文</button>
+  </nav>
+</header>
+
+<!-- 製作公文 -->
+<section id="view-make">
+  <div class="grid">
+    <aside class="panel side" id="side"></aside>
+    <div class="panel" id="formPanel"></div>
+    <div class="panel">
+      <div class="bar">
+        <button class="btn" id="copyAll">複製全文</button>
+        <button class="btn ghost" id="copyBody">只複製主旨＋說明</button>
+        <button class="btn ghost" id="dlDocx" hidden>下載 Word</button>
+        <button class="btn ghost" id="aiPolish" hidden>AI 潤稿</button>
+        <span class="toast" id="toast1"></span>
+      </div>
+      <div class="warn" id="polishWarn"></div>
+      <div class="paperwrap"><div class="paper" id="paper"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 來文回覆 -->
+<section id="view-reply" hidden>
+  <div class="two">
+    <div class="panel">
+      <div class="ftitle"><h2>貼上來文內容</h2><button class="mini" id="loadSample">載入範例來文</button></div>
+      <p class="desc">把電子公文系統中的來文（機關、發文日期、字號、主旨、說明）整段複製貼上。系統會辨識來文類型，產出簽核流程表用的「承辦意見」、串簽建議與函復稿。</p>
+      <textarea id="inText" rows="14" placeholder="例：聖母醫護管理專科學校 函&#10;發文日期：中華民國108年04月01日&#10;發文字號：聖專校(護)字第1080000255號&#10;主旨：檢送本校107學年度第1學期至貴院進行臨床選習(第9梯)實習費用，敬請回覆收據，請查照。&#10;說明：…"></textarea>
+      <div class="bar" style="margin-top:10px">
+        <button class="btn" id="analyze">分析並產生回覆</button>
+        <button class="btn seal" id="aiReply" hidden>AI 深度擬辦</button>
+        <span class="toast" id="toast2"></span>
+      </div>
+      <div class="chips" id="detected"></div>
+    </div>
+    <div class="panel" id="replyOut"><div class="empty">貼上來文後按「分析並產生回覆」。<br>可辨識：實習資料函送、實習合約書、實習費用匯款、研習邀請、調查填報、一般周知。</div></div>
+  </div>
+</section>
+
+<!-- AI 新創 -->
+<section id="view-ai" hidden>
+  <div class="two">
+    <div class="panel">
+      <h2 style="font-family:var(--f-head);margin:0 0 4px;font-size:1.2rem">用一段話描述，AI 依你的公文習慣起稿</h2>
+      <p class="desc">寫下事由、對象、日期、金額、人數等已知資訊；缺的地方 AI 會以「○○」標示，不會自行編造。</p>
+      <div class="fields">
+        <div class="fld"><label for="aiKind">公文類別</label>
+          <select id="aiKind"><option>簽</option><option>函</option><option>承辦意見</option></select></div>
+        <div class="fld"><label for="aiTo">受文者／會辦單位（選填）</label><input id="aiTo" placeholder="例：人資室、教學部"></div>
+        <div class="fld wide"><label for="aiBrief">事由描述</label>
+          <textarea id="aiBrief" rows="9">想在115年3月辦理「臨床教師 EPA 評量工作坊」，對象為各病房臨床教師約40人，2場、每場4小時，邀請外聘講師1位，鐘點費每小時2,000元，另需餐點每人100元，經費擬由護理部科基金支應，請院長同意辦理並核發教育積分。</textarea></div>
+      </div>
+      <div class="bar" style="margin-top:10px">
+        <button class="btn seal" id="aiGo">AI 起稿</button>
+        <span class="toast" id="toast3"></span>
+      </div>
+      <div class="warn" id="aiWarn"></div>
+      <p class="note" id="aiOff" hidden>此檢視無法使用 AI 功能（需在 claude.ai 中開啟並允許）。其他範本與來文分析功能不受影響。</p>
+    </div>
+    <div class="panel">
+      <div class="bar">
+        <button class="btn" id="aiCopy" disabled>複製全文</button>
+        <button class="btn ghost" id="aiToEdit" disabled>帶到製作頁微調</button>
+        <button class="btn ghost" id="aiDl" hidden disabled>下載 Word</button>
+        <span class="toast" id="toast4"></span>
+      </div>
+      <div class="paperwrap"><div class="paper" id="aiPaper"><div class="empty" style="color:#777">AI 起稿結果會顯示在這裡。</div></div></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+"use strict";
+/* ---------- 工具 ---------- */
+const CN=["一","二","三","四","五","六","七","八","九","十","十一","十二","十三","十四","十五"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
+const M=v=>Math.round(num(v)).toLocaleString("en-US");
+function R(iso){ if(!iso) return "○○年○○月○○日"; const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); if(!m) return iso; return (m[1]-1911)+"年"+(+m[2])+"月"+(+m[3])+"日"; }
+function RM(ym){ if(!ym) return "○○年○○月"; const m=/^(\d{4})-(\d{2})$/.exec(ym); if(!m) return ym; return (m[1]-1911)+"年"+m[2]+"月"; }
+function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+const P=s=>{s=String(s||"").trim(); if(!s) return ""; return /[。！？；：」）)]$/.test(s)?s:s+"。"};
+const lines=s=>String(s||"").split(/\n+/).map(x=>x.trim()).filter(Boolean);
+const V=(v,ph)=>{v=String(v??"").trim(); return v||ph||"○○"};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function toast(id,msg){const el=$(id); el.textContent=msg; clearTimeout(el._t); el._t=setTimeout(()=>el.textContent="",2600)}
+async function copyText(text,tid){
+  try{ await navigator.clipboard.writeText(text); toast(tid,"已複製"); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select();
+    let ok=false; try{ok=document.execCommand("copy")}catch(_){} ta.remove(); toast(tid, ok?"已複製":"請手動選取文字複製"); }
+}
+const SCH_ALL="臺北醫學大學、耕莘健康管理專科學校、耕莘健康管理專科學校宜蘭分部、康寧學校財團法人康寧大學、聖母醫護管理專科學校、國立臺北護理健康大學、長庚學校財團法人長庚科技大學、亞東學校財團法人亞東科技大學、德育學校財團法人德育護理健康學院、光宇學校財團法人元培醫事科技大學、光宇學校財團法人元培醫事科技大學附設專科進修學校、國立臺中科技大學、弘光科技大學、財團法人輔英科技大學、美和學校財團法人美和科技大學";
+const SCH_5="耕莘健康管理專科學校、耕莘健康管理專科學校宜蘭分部、聖母醫護管理專科學校、康寧學校財團法人康寧大學、馬偕學校財團法人馬偕醫護管理專科學校、國立臺南護理專科學校、仁德醫護管理專科學校、樹人醫護管理專科學校、慈惠醫護管理專科學校、德育學校財團法人德育護理健康學院、新生學校財團法人新生醫護管理專科學校、育英醫護管理專科學校、敏惠醫護管理專科學校、崇仁醫護管理專科學校、弘光科技大學、國立臺中科技大學、輔英科技大學、中華醫事科技大學";
+function schoolList(v){return v.list&&v.list.startsWith("全部")?SCH_ALL:v.list&&v.list.startsWith("五專")?SCH_5:(String(v.custom||"").trim()||"○○")}
+const COURSES=["基本護理學實習","內外科護理學實習","產科護理學實習","兒科護理學實習","精神科護理學實習","社區衛生護理學實習","臨床選習","綜合臨床護理實習","專科護理實習","畢業前實習（最後一哩）"];
+
+/* ---------- 範本 ---------- */
+const T=[
+/* ===== 你的常用公文 ===== */
+{id:"delay",group:"常用簽稿",kind:"簽",name:"獎助學金生延後報到",
+ desc:"獎助學金合約學生因證照／工作證／傷病等原因，需延後到院報到。",
+ fields:[
+  {k:"school",l:"學校系別",d:"臺北醫學大學護理系"},
+  {k:"student",l:"學生姓名",d:"吳穎詩"},
+  {k:"program",l:"獎助學金名稱",t:"select",o:["職涯飛揚獎助學金","服務工作暨優良護理學生獎助學金","優良護理學生獎助學金"],d:"職涯飛揚獎助學金"},
+  {k:"contract",l:"合約書名稱",d:"護理學生職涯飛揚獎助學金合約書"},
+  {k:"signDate",l:"簽約日（選填）",t:"date",d:"",h:"有填寫則改用「於…簽署合約書」句型"},
+  {k:"clause",l:"合約條次",d:"第二條"},
+  {k:"due",l:"原訂最晚報到日",t:"date",d:"2025-09-20"},
+  {k:"unit",l:"討論單位",t:"select",o:["護理部","護理部實習組","護理部教學組"],d:"護理部"},
+  {k:"reason",l:"延後報到原因",t:"area",d:"該學生為香港國籍；於114年7月考取護理師執照後，需待10月衛生福利部發放護理師證書，才能辦理外國人執業許可流程，於12月向勞動部取得「工作證」。"},
+  {k:"discuss",l:"討論結論／同意理由",t:"area",d:"該生在校成績優秀，且有高度意願於畢業後於本院服務；學生亦已知悉，若未於114年7月順利考取護理師執照，則視為違約。"},
+  {k:"mode",l:"新報到期限",t:"select",o:["指定日期","醫師判定可工作後一個月內"],d:"指定日期"},
+  {k:"newDue",l:"新報到最晚日期",t:"date",d:"2025-12-15"},
+  {k:"close",l:"結尾",t:"select",o:["陳 請鈞長同意。","懇 請鈞長核示。"],d:"陳 請鈞長同意。"}],
+ render(v){
+  const a=v.signDate?`於${R(v.signDate)}與本院簽署「${V(v.contract)}」；依合約書${V(v.clause)}規定`:`審核通過本院「${V(v.program)}」申請資格，依「${V(v.contract)}」${V(v.clause)}規定`;
+  const nd=v.mode==="指定日期"?`最晚須於${R(v.newDue)}前至本院辦理報到；逾期未報到者，視同違約。`:"直至醫師判定能執行粗重工作後一個月內，至本院辦理報到；否則視同違約。";
+  return {subject:`擬核准延後${V(v.program)}學生 ${V(v.student)}至本院辦理報到手續的時間，懇請鈞長同意。`,
+   desc:[`${V(v.school)}學生${V(v.student)}，${a}，該學生應於畢業離校後最晚於${R(v.due)}前辦理報到；否則視同違約。`,
+     `延後報到原因：${P(v.reason)}`,
+     `經${v.unit}討論，${P(v.discuss)}故提出延後該學生至院辦理報到的時間，${nd}`,
+     v.close]};
+ }},
+{id:"military",group:"常用簽稿",kind:"簽",name:"獎助學金生兵役延後報到",
+ desc:"獎助學金合約學生（役男）因入伍服役無法如期報到，申請延至退伍後報到。自動依退伍日推算最晚報到日。",
+ fields:[
+  {k:"school",l:"學校系別",d:"臺北醫學大學護理系"},
+  {k:"student",l:"學生姓名",d:"陳○○"},
+  {k:"program",l:"獎助學金名稱",t:"select",o:["職涯飛揚獎助學金","服務工作暨優良護理學生獎助學金","優良護理學生獎助學金"],d:"職涯飛揚獎助學金"},
+  {k:"contract",l:"合約書名稱",d:"護理學生職涯飛揚獎助學金合約書"},
+  {k:"clause",l:"報到條次",d:"第二條"},
+  {k:"due",l:"原訂最晚報到日",t:"date",d:"2026-09-20"},
+  {k:"svc",l:"役別",t:"select",o:["一年期常備兵役","替代役","補充兵役","預備軍官役","預備士官役"],d:"一年期常備兵役"},
+  {k:"enlist",l:"入營日",t:"date",d:"2026-08-11"},
+  {k:"discharge",l:"預計退伍日",t:"date",d:"2027-08-10"},
+  {k:"days",l:"退伍後幾日內報到",t:"number",d:"30"},
+  {k:"proof",l:"證明文件",d:"已檢附入營通知書影本"},
+  {k:"unit",l:"討論單位",t:"select",o:["護理部","護理部實習組","護理部教學組"],d:"護理部"},
+  {k:"discuss",l:"討論結論／同意理由",t:"area",d:"該生係依法履行兵役義務，非屬自願違約；經詢問學生意願，表示退伍後仍有高度意願至本院服務。"},
+  {k:"nocount",l:"服役期間不計入服務年限",t:"check",d:true},
+  {k:"notify",l:"異動須主動告知（日內）",t:"number",d:"7"}],
+ addDays(iso,n){ if(!iso) return ""; const d=new Date(iso+"T00:00:00"); d.setDate(d.getDate()+Math.round(num(n))); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); },
+ render(v){ const nd=this.addDays(v.discharge,v.days);
+  const d=[`${V(v.school)}學生${V(v.student)}，審核通過本院「${V(v.program)}」申請資格，依「${V(v.contract)}」${V(v.clause)}規定，該學生應於畢業離校後最晚於${R(v.due)}前辦理報到；否則視同違約。`,
+   `延後報到原因：該生為役男，經徵集服${v.svc}，預定於${R(v.enlist)}入營，預計於${R(v.discharge)}退伍，無法於原訂期限前至本院報到；${P(v.proof)}`,
+   `經${v.unit}討論，${P(v.discuss)}故提出延後該學生至院辦理報到的時間，最晚須於退伍後${M(v.days)}日內（預計${R(nd)}前）至本院辦理報到；逾期未報到者，視同違約。`];
+  if(v.nocount) d.push("服役期間不計入合約服務年限，合約所定服務義務自該生實際報到日起算。");
+  d.push(`如服役期間有提前退伍、延長服役或停止服役等情形，該生應於事實發生後${M(v.notify)}日內主動告知護理部，報到期限依實際退伍日重新起算。`,"陳 請鈞長同意。");
+  return {subject:`擬核准延後${V(v.program)}學生 ${V(v.student)}因服兵役至本院辦理報到手續的時間，懇請鈞長同意。`,desc:d,cosign:"人力資源室"};
+ },
+ calcText(v){ const nd=this.addDays(v.discharge,v.days); if(v.enlist&&v.due&&v.enlist>v.due) return `<span style="color:var(--seal)">入營日 ${R(v.enlist)} 晚於原訂報到日 ${R(v.due)}，入營前應先到院報到，請確認是否仍需此簽。</span>`; return nd?`退伍 ${R(v.discharge)} ＋ ${M(v.days)} 日 ＝ 最晚報到 <b>${R(nd)}</b>`:""; }},
+{id:"meetingRep",group:"常用簽稿",kind:"簽",name:"派員出席學校會議座談會",
+ desc:"學校邀請出席座談會、說明會或填寫問卷調查等，評估後派員代表出席並申請公假，呈請核示。短文格式，不分項說明。",
+ fields:[
+  {k:"school",l:"邀請學校／單位",d:"臺北醫學大學護理學系暨學士後護理學系"},
+  {k:"meeting",l:"會議／座談會名稱",d:"115年雇主座談會"},
+  {k:"extra",l:"併辦任務（選填，如問卷填寫）",d:"填寫畢業生就業表現問卷"},
+  {k:"unit",l:"承辦單位",t:"select",o:["護理部","護理部教學組","護理部實習組"],d:"護理部"},
+  {k:"rep",l:"代表出席人員（含職稱）",d:"陳淑貞督導"},
+  {k:"leave",l:"需惠予公假",t:"check",d:true},
+  {k:"leaveNote",l:"公假時數／天數（選填）",d:""},
+  {k:"close",l:"結尾用語",t:"select",o:["呈請 核示。","懇 請鈞長同意。","懇 請鈞長核示。","敬 請核示。"],d:"呈請 核示。"}],
+ render(v){
+  let s=`本案為${V(v.school)}邀請參加「${V(v.meeting)}」`;
+  if(String(v.extra||"").trim()) s+=`並${P(v.extra).replace(/。$/,"")}`;
+  s+=`。經評估，擬由${v.unit}派${V(v.rep)}代表前往參加`;
+  if(v.leave) s+=`，並請惠予公假${String(v.leaveNote||"").trim()?`（${v.leaveNote}）`:""}`;
+  s+=`，${v.close}`;
+  return {subject:s,desc:[]};
+ }},
+{id:"attend",group:"常用簽稿",kind:"簽",name:"考勤異常紀錄修正",
+ desc:"同仁請假單錯誤、未改國定假日、漏刷卡等造成考勤異常，請人資室修正。",
+ fields:[
+  {k:"ym",l:"異常月份",t:"month",d:"2023-09"},
+  {k:"staff",l:"同仁姓名",d:"李佳蓉"},
+  {k:"emp",l:"員工編號",d:"09279"},
+  {k:"date",l:"異常日期",t:"date",d:"2023-09-29"},
+  {k:"cause",l:"異常原因",t:"select",o:["送出的請假單內容有誤，以及未即時修正為國定例假日","送出的請假單內容有誤","未即時修正為國定例假日","上下班漏刷卡","公務外出未登錄","系統異常"],d:"送出的請假單內容有誤，以及未即時修正為國定例假日"},
+  {k:"sys",l:"系統目前登錄",d:"曠職8.0小時"},
+  {k:"fix",l:"應修正為",d:"國定例假日(07)"},
+  {k:"hr",l:"協辦單位",d:"人資室"},
+  {k:"improve",l:"後續改善（選填）",t:"area",d:"之後將加強單位考勤管理，並提醒同仁送出假單前確認假別。"}],
+ render(v){
+  return {subject:`擬修正${RM(v.ym)}考勤異常紀錄，懇請鈞長同意。`,
+   desc:[`${RM(v.ym)}，因護理同仁${V(v.staff)}（員編${V(v.emp)}）${V(v.cause)}，導致考勤異常：${R(v.date)}系統登錄為「${V(v.sys)}」，應修正為「${V(v.fix)}」。`,
+     `擬請${V(v.hr)}協助修正考勤異常紀錄${v.improve?"；"+P(v.improve).replace(/^之後/,"本單位之後"):"。"}`,
+     "懇 請鈞長核示。"]};
+ }},
+{id:"cashier",group:"常用簽稿",kind:"簽",name:"實習費用收據開立（出納）",
+ desc:"學校實習費入帳後，請出納開立收據並入護理部科基金。自動計算場地費、指導費與合計。",
+ fields:[
+  {k:"school",l:"學校名稱",d:"長庚科技大學"},
+  {k:"tax",l:"統一編號（選填）",d:""},
+  {k:"term",l:"學年度學期（選填）",d:"113學年度第一學期"},
+  {k:"dept",l:"系科學制",d:"護理系四技"},
+  {k:"start",l:"實習起日",t:"date",d:"2024-12-09"},
+  {k:"end",l:"實習迄日",t:"date",d:"2025-01-17"},
+  {k:"n",l:"實習學生數（人）",t:"number",d:"2"},
+  {k:"site",l:"場地費／人（元）",t:"number",d:"500"},
+  {k:"gmode",l:"實習指導費",t:"select",o:["總額","每人計費","無"],d:"總額"},
+  {k:"gtotal",l:"指導費總額（元）",t:"number",d:"9106"},
+  {k:"gper",l:"指導費／人（元）",t:"number",d:"1000"},
+  {k:"basis",l:"指導費計費依據",d:"長庚科技大學實習收費標準"},
+  {k:"remit",l:"匯款日（選填）",t:"date",d:""}],
+ calc(v){const n=num(v.n),s=n*num(v.site);const g=v.gmode==="總額"?num(v.gtotal):v.gmode==="每人計費"?n*num(v.gper):0;return {n,s,g,t:s+g}},
+ render(v){const c=this.calc(v);
+  const gs=c.g?`，實習指導費用為${M(c.g)}元${v.gmode==="每人計費"?`〔${M(v.gper)}元×${c.n}人〕`:""}；合計共${M(c.t)}元`:"";
+  const d=[`${V(v.school)}${v.tax?`（統編${v.tax}）`:""}${v.term||""}${V(v.dept)}學生，於${R(v.start)}至${R(v.end)}至本院完成護理學實習；實習學生數共${c.n}人；實習場地費為${M(c.s)}元〔${M(v.site)}元×${c.n}人〕${gs}${v.remit?`，已於${R(v.remit)}匯入本院帳戶`:""}。`];
+  if(c.g) d.push(`實習指導費依${V(v.basis)}辦理。`);
+  d.push("敬 請出納完成收據開立，收費項目註明為「實習費用」，並入護理部科基金。");
+  return {subject:`${V(v.school)}${v.term||""}護理學實習費用共計${M(c.t)}元，敬請出納組開立收據並入護理部科基金。`,desc:d,cosign:"出納組、總務室"};
+ },
+ calcText(v){const c=this.calc(v);return `場地費 ${M(v.site)}×${c.n} = ${M(c.s)} 元　＋　指導費 ${M(c.g)} 元　＝　合計 <b>${M(c.t)}</b> 元`}},
+{id:"leave",group:"常用簽稿",kind:"簽",name:"派員公假參加研習",
+ desc:"派護理部同仁公假參加外部工作坊、研習或研討會。自動計算公假時數。",
+ fields:[
+  {k:"host",l:"主辦單位",d:"臺北醫學大學護理學系"},
+  {k:"course",l:"課程／活動名稱",d:"Virti Virtual Human Template & 360 virtual reality教案應用工作坊"},
+  {k:"range",l:"活動期間（文字）",d:"112年10月14日至12月2日"},
+  {k:"days",l:"公假日數／人",t:"number",d:"5"},
+  {k:"hpd",l:"每日時數",t:"number",d:"8"},
+  {k:"mode",l:"上課方式",t:"select",o:["實體","線上","實體＋線上"],d:"實體"},
+  {k:"loc",l:"地點",d:"臺北醫學大學教學大樓"},
+  {k:"purpose",l:"課程目的",t:"area",wide:1,d:"藉課程講授與實作練習，讓欲進行虛擬實境教學的教師具備基本的技巧與能力。"},
+  {k:"sched",l:"課程時間安排",t:"area",wide:1,d:"112年10月14日、10月21日 10:00-16:00舉辦「Virti Virtual Human Template」，先進行沉浸式敘事與虛擬實境教本實作；112年11月4日、11月18日、12月2日 09:30-17:00舉辦「360 virtual reality教案應用工作坊」，再進行教案拍攝及素材建置。"},
+  {k:"people",l:"參加人員（一行一位）",t:"area",wide:1,d:"護理部李佳蓉教學護理長\n6C周亞璉護理長"},
+  {k:"fee",l:"費用（選填）",d:"",h:"例：報名費每人1,500元，由護理部科基金支應"}],
+ render(v){const ps=lines(v.people),h=num(v.days)*num(v.hpd);
+  const d=[`課程目的：由${V(v.host)}舉辦的「${V(v.course)}」，${P(v.purpose)}`,
+    `課程時間：${P(v.sched).replace(/[。]$/,"")}。採${v.mode}課程，地點為${V(v.loc)}。`,
+    `本院參加人員：${ps.join("、")||"○○"}；共${ps.length}人。擬每人公假${M(v.days)}日，每人共計${M(h)}小時。`];
+  if(v.fee) d.push(`相關費用：${P(v.fee)}`);
+  d.push(`敬 請鈞長同意護理部參加訓練課程人員公假${M(v.days)}日，每人共計${M(h)}小時。`);
+  return {subject:`敬 請核示護理部派員公假參與${V(v.range)}「${V(v.course)}」，共${M(v.days)}日。`,desc:d};
+ },
+ calcText(v){const ps=lines(v.people);return `${ps.length} 人 × ${M(v.days)} 日 × ${M(v.hpd)} 小時 ＝ 每人 <b>${M(num(v.days)*num(v.hpd))}</b> 小時（總計 ${M(ps.length*num(v.days)*num(v.hpd))} 人時）`}},
+{id:"scholar",group:"常用簽稿",kind:"簽",name:"獎助學金方案呈核",
+ desc:"新學年度護理學生獎助學金或代償助學貸款方案。自動計算年度經費上限。",
+ fields:[
+  {k:"year",l:"學年度",d:"111"},
+  {k:"name",l:"方案名稱",d:"臺北醫學大學附屬醫院獎助學金"},
+  {k:"purpose",l:"目的",t:"area",wide:1,d:"為增加護理人才留任職場，擬提供護理學生就業學程及最後一哩實習場所，獎助學金或代償助學貸款。"},
+  {k:"per",l:"每學期金額（元）",t:"number",d:"50000"},
+  {k:"quota",l:"名額",t:"number",d:"50"},
+  {k:"target",l:"申請對象",t:"area",wide:1,d:"護理相關學系（含學士後護理學系）畢業前一年之學生，畢業後有志於本院從事臨床護理工作者。"},
+  {k:"crit",l:"申請資格",t:"area",wide:1,d:"學年度學業成績需各科及格且總平均78分以上，實習成績83分以上，操行（德育）成績在80分以上（或甲等以上），或前學年度該班成績排名前1/3者，經護理學系（科）主任推薦者。"},
+  {k:"dead",l:"申請截止日",t:"date",d:"2023-06-20"},
+  {k:"plan",l:"擬辦",t:"area",wide:1,d:"呈核可後，敬請人資室協助各校公文發放、申請、合約簽訂及獎助學金發放。"}],
+ render(v){const y=num(v.per)*2;
+  return {subject:`${V(v.year)}學年度${V(v.name)}，呈請核示。`,
+   desc:[`目的：${P(v.purpose)}`,`補助內容：提供畢業班學生獎助學金補助或代償助學貸款，每學期${M(v.per)}元（一學年${M(y)}元），名額${M(v.quota)}名；預估每學年經費上限${M(y*num(v.quota))}元。`,
+     `申請對象：${P(v.target)}`,`申請資格：${P(v.crit)}`,`申請期限：即日起至${R(v.dead)}止，共${M(v.quota)}名，額滿為止。`],
+   plan:[P(v.plan)],cosign:"人資室、會計室"};
+ },
+ calcText(v){const y=num(v.per)*2;return `每學年 ${M(y)} 元 × ${M(v.quota)} 名 ＝ 經費上限 <b>${M(y*num(v.quota))}</b> 元`}},
+
+/* ===== 獎助學金與對外函 ===== */
+{id:"fundPlan",group:"獎助學金與對外函",kind:"簽",name:"年度獎助學金計畫申請",
+ desc:"申請新學年度職涯飛揚獎助學金計畫，含預算與執行原則，可併同外部計畫（如教育部五專展翅）合作。",
+ fields:[
+  {k:"year",l:"申請學年度",d:"114"},
+  {k:"prev",l:"前一期學年度",d:"113"},
+  {k:"prevNo",l:"前一期創稿文號",d:"1132103848"},
+  {k:"name",l:"計畫名稱",d:"職涯飛揚獎助學金"},
+  {k:"rule",l:"作業規範名稱",d:"護理學生職涯飛揚獎助學金發放準則"},
+  {k:"per",l:"每人每學年補助（元）",t:"number",d:"120000"},
+  {k:"yrs",l:"最多補助學年",t:"number",d:"2"},
+  {k:"quota",l:"補助名額上限（人）",t:"number",d:"60"},
+  {k:"partner",l:"合作計畫（無則留白）",d:"教育部五專展翅計畫"},
+  {k:"pq",l:"優先提供合作計畫名額",t:"number",d:"15"},
+  {k:"flow",l:"合作流程（一行一項）",t:"area",wide:1,d:"教育部透過產學合作提升技職學生之學用合一與就業銜接，其補助規範與本院護理學生職涯飛揚獎助學金發放準則相符。\n專科學校與本院簽訂產學合作意向書後，提報教育部審查。\n經教育部核定通過後，媒合學生與本院簽訂「企業提供學生生活獎學金合約書」，本院將依教育部規範擬定合約內容，確保獎助金額、服務年限及償還機制均符合相關規定。"},
+  {k:"benefit",l:"合作效益",t:"area",wide:1,d:"除有助學生同時獲得教育部學雜費補助與本院獎助學金，亦可於提前媒合護理人力，為雙方創造互惠雙贏之合作模式。"},
+  {k:"plan",l:"擬辦",t:"area",wide:1,d:"呈核可後，敬 請人資室協助各校公文發放、意向書申請、合約及生活獎學金（獎助學金）發放。"}],
+ render(v){const tot=num(v.per)*num(v.quota),hasP=!!String(v.partner||"").trim();
+  const d=[`護理部為培育護理人才，已於${V(v.prev)}學年度試行${V(v.name)}計畫（創稿文號：${V(v.prevNo)}），為持續加強留任職場，擬申請${V(v.year)}學年度${V(v.name)}計畫。`,
+   `相關作業規範及申請流程參照「${V(v.rule)}」（詳附件）。`,
+   {text:"預算與執行原則如下：",subs:[`每名學生每學年補助新臺幣${M(v.per)}元，最多補助${M(v.yrs)}學年。`,`預估補助人數上限${M(v.quota)}人，總預算最高至新臺幣${M(tot)}元，將依實際媒合狀況與合約年限彈性調整。`]}];
+  if(hasP){ d.push({text:`擬與${v.partner}合作流程如下：`,subs:lines(v.flow)});
+   d.push(`經護理部與人力資源室共同評估，建議將${v.partner}併納入院內${V(v.name)}計畫辦理，擬由原本${M(v.quota)}位名額中優先提供${M(v.pq)}位名額，${P(v.benefit)}`); }
+  d.push("陳請鈞長核示。");
+  return {subject:`擬申請${V(v.year)}學年度${V(v.name)}計畫${hasP?`並與${v.partner}合作`:""}，陳請核示。`,desc:d,plan:[P(v.plan)],cosign:"人力資源室、會計室"};
+ },
+ calcText(v){return `每學年 ${M(v.per)} 元 × ${M(v.quota)} 人 ＝ 總預算上限 <b>${M(num(v.per)*num(v.quota))}</b> 元`}},
+{id:"fundAmend",group:"獎助學金與對外函",kind:"簽",name:"獎助學金方案修訂／新增補助",
+ desc:"在既有獎助學金計畫中新增補助項目（如二技生活補助）並修訂條文，總預算不變。",
+ fields:[
+  {k:"name",l:"計畫名稱",d:"職涯飛揚獎助學金"},
+  {k:"item",l:"新增項目",d:"生活補助方案"},
+  {k:"year",l:"學年度",d:"114"},
+  {k:"ref",l:"原計畫創稿文號",d:"1142101112"},
+  {k:"reason",l:"新增原因",t:"area",wide:1,d:"為鼓勵二技護理學生報名「職涯飛揚獎助學金」兩年期方案，並兼顧其生活所需，爰增訂生活補助方案。"},
+  {k:"amend",l:"修正條文（一行一條：條次｜補充內容）",t:"area",wide:1,d:"第六條（補助項目）｜獎助學金簽署兩年期者，除原有獎助金外，得申請生活補助，金額以每人每次新臺幣十二萬元為上限，至多補助一次，併入原獎助金一次發放。生活補助費用由雙和醫院支應。\n第八條（義務）｜另有申請生活補助者，其服務年限須再累加一年。"},
+  {k:"tiers",l:"修訂後補助方案（一行一項，選填）",t:"area",wide:1,d:"簽約1年12萬元，履約1年。\n簽約2年24萬元，履約2年。\n簽約2年24萬元＋生活補助12萬元，履約3年。"},
+  {k:"apply",l:"辦理方式建議",t:"area",wide:1,d:"本方案自114學年度起適用，請相關單位於獎助學金申請及簽約時一併說明與辦理。"},
+  {k:"benefit",l:"預期效益",t:"area",wide:1,d:"為強化本院護理人力穩定，擬針對二技護理學生增列生活補助方案，納入「職涯飛揚獎助學金」計畫辦理。該方案除有助延長學生留任本院之服務年限，亦可提前媒合潛在護理人力，強化人力銜接之規劃。"},
+  {k:"budget",l:"計畫總額預算（元）",t:"number",d:"7200000"}],
+ render(v){const am=lines(v.amend).map(l=>{const p=l.split(/[｜|]/);return p.length>1?`${p[0].trim()}補充條文如下：${P(p.slice(1).join("｜"))}`:P(l)});
+  const d=[`護理部為培育護理人才，已申請${V(v.year)}學年度${V(v.name)}計畫（創稿文號：${V(v.ref)}）。`,P(v.reason),
+   {text:"經評估經費可行性及服務年限規劃，增列補助條件與義務條文如下：",subs:am}];
+  const ts=lines(v.tiers); if(ts.length) d.push({text:`修訂後${V(v.name)}補助內容共分為${ts.length}項：`,subs:ts});
+  d.push(`辦理方式建議：${P(v.apply)}`, P(v.benefit),
+   `提醒事項：本計畫總額預算維持新臺幣${M(v.budget)}元不變，補助項目（包含原獎助金與${V(v.item)}）將依實際媒合人數與合約年限彈性調整運用，請各單位依此原則審慎辦理。`,"陳請鈞長核示。");
+  return {subject:`擬新增「${V(v.name)}」${V(v.item)}，並修訂相關條文，陳請核示。`,desc:d,cosign:"人力資源室、會計室"};
+ }},
+{id:"letterFund",group:"獎助學金與對外函",kind:"函",name:"函請各校轉知獎助學金",
+ desc:"對外函：檢送年度獎助學金簡章與申請表給各護理科系，請學校轉知學生。",
+ fields:[
+  {k:"to",l:"受文者",d:"各護理科系（院所）"},
+  {k:"year",l:"學年度",d:"115"},
+  {k:"name",l:"獎助學金名稱",d:"職涯飛揚獎助學金"},
+  {k:"dead",l:"申請截止日（選填）",t:"date",d:""},
+  {k:"list",l:"正本學校",t:"select",o:["全部護理系科（16校）","五專學校（18校）","自訂"],d:"全部護理系科（16校）"},
+  {k:"custom",l:"自訂正本（以、分隔）",t:"area",wide:1,d:""},
+  {k:"att",l:"附件（一行一件）",t:"area",wide:1,d:"雙和115學年度職涯飛揚獎助學金簡章\n115學年度職涯飛揚獎助學金申請表單"},
+  {k:"contract",l:"內含合約（請人資室文存）",t:"check",d:true}],
+ render(v){const at=lines(v.att);
+  return {subject:`檢送本院《${V(v.year)}學年度護理學生${V(v.name)}》相關資訊，敬請惠予協助轉知學生，請查照。`,
+   desc:[`為鼓勵優秀護理學生投身臨床服務，本院特設立《${V(v.name)}》，藉以支持學生學習發展，並吸引優秀人才投入護理行列。`,
+    "本獎助學金適用對象、申請資格、金額及審查方式，詳如附件簡章。",
+    `懇請貴校協助轉知所屬學生，俾利符合資格者踴躍申請${v.dead?`（申請期限至${R(v.dead)}止）`:""}。`,
+    "@CONTACT"],
+   method:["本案擬請院長惠予用印，用印後由秘書室以電子或紙本公文寄送各校。",...(v.contract?["本案內含合約，另請人資室文存備查。"]:[])],
+   to:V(v.to),orig:schoolList(v),cc:"護理部（含附件）",attach:at.length?`（${at.length}件）${at.join("、")}`:""};
+ }},
+{id:"letterMOU",group:"獎助學金與對外函",kind:"函",name:"函請各校簽產學合作意向書",
+ desc:"對外函：邀請學校合作外部計畫（如教育部五專展翅計畫），檢附合作意向書並以線上表單回覆。會檢查回覆期限是否早於發文日。",
+ fields:[
+  {k:"to",l:"受文者",d:"各護理科系（院所）"},
+  {k:"prog",l:"合作計畫名稱",d:"教育部「五專展翅計畫」"},
+  {k:"bg",l:"計畫背景",t:"area",wide:1,d:"教育部為推動專科學生投入職場，設立「五專展翅計畫」，以支持學生學習發展與就業銜接。"},
+  {k:"offer",l:"本院提供內容",t:"area",wide:1,d:"本院秉持培育優秀護理人才之理念，願與各校合作，提供正式職缺與助學金方案，相關條款詳如附件《合作意向書》。"},
+  {k:"dead",l:"回覆期限",t:"date",d:"2026-12-15"},
+  {k:"link",l:"線上表單網址",d:"https://forms.gle/4ZAKmYMBJmZ99T6d9"},
+  {k:"list",l:"正本學校",t:"select",o:["五專學校（18校）","全部護理系科（16校）","自訂"],d:"五專學校（18校）"},
+  {k:"custom",l:"自訂正本（以、分隔）",t:"area",wide:1,d:""},
+  {k:"att",l:"附件",d:"雙和五專展翅計畫合作意向書1年版"}],
+ render(v){
+  return {subject:`本院有意願與貴校合作${V(v.prog)}，爰檢附合作意向書1份，敬請惠予審酌並回覆，請查照並惠予協助。`,
+   desc:[P(v.bg),P(v.offer),`懇請貴校惠予審酌，並協助辦理校內程序，如願合作，請於${R(v.dead)}前填寫線上表單（${V(v.link)}）回覆確認合作意願。`,"@CONTACT"],
+   method:["本案擬請院長惠予用印，用印後由秘書室以電子或紙本公文寄送各校。","本案內含合作意向書，另請人資室文存備查。"],
+   to:V(v.to),orig:schoolList(v),cc:"護理部（含附件）",attach:v.att?`（1件）${v.att}`:""};
+ },
+ calcText(v){ if(v.dead&&state.meta.date&&v.dead<=state.meta.date) return `<span style="color:var(--seal)">✖ 回覆期限 ${R(v.dead)} 早於或等於發文日期 ${R(state.meta.date)}，學校會來不及回覆，請調整。</span>`;
+  return v.dead?`回覆期限距發文日 <b>${Math.round((new Date(v.dead)-new Date(state.meta.date))/864e5)}</b> 天`:""}},
+
+/* ===== 來文承辦意見 ===== */
+{id:"inData",group:"來文承辦意見",kind:"承辦意見",name:"學校函送實習資料",
+ desc:"學校函送實習計畫書、學生名單、體檢與保險資料，請本院安排指導。",
+ fields:[
+  {k:"school",l:"來文學校／系科",d:"耕莘健康管理專科學校"},
+  {k:"term",l:"學年度學期",d:"108學年度第1學期"},
+  {k:"cls",l:"學制年級",d:"五專3年級"},
+  {k:"course",l:"實習科目",t:"select",o:COURSES,d:"基本護理學實習"},
+  {k:"tag",l:"請教學部製作實習名牌",t:"check",d:true},
+  {k:"extra",l:"補充意見（選填）",t:"area",wide:1,d:""}],
+ render(v){const d=[`${V(v.school)}${V(v.term)}${V(v.cls)}學生${v.course}，已函送實習計畫書及實習學生名單（含實習日期、體檢資料及保險資料）等相關資料。`,
+   "臨床實習指導教師將依照教學計畫落實各項教學活動，並依學生之個別性與進度適時調整教學內容。"];
+  if(v.tag) d.push("敬請教學部配合製作實習名牌。");
+  if(v.extra) d.push(P(v.extra));
+  d.push("文存備查。");
+  return {desc:d,cosignNote:"擬依實習計畫，配合安排各項教學活動與實習。",cosign:"教學部"};
+ }},
+{id:"inContract",group:"來文承辦意見",kind:"承辦意見",name:"實習合約書請用印",
+ desc:"學校函送實習合約書正本，請本院確認保險條款並用印。",
+ fields:[
+  {k:"school",l:"來文學校／系科",d:"耕莘健康管理專科學校護理科"},
+  {k:"crit",l:"教學醫院評鑑基準條號",d:"6.1.1",h:"請依當年度評鑑基準確認條號"},
+  {k:"ins",l:"意外傷害險保額",d:"100萬"},
+  {k:"back",l:"用印後處理",t:"select",o:["正本一份寄回該校，一份由護理部存查。","正本一式兩份，一份寄回該校，一份送教學部存查。"],d:"正本一份寄回該校，一份由護理部存查。"}],
+ render(v){return {desc:[
+   `依教學醫院評鑑基準${V(v.crit)}，實習學生之教學訓練計畫具體可行，內容適當，實習合約書內容包含護理學生實習的起訖時間、天數、實習場所、實習人數、師生比、教學責任、學生權益與安全等。為保障實習學生之權益，並因應教育部之規定，實習合約書中已加註「完成學生實習期間之平安保險外，另加保意外傷害險${V(v.ins)}保額以上之險種及附加傷害醫療險」相關規定。`,
+   `${V(v.school)}之實習合約書，敬請協助用印。`,`用印後，${v.back}`],
+   cosignNote:"實習合約書，擬請協助用印。",cosign:"教學部、秘書室（用印）"};
+ }},
+{id:"inFee",group:"來文承辦意見",kind:"承辦意見",name:"學校匯入實習費用",
+ desc:"學校來文告知已匯實習費，請開立收據寄回。自動核算金額。",
+ fields:[
+  {k:"school",l:"來文學校",d:"聖母醫護管理專科學校"},
+  {k:"term",l:"學年度學期",d:"107學年度第1學期"},
+  {k:"batch",l:"實習梯次／科目",d:"臨床選習(第9梯)"},
+  {k:"n",l:"人次",t:"number",d:"2"},
+  {k:"fee",l:"實習費／人次（元）",t:"number",d:"500"},
+  {k:"guide",l:"指導費／人次（元）",t:"number",d:"1000"},
+  {k:"claimed",l:"來文所列合計（元）",t:"number",d:"3000",h:"用來比對金額是否一致"},
+  {k:"remit",l:"匯款日",t:"date",d:"2019-04-08"}],
+ calc(v){const n=num(v.n);return {a:n*num(v.fee),b:n*num(v.guide),t:n*(num(v.fee)+num(v.guide))}},
+ render(v){const c=this.calc(v);
+  const d=[`${V(v.school)}${V(v.term)}${V(v.batch)}實習費用共${M(c.t)}元（實習費${M(v.n)}人次×${M(v.fee)}元＝${M(c.a)}元；實習指導費${M(v.n)}人次×${M(v.guide)}元＝${M(c.b)}元），已於${R(v.remit)}匯入本院帳戶。`,
+   "擬請出納組開立收據寄回該校，以備核銷；完成出納收入後，並入護理部科基金。"];
+  return {desc:d,cosignNote:"經核金額無誤，擬請出納組開立收據。",cosign:"出納組、總務室"};
+ },
+ calcText(v){const c=this.calc(v),cl=num(v.claimed);const ok=!cl||cl===c.t;
+  return `核算 ${M(c.a)} ＋ ${M(c.b)} ＝ <b>${M(c.t)}</b> 元　${cl?(ok?"✔ 與來文一致":`<span style="color:var(--seal)">✖ 來文寫 ${M(cl)} 元，差 ${M(cl-c.t)} 元，請先確認</span>`):""}`}},
+
+/* ===== 新創範本 ===== */
+{id:"replyOK",group:"新創範本",kind:"函",name:"函復學校同意實習",fresh:1,
+ desc:"對外函：回覆學校實習申請，載明期間、單位、人數與資料繳交期限。",
+ fields:[
+  {k:"school",l:"受文者（學校）",d:"臺北醫學大學護理學系"},
+  {k:"refDate",l:"來文日期",t:"date",d:"2026-10-20"},
+  {k:"refNo",l:"來文字號",d:"北醫護字第1150001234號"},
+  {k:"term",l:"學年度學期",d:"115學年度第2學期"},
+  {k:"cls",l:"學制年級",d:"學士班三年級"},
+  {k:"course",l:"實習科目",t:"select",o:COURSES,d:"內外科護理學實習"},
+  {k:"start",l:"實習起日",t:"date",d:"2027-02-22"},
+  {k:"end",l:"實習迄日",t:"date",d:"2027-04-16"},
+  {k:"units",l:"實習單位",d:"9A、9B、10A病房"},
+  {k:"n",l:"學生數",t:"number",d:"24"},
+  {k:"ratio",l:"師生比",d:"1：8"},
+  {k:"days",l:"資料繳交（實習前幾日）",t:"number",d:"14"}],
+ render(v){return {subject:`復 貴校${R(v.refDate)}${V(v.refNo)}函，同意${V(v.term)}${V(v.cls)}學生至本院進行${v.course}，請 查照。`,
+   desc:[`復 貴校${R(v.refDate)}${V(v.refNo)}函。`,
+    `實習期間：${R(v.start)}至${R(v.end)}；實習單位：${V(v.units)}；實習學生數：${M(v.n)}人；師生比：${V(v.ratio)}。`,
+    `請 貴校於實習開始前${M(v.days)}日，函送實習計畫書、實習學生名單、體檢資料及保險資料（含平安保險、意外傷害險新臺幣100萬元以上及附加傷害醫療險），俾利本院製作實習名牌及安排教學活動。`,
+    "實習費用依雙方實習合約計收，請於實習結束後匯入本院指定帳戶，本院將開立收據寄回。",
+    "@CONTACT"],
+   to:V(v.school),cc:"本院護理部、教學部"};
+ }},
+{id:"training",group:"新創範本",kind:"簽",name:"辦理院內教育訓練",fresh:1,
+ desc:"護理部主辦研習／工作坊，含講師費、雜支、經費來源與積分申請。",
+ fields:[
+  {k:"name",l:"課程名稱",d:"臨床教師 CBME／EPA 評量實務工作坊"},
+  {k:"date",l:"辦理日期",t:"date",d:"2027-03-12"},
+  {k:"time",l:"時間",d:"13:30-17:30"},
+  {k:"loc",l:"地點",d:"本院第一會議室"},
+  {k:"target",l:"對象",d:"各病房臨床教師"},
+  {k:"cnt",l:"預計人數",t:"number",d:"40"},
+  {k:"purpose",l:"辦理目的",t:"area",wide:1,d:"強化臨床教師運用EPA信賴等級進行護生實習評量之能力，提升評量一致性與回饋品質。"},
+  {k:"rate",l:"講師鐘點費／時（元）",t:"number",d:"2000"},
+  {k:"hrs",l:"授課時數",t:"number",d:"4"},
+  {k:"food",l:"餐點費／人（元）",t:"number",d:"100"},
+  {k:"misc",l:"其他雜支（元）",t:"number",d:"1500"},
+  {k:"fund",l:"經費來源",t:"select",o:["護理部科基金","教學部教育訓練經費","院內教學研究計畫"],d:"護理部科基金"},
+  {k:"credit",l:"申請護理繼續教育積分",t:"check",d:true}],
+ calc(v){const a=num(v.rate)*num(v.hrs),b=num(v.food)*num(v.cnt),c=num(v.misc);return {a,b,c,t:a+b+c}},
+ render(v){const c=this.calc(v);
+  const d=[`辦理目的：${P(v.purpose)}`,`辦理時間地點：${R(v.date)} ${V(v.time)}，於${V(v.loc)}辦理；對象為${V(v.target)}，預計${M(v.cnt)}人。`,
+   `經費概算：講師鐘點費${M(v.rate)}元×${M(v.hrs)}小時＝${M(c.a)}元；餐點費${M(v.food)}元×${M(v.cnt)}人＝${M(c.b)}元；雜支${M(c.c)}元；合計${M(c.t)}元，由${v.fund}支應。`];
+  if(v.credit) d.push("擬依規定申請護理人員繼續教育積分，課後完成滿意度調查及學習成效評值。");
+  d.push("懇 請鈞長核示。");
+  return {subject:`擬於${R(v.date)}辦理「${V(v.name)}」，經費${M(c.t)}元，懇請鈞長同意。`,desc:d,cosign:"教學部、會計室"};
+ },
+ calcText(v){const c=this.calc(v);return `${M(c.a)} ＋ ${M(c.b)} ＋ ${M(c.c)} ＝ <b>${M(c.t)}</b> 元`}},
+{id:"lecturer",group:"新創範本",kind:"簽",name:"外聘講師鐘點費",fresh:1,
+ desc:"課程結束後，支付外聘講師鐘點費與交通費。",
+ fields:[
+  {k:"who",l:"講師姓名",d:"王○○"},
+  {k:"org",l:"服務單位職稱",d:"○○大學護理學系副教授"},
+  {k:"course",l:"課程名稱",d:"臨床教師 CBME／EPA 評量實務工作坊"},
+  {k:"date",l:"授課日期",t:"date",d:"2027-03-12"},
+  {k:"hrs",l:"授課時數",t:"number",d:"4"},
+  {k:"rate",l:"鐘點費／時（元）",t:"number",d:"2000"},
+  {k:"trans",l:"交通費（元）",t:"number",d:"600"},
+  {k:"fund",l:"經費來源",t:"select",o:["護理部科基金","教學部教育訓練經費","院內教學研究計畫"],d:"護理部科基金"}],
+ calc(v){const a=num(v.hrs)*num(v.rate);return {a,t:a+num(v.trans)}},
+ render(v){const c=this.calc(v);
+  return {subject:`擬支付「${V(v.course)}」外聘講師${V(v.who)}鐘點費及交通費共${M(c.t)}元，懇請鈞長核示。`,
+   desc:[`護理部於${R(v.date)}辦理「${V(v.course)}」，邀請${V(v.org)}${V(v.who)}擔任講師，授課${M(v.hrs)}小時。`,
+    `擬支付鐘點費${M(v.rate)}元×${M(v.hrs)}小時＝${M(c.a)}元，交通費${M(v.trans)}元，合計${M(c.t)}元，由${v.fund}支應。`,
+    "檢附講師領據、簽到表及課程表各1份，懇 請鈞長核示。"],cosign:"會計室、出納組"};
+ },
+ calcText(v){const c=this.calc(v);return `${M(v.rate)} × ${M(v.hrs)} ＋ 交通 ${M(v.trans)} ＝ <b>${M(c.t)}</b> 元`}},
+{id:"incident",group:"新創範本",kind:"簽",name:"實習學生異常事件陳報",fresh:1,
+ desc:"護生在院實習期間發生針扎、跌倒、給藥異常、不適送醫等事件之處理陳報。",
+ fields:[
+  {k:"school",l:"學校",d:"臺北醫學大學護理學系"},
+  {k:"student",l:"學生",d:"陳○○"},
+  {k:"date",l:"發生日期",t:"date",d:"2026-10-30"},
+  {k:"time",l:"時間",d:"10:20"},
+  {k:"unit",l:"發生單位",d:"9A病房"},
+  {k:"type",l:"事件類別",t:"select",o:["針扎／血體液暴觸","跌倒","給藥異常","病人抱怨","身體不適送醫","其他"],d:"針扎／血體液暴觸"},
+  {k:"what",l:"事件經過",t:"area",wide:1,d:"學生於協助病人抽血後回套針頭時，遭使用過之針頭扎傷左手食指。"},
+  {k:"act",l:"即時處置",t:"area",wide:1,d:"立即擠血沖洗並消毒傷口，由臨床教師陪同至急診就醫，完成病人端及學生端血液檢驗，並依規定通報感染管制室。"},
+  {k:"follow",l:"後續追蹤",t:"area",wide:1,d:"依感染管制規範於1、3、6個月追蹤檢驗；已通知學校實習負責教師及家長。"},
+  {k:"prev",l:"改善措施",t:"area",wide:1,d:"於各實習單位再次宣導「針頭不回套」及安全針具使用，並納入實習前職前訓練課程。"}],
+ render(v){return {subject:`陳報${V(v.school)}實習學生${V(v.student)}於${R(v.date)}在本院${V(v.unit)}發生${v.type}事件之處理情形，敬請 鑒核。`,
+   desc:[`事件經過：${R(v.date)} ${V(v.time)}，${P(v.what)}`,`即時處置：${P(v.act)}`,`後續追蹤：${P(v.follow)}`,`改善措施：${P(v.prev)}`,"敬 請鈞長鑒核。"],cosign:"教學部、感染管制室、病人安全室"};
+ }},
+{id:"breach",group:"新創範本",kind:"簽",name:"獎助學金違約返還",fresh:1,
+ desc:"合約學生未報到或未滿服務年限，依合約計算應返還金額。",
+ fields:[
+  {k:"student",l:"學生／同仁姓名",d:"林○○"},
+  {k:"program",l:"獎助學金名稱",d:"職涯飛揚獎助學金"},
+  {k:"contract",l:"合約書名稱",d:"護理學生職涯飛揚獎助學金合約書"},
+  {k:"clause",l:"違約條次",d:"第五條"},
+  {k:"reason",l:"違約事由",t:"area",wide:1,d:"該員於115年6月30日離職，未滿合約約定之服務期限。"},
+  {k:"got",l:"已領金額（元）",t:"number",d:"100000"},
+  {k:"need",l:"應服務月數",t:"number",d:"24"},
+  {k:"served",l:"已服務月數",t:"number",d:"9"},
+  {k:"rule",l:"返還方式",t:"select",o:["按未服務月數比例返還","全額返還"],d:"按未服務月數比例返還"},
+  {k:"due",l:"繳回期限",t:"date",d:"2026-12-31"}],
+ calc(v){const g=num(v.got),n=num(v.need),s=num(v.served);const o=v.rule==="全額返還"||!n?g:Math.round(g*Math.max(0,n-s)/n);return {o}},
+ render(v){const c=this.calc(v);
+  const how=v.rule==="全額返還"?`應全額返還${M(v.got)}元`:`按未服務月數比例返還：${M(v.got)}元×（${M(v.need)}－${M(v.served)}）／${M(v.need)}＝${M(c.o)}元`;
+  return {subject:`${V(v.program)}${V(v.student)}違約，擬依合約書規定請其返還獎助學金${M(c.o)}元，懇請鈞長核示。`,
+   desc:[`${V(v.student)}領取本院${V(v.program)}共${M(v.got)}元，依「${V(v.contract)}」，應於本院服務${M(v.need)}個月。`,
+    `違約事由：${P(v.reason)}已服務${M(v.served)}個月。`,`依合約書${V(v.clause)}規定，${how}。`,
+    `擬函請${V(v.student)}於${R(v.due)}前繳回，逾期未繳回者，依合約向連帶保證人求償。`,"懇 請鈞長核示。"],cosign:"人資室、會計室、出納組"};
+ },
+ calcText(v){return `應返還 <b>${M(this.calc(v).o)}</b> 元`}},
+{id:"visit",group:"新創範本",kind:"簽",name:"護生參訪暨職涯說明會",fresh:1,
+ desc:"邀請學校學生到院參訪、職涯說明與招募，含議程與經費。",
+ fields:[
+  {k:"school",l:"學校",d:"耕莘健康管理專科學校"},
+  {k:"cls",l:"學制年級",d:"五專五年級"},
+  {k:"date",l:"日期",t:"date",d:"2027-04-15"},
+  {k:"time",l:"時間",d:"13:30-16:30"},
+  {k:"n",l:"學生人數",t:"number",d:"45"},
+  {k:"agenda",l:"議程（一行一項）",t:"area",wide:1,d:"13:30 主任致詞暨醫院簡介\n14:00 護理職涯發展與新人訓練制度\n14:40 單位參訪（ICU、急診、兒科病房）\n15:50 獎助學金與招募說明、Q&A"},
+  {k:"food",l:"茶點費／人（元）",t:"number",d:"80"},
+  {k:"gift",l:"紀念品費用（元）",t:"number",d:"2250"},
+  {k:"fund",l:"經費來源",t:"select",o:["護理部科基金","人資室招募經費"],d:"護理部科基金"}],
+ calc(v){const a=num(v.food)*num(v.n);return {a,t:a+num(v.gift)}},
+ render(v){const c=this.calc(v);
+  return {subject:`擬於${R(v.date)}辦理${V(v.school)}${V(v.cls)}學生至本院參訪暨護理職涯說明會，懇請鈞長同意。`,
+   desc:["為增進護理學生對本院之認識、提升畢業生到院就業意願，擬辦理到院參訪暨職涯說明會。",
+    `時間：${R(v.date)} ${V(v.time)}；對象：${V(v.school)}${V(v.cls)}學生${M(v.n)}人。`,
+    {text:"議程：",subs:lines(v.agenda)},
+    `經費：茶點費${M(v.food)}元×${M(v.n)}人＝${M(c.a)}元，紀念品${M(v.gift)}元，合計${M(c.t)}元，由${v.fund}支應。`,
+    "活動後統計學生到院就業意願並列入招募追蹤，懇 請鈞長核示。"],cosign:"人資室、教學部"};
+ },
+ calcText(v){const c=this.calc(v);return `${M(c.a)} ＋ ${M(v.gift)} ＝ <b>${M(c.t)}</b> 元`}},
+{id:"mentor",group:"新創範本",kind:"簽",name:"新人導師津貼核發",fresh:1,
+ desc:"依新進護理人員導師制度核發導師津貼，名單逐行輸入即可計算。",
+ fields:[
+  {k:"rule",l:"依據辦法",d:"本院新進護理人員臨床導師制度實施要點"},
+  {k:"period",l:"核發期間",d:"115年7月至115年9月"},
+  {k:"months",l:"月數",t:"number",d:"3"},
+  {k:"amt",l:"每位新人每月津貼（元）",t:"number",d:"1000"},
+  {k:"list",l:"導師名單（姓名,單位,帶新人數）",t:"area",wide:1,d:"張○○,9A,2\n李○○,ICU,1\n黃○○,急診,1"},
+  {k:"fund",l:"經費來源",t:"select",o:["護理部科基金","人資室留任專案經費"],d:"護理部科基金"}],
+ parse(v){return lines(v.list).map(l=>{const p=l.split(/[,，、\s]+/).filter(Boolean);return {n:p[0]||"○○",u:p[1]||"",c:num(p[2]||1)}})},
+ render(v){const L=this.parse(v),m=num(v.months),a=num(v.amt);let tot=0;
+  const subs=L.map(x=>{const s=x.c*m*a;tot+=s;return `${x.u}${x.n}：輔導新人${x.c}名×${M(m)}個月×${M(a)}元＝${M(s)}元`});
+  return {subject:`擬核發${V(v.period)}新進護理人員導師津貼共${M(tot)}元，懇請鈞長核示。`,
+   desc:[`依「${V(v.rule)}」辦理，導師完成新進人員輔導紀錄及評值者，核發導師津貼。`,
+    {text:`${V(v.period)}完成輔導之導師共${L.length}名，名單如下：`,subs},
+    `合計${M(tot)}元，由${v.fund}支應，擬併當月薪資撥付。`,"懇 請鈞長核示。"],cosign:"人資室、會計室"};
+ },
+ calcText(v){const L=this.parse(v);let t=0;L.forEach(x=>t+=x.c*num(v.months)*num(v.amt));return `${L.length} 位導師，合計 <b>${M(t)}</b> 元`}},
+{id:"renew",group:"新創範本",kind:"簽",name:"實習合約新簽／續約",fresh:1,
+ desc:"護理部主動與學校簽訂或續約實習合約書，請核准並用印。",
+ fields:[
+  {k:"school",l:"學校系科",d:"長庚科技大學護理系"},
+  {k:"type",l:"類型",t:"select",o:["續約","新簽"],d:"續約"},
+  {k:"s",l:"合約起日",t:"date",d:"2027-01-01"},
+  {k:"e",l:"合約迄日",t:"date",d:"2029-12-31"},
+  {k:"fee",l:"收費標準",d:"實習場地費每人500元，實習指導費依該校實習收費標準計收"},
+  {k:"keys",l:"合約重點（一行一項）",t:"area",wide:1,d:"實習起訖時間、天數、實習場所、實習人數及師生比\n雙方教學責任與學生權益、安全規範\n學生須投保平安保險及意外傷害險100萬元以上與附加傷害醫療險\n個人資料保護及病人隱私保密義務"}],
+ render(v){return {subject:`擬與${V(v.school)}${v.type}學生實習合約書（${R(v.s)}至${R(v.e)}），懇請鈞長同意並惠予用印。`,
+   desc:[`為持續提供護理學生臨床實習場所並培育護理人才，擬與${V(v.school)}${v.type}學生實習合約書，合約期間自${R(v.s)}至${R(v.e)}止。`,
+    {text:"合約重點：",subs:lines(v.keys)},`收費標準：${P(v.fee)}`,"奉核後送秘書室用印，正本一份寄回該校，一份由護理部存查。","懇 請鈞長核示。"],cosign:"教學部、法務室、秘書室"};
+ }}
+];
+const TM=Object.fromEntries(T.map(t=>[t.id,t]));
+
+/* ---------- 狀態 ---------- */
+const META_D={unit:"護理部教學組",person:"李佳蓉 教學護理長",date:todayISO(),no:"",speed:"普通件",addr:"23561新北市中和區中正路291號",phone:"(02)2249-0088#8617",email:"09279@s.tmu.edu.tw"};
+let state=store.get("gw_state2",null)||{};
+state.cur=state.cur&&TM[state.cur]?state.cur:"delay";
+state.vals=state.vals||{};
+state.meta=Object.assign({},META_D,state.meta||{});
+state.custom=state.custom||null;      // AI 稿帶到製作頁
+function vals(id){ if(!state.vals[id]){ const o={}; TM[id].fields.forEach(f=>o[f.k]=f.d); state.vals[id]=o;} return state.vals[id]; }
+const save=()=>store.set("gw_state2",state);
+
+/* ---------- 文件模型 ---------- */
+function buildDoc(kind,out,meta){
+  const ct=`本案聯絡窗口：衛生福利部雙和醫院 ${meta.unit} ${String(meta.person||"").replace(/\s+/g,"")}，電話${meta.phone||"○○"}，電子郵件：${meta.email||"○○"}。`;
+  const desc=(out.desc||[]).map(x=>x==="@CONTACT"?ct:x);
+  return {kind,subject:out.subject||"",desc,plan:out.plan||[],method:out.method||[],cosign:out.cosign||"",cosignNote:out.cosignNote||"",to:out.to||"",orig:out.orig||"",cc:out.cc||"",attach:out.attach||"",meta};
+}
+function curDoc(){
+  if(state.cur==="__ai"&&state.custom) return buildDoc(state.custom.kind,state.custom,state.meta);
+  const t=TM[state.cur]; return buildDoc(t.kind,t.render(vals(t.id)),state.meta);
+}
+const ORG="衛生福利部雙和醫院（委託臺北醫學大學興建經營）";
+function itemText(it){return typeof it==="string"?it:(it.text||"")}
+function subsOf(it){return typeof it==="string"?[]:(it.subs||[])}
+function hl(s){return esc(s).replace(/○○(年○○月○○日)?/g,m=>`<span class="ph">${m}</span>`)}
+function listHTML(items){return "<ol>"+items.map((it,i)=>`<li><span>${CN[i]||i+1}、</span><span>${hl(itemText(it))}${subsOf(it).length?"<br>"+subsOf(it).map((s,j)=>`（${CN[j]}）${hl(s)}`).join("<br>"):""}</span></li>`).join("")+"</ol>"}
+function renderPaper(doc,el){
+  const m=doc.meta, dt=doc.kind==="函"?"函":doc.kind==="簽"?"簽":"承辦意見";
+  let h=`<div class="org">${esc(ORG)}${doc.kind==="簽"?"　"+esc(m.unit):""}</div><div class="dtype">${dt}</div>`;
+  if(doc.kind==="函"){
+    h+=`<div style="font-size:.82rem;text-align:right;line-height:1.6;margin-bottom:6px">機關地址：${esc(m.addr)}<br>承辦人：${esc(m.person)}<br>聯絡電話：${esc(m.phone)}<br>電子郵件：${esc(m.email)}</div>`;
+    h+=`<div class="metas"><div style="grid-column:1/-1;font-size:1.05rem">受文者：${hl(doc.to)}</div><div>發文日期：中華民國${R(m.date)}</div><div>發文字號：${hl(m.no||"雙院護字第○○號")}</div><div>速別：${esc(m.speed)}</div><div>附件：${esc(doc.attach||"無")}</div></div>`;
+  }else{
+    h+=`<div class="metas"><div>於：${esc(m.unit)}</div><div>日期：中華民國${R(m.date)}</div></div>`;
+  }
+  if(doc.kind==="承辦意見"){
+    h+=`<div class="blk"><div class="lbl long">承辦意見：</div></div>${listHTML(doc.desc)}`;
+    if(doc.cosignNote) h+=`<div class="blk" style="margin-top:12px"><div class="lbl long">串簽意見參考：</div></div><div>${hl(doc.cosignNote)}</div>`;
+  }else{
+    h+=`<div class="blk"><div class="lbl">主旨：</div><div>${hl(doc.subject)}</div></div>`;
+    if(doc.desc.length) h+=`<div class="blk"><div class="lbl long">說明：</div></div>${listHTML(doc.desc)}`;
+    if(doc.plan.length) h+=`<div class="blk" style="margin-top:6px"><div class="lbl long">擬辦：</div></div>${doc.plan.length===1?`<div>${hl(itemText(doc.plan[0]))}</div>`:listHTML(doc.plan)}`;
+    if(doc.method.length) h+=`<div class="blk" style="margin-top:6px"><div class="lbl long">辦法：</div></div>${listHTML(doc.method)}`;
+  }
+  let tail=[];
+  if(doc.kind==="函"){ tail.push("正本："+(doc.orig||doc.to||"○○")); tail.push("副本："+(doc.cc||"本院護理部")); }
+  else { tail.push("承辦人："+m.person+"（"+m.phone+"）"); if(doc.cosign) tail.push("會辦單位："+doc.cosign); }
+  h+=`<div class="tail">${tail.map(esc).join("<br>")}</div>`;
+  el.innerHTML=h;
+}
+function listText(items){return items.map((it,i)=>`${CN[i]||i+1}、${itemText(it)}`+subsOf(it).map((s,j)=>`\n　　（${CN[j]}）${s}`).join("")).join("\n")}
+function docText(doc,bodyOnly){
+  const m=doc.meta;let t=[];
+  if(doc.kind==="承辦意見"){ t.push(listText(doc.desc)); if(!bodyOnly&&doc.cosignNote) t.push("\n串簽意見參考："+doc.cosignNote); return t.join("\n"); }
+  if(!bodyOnly){ t.push(ORG+(doc.kind==="函"?"　函":"　"+m.unit+"　簽"));
+    if(doc.kind==="函") t.push(`機關地址：${m.addr}\n承辦人：${m.person}\n聯絡電話：${m.phone}\n電子郵件：${m.email}\n受文者：${doc.to}\n發文日期：中華民國${R(m.date)}\n發文字號：${m.no||"雙院護字第○○號"}\n速別：${m.speed}\n附件：${doc.attach||"無"}`);
+    else t.push(`於${m.unit}　中華民國${R(m.date)}`);
+    t.push(""); }
+  t.push("主旨："+doc.subject);
+  if(doc.desc.length) t.push("說明：\n"+listText(doc.desc));
+  if(doc.plan.length) t.push("擬辦：\n"+(doc.plan.length===1?itemText(doc.plan[0]):listText(doc.plan)));
+  if(doc.method.length) t.push("辦法：\n"+listText(doc.method));
+  if(!bodyOnly){ t.push(""); if(doc.kind==="函"){t.push("正本："+(doc.orig||doc.to));t.push("副本："+(doc.cc||"本院護理部"))} else {t.push("承辦人："+m.person); if(doc.cosign) t.push("會辦單位："+doc.cosign);} }
+  return t.join("\n");
+}
+
+/* ---------- Word 匯出（JSZip 組 docx） ---------- */
+const xe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function run(t,o={}){return `<w:r><w:rPr><w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體" w:cs="標楷體"/>${o.b?"<w:b/>":""}<w:sz w:val="${o.sz||28}"/><w:szCs w:val="${o.sz||28}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`}
+function para(runs,o={}){return `<w:p><w:pPr>${o.jc?`<w:jc w:val="${o.jc}"/>`:""}<w:spacing w:after="${o.after??60}" w:line="440" w:lineRule="exact"/>${o.ind?`<w:ind w:left="${o.ind[0]}" w:hanging="${o.ind[1]}"/>`:""}</w:pPr>${runs}</w:p>`}
+async function docxBlob(doc){
+  const m=doc.meta;let b="";
+  b+=para(run(ORG+(doc.kind==="簽"?"　"+m.unit:""),{b:1,sz:30}),{jc:"center",after:0});
+  b+=para(run(doc.kind==="函"?"函":doc.kind==="簽"?"簽":"承辦意見",{b:1,sz:40}),{jc:"center",after:200});
+  if(doc.kind==="函"){ [["機關地址：",m.addr],["承辦人：",m.person],["聯絡電話：",m.phone],["電子郵件：",m.email]].forEach(x=>b+=para(run(x[0]+x[1],{sz:22}),{jc:"right",after:0})); b+=para("",{after:60}); [["受文者：",doc.to],["附件：",doc.attach||"無"],["發文日期：","中華民國"+R(m.date)],["發文字號：",m.no||"雙院護字第○○號"],["速別：",m.speed]].forEach(x=>b+=para(run(x[0]+x[1],{sz:24}),{after:0})); b+=para("",{after:120}); }
+  else b+=para(run(`於${m.unit}　中華民國${R(m.date)}`,{sz:24}),{after:200});
+  const items=(arr)=>arr.forEach((it,i)=>{b+=para(run((CN[i]||i+1)+"、"+itemText(it)),{ind:[1400,560]}); subsOf(it).forEach((s,j)=>b+=para(run(`（${CN[j]}）${s}`),{ind:[2100,700]}));});
+  if(doc.kind==="承辦意見"){ b+=para(run("承辦意見：",{b:1})); items(doc.desc); if(doc.cosignNote){b+=para(run("串簽意見參考：",{b:1})); b+=para(run(doc.cosignNote),{ind:[840,0]});} }
+  else{
+    b+=para(run("主旨：",{b:1})+run(doc.subject),{ind:[840,840]});
+    if(doc.desc.length){ b+=para(run("說明：",{b:1})); items(doc.desc); }
+    if(doc.plan.length){ b+=para(run("擬辦：",{b:1})); if(doc.plan.length===1) b+=para(run(itemText(doc.plan[0])),{ind:[840,0]}); else items(doc.plan); }
+    if(doc.method.length){ b+=para(run("辦法：",{b:1})); items(doc.method); }
+  }
+  b+=para("",{after:200});
+  if(doc.kind==="函"){ b+=para(run("正本："+(doc.orig||doc.to),{sz:24}),{ind:[840,840],after:0}); b+=para(run("副本："+(doc.cc||"本院護理部"),{sz:24})); }
+  else { b+=para(run("承辦人："+m.person,{sz:24}),{after:0}); if(doc.cosign) b+=para(run("會辦單位："+doc.cosign,{sz:24})); }
+  const docXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${b}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="851" w:footer="992" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const z=new JSZip();
+  z.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+  z.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  z.file("word/document.xml",docXml);
+  return z.generateAsync({type:"blob"});
+}
+let DL=null, AI=null;
+async function downloadDoc(doc,tid){
+  if(!DL||!window.JSZip){toast(tid,"此檢視無法下載");return}
+  const name=(doc.kind==="承辦意見"?"承辦意見_":doc.kind+"_")+(doc.subject||itemText(doc.desc[0])||"公文").replace(/[\\/:*?"<>|，。、「」（）\s]/g,"").slice(0,24)+".docx";
+  try{ const blob=await docxBlob(doc); await DL.save({filename:name,data:blob}); toast(tid,"已下載"); }
+  catch(e){ toast(tid, e&&e.code==="declined"?"已取消下載":"下載未完成"); }
+}
+
+/* ---------- 製作頁 UI ---------- */
+function renderSide(){
+  const groups=[...new Set(T.map(t=>t.group))];
+  let h="";
+  groups.forEach(g=>{ h+=`<h3>${g}</h3><div class="tlist">`+T.filter(t=>t.group===g).map(t=>`<button class="tbtn" data-id="${t.id}" aria-current="${state.cur===t.id}"><span class="kind k-${t.kind}">${t.kind==="承辦意見"?"擬":t.kind}</span><span>${t.name}</span>${t.fresh?'<span class="new">新</span>':""}</button>`).join("")+"</div>"; });
+  if(state.custom) h+=`<h3>AI 稿</h3><div class="tlist"><button class="tbtn" data-id="__ai" aria-current="${state.cur==="__ai"}"><span class="kind k-${state.custom.kind}">${state.custom.kind==="承辦意見"?"擬":state.custom.kind}</span><span>${esc((state.custom.subject||"AI 新創稿").slice(0,14))}…</span></button></div>`;
+  $("#side").innerHTML=h;
+}
+function fieldHTML(t,f,v){
+  const id=`f-${t.id}-${f.k}`, val=v[f.k]??"";
+  let inp;
+  if(f.t==="area") inp=`<textarea id="${id}" data-k="${f.k}" rows="${f.wide?3:3}">${esc(val)}</textarea>`;
+  else if(f.t==="select") inp=`<select id="${id}" data-k="${f.k}">${f.o.map(o=>`<option${o===val?" selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  else if(f.t==="check") return `<div class="fld chk"><input type="checkbox" id="${id}" data-k="${f.k}"${val?" checked":""}><label for="${id}">${f.l}</label></div>`;
+  else inp=`<input id="${id}" data-k="${f.k}" type="${f.t==="number"?"text":f.t||"text"}"${f.t==="number"?' inputmode="decimal"':""} value="${esc(val)}">`;
+  const roc=(f.t==="date"&&val)?`民國 ${R(val)}`:(f.t==="month"&&val?`民國 ${RM(val)}`:"");
+  return `<div class="fld${(f.wide||f.t==="area")?" wide":""}"><label for="${id}">${f.l}</label>${inp}${(f.h||roc)?`<span class="hint" data-roc="${f.k}">${roc||f.h}</span>`:""}</div>`;
+}
+const metaFields=[{k:"unit",l:"承辦單位"},{k:"person",l:"承辦人"},{k:"phone",l:"聯絡電話"},{k:"email",l:"電子郵件"},{k:"date",l:"簽稿／發文日期",t:"date"},{k:"no",l:"發文字號（函用）"},{k:"speed",l:"速別",t:"select",o:["普通件","速件","最速件"]},{k:"addr",l:"機關地址（函用）"}];
+function renderForm(){
+  const fp=$("#formPanel");
+  if(state.cur==="__ai"&&state.custom){
+    const c=state.custom;
+    fp.innerHTML=`<div class="ftitle"><h2>AI 新創稿</h2><span class="kind k-${c.kind}">${c.kind}</span></div><p class="desc">直接修改下列文字，右側即時更新。說明每行一點。</p>
+     <div class="fields">${c.kind!=="承辦意見"?`<div class="fld wide"><label for="c-subject">主旨</label><textarea id="c-subject" data-c="subject" rows="2">${esc(c.subject)}</textarea></div>`:""}
+     <div class="fld wide"><label for="c-desc">${c.kind==="承辦意見"?"承辦意見":"說明"}（一行一點）</label><textarea id="c-desc" data-c="desc" rows="10">${esc(c.desc.map(itemText).join("\n"))}</textarea></div>
+     ${c.kind==="簽"?`<div class="fld wide"><label for="c-plan">擬辦（一行一點，可空白）</label><textarea id="c-plan" data-c="plan" rows="3">${esc(c.plan.map(itemText).join("\n"))}</textarea></div>`:""}
+     ${c.kind==="函"?`<div class="fld"><label for="c-to">受文者</label><input id="c-to" data-c="to" value="${esc(c.to)}"></div><div class="fld"><label for="c-cc">副本</label><input id="c-cc" data-c="cc" value="${esc(c.cc)}"></div>`:`<div class="fld wide"><label for="c-cosign">會辦單位</label><input id="c-cosign" data-c="cosign" value="${esc(c.cosign)}"></div>`}
+     </div>${metaHTML()}`;
+    return;
+  }
+  const t=TM[state.cur],v=vals(t.id);
+  fp.innerHTML=`<div class="ftitle"><h2>${t.name}</h2><button class="mini" id="resetT">還原範例</button></div><p class="desc">${t.desc}　<span style="opacity:.8">預設值為範例資料，請改成實際內容；黃底「○○」為待補處。</span></p>
+   <div class="fields">${t.fields.map(f=>fieldHTML(t,f,v)).join("")}</div><div class="calc" id="calc"></div>${metaHTML()}`;
+  updateCalc();
+}
+function metaHTML(){return `<details class="meta"><summary>簽稿資訊（單位、承辦人、日期、字號）</summary><div class="fields" style="margin-top:8px">${metaFields.map(f=>{const id="m-"+f.k,val=state.meta[f.k]||"";
+  if(f.t==="select") return `<div class="fld"><label for="${id}">${f.l}</label><select id="${id}" data-m="${f.k}">${f.o.map(o=>`<option${o===val?" selected":""}>${o}</option>`).join("")}</select></div>`;
+  return `<div class="fld"><label for="${id}">${f.l}</label><input id="${id}" data-m="${f.k}" type="${f.t||"text"}" value="${esc(val)}"></div>`}).join("")}</div></details>`}
+function updateCalc(){const t=TM[state.cur]; const el=$("#calc"); if(!el) return; el.innerHTML=t&&t.calcText?t.calcText(vals(t.id)):""}
+function refresh(){ renderPaper(curDoc(),$("#paper")); save(); }
+
+$("#side").addEventListener("click",e=>{const b=e.target.closest(".tbtn"); if(!b) return; state.cur=b.dataset.id; $("#polishWarn").textContent=""; renderSide(); renderForm(); refresh();});
+$("#formPanel").addEventListener("input",e=>{
+  const el=e.target;
+  if(el.dataset.m){ state.meta[el.dataset.m]=el.value; updateCalc(); refresh(); return; }
+  if(el.dataset.c){ const c=state.custom,k=el.dataset.c; c[k]=(k==="desc"||k==="plan")?lines(el.value):el.value; refresh(); return; }
+  if(!el.dataset.k) return;
+  const v=vals(state.cur); v[el.dataset.k]=el.type==="checkbox"?el.checked:el.value;
+  const hint=el.parentNode.querySelector(`[data-roc="${el.dataset.k}"]`);
+  if(hint&&(el.type==="date"||el.type==="month")) hint.textContent=el.value?("民國 "+(el.type==="date"?R(el.value):RM(el.value))):"";
+  updateCalc(); refresh();
+});
+$("#formPanel").addEventListener("change",e=>{ if(e.target.tagName==="SELECT"||e.target.type==="checkbox") e.target.dispatchEvent(new Event("input",{bubbles:true})); });
+$("#formPanel").addEventListener("click",e=>{ if(e.target.id==="resetT"){ delete state.vals[state.cur]; renderForm(); refresh(); }});
+$("#copyAll").onclick=()=>copyText(docText(curDoc(),false),"#toast1");
+$("#copyBody").onclick=()=>copyText(docText(curDoc(),true),"#toast1");
+$("#dlDocx").onclick=()=>downloadDoc(curDoc(),"#toast1");
+
+/* ---------- 分頁 ---------- */
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  ["make","reply","ai"].forEach(n=>$("#view-"+n).hidden=n!==b.dataset.tab);
+});
+function goMake(){ $("#tab-make").click(); window.scrollTo({top:0,behavior:"smooth"}); }
+
+/* ---------- 來文分析 ---------- */
+const SAMPLE_IN=`聖母醫護管理專科學校 函
+受文者：衛生福利部雙和醫院(委託臺北醫學大學興建經營)
+發文日期：中華民國108年04月01日
+發文字號：聖專校(護)字第1080000255號
+速別：速件
+主旨：檢送本校107學年度第1學期至貴院進行臨床選習(第9梯)實習費用，敬請回覆收據，請查照。
+說明：
+一、實習費：依合約計算如下：2人次x500元=1,000元整。
+二、實習指導費：依合約計算如下：2人次x1,000元=2,000元整。
+三、上述費用，合計金額為3,000元整，於108年4月8日匯入貴院台新銀行建北分行帳戶。敬請開立收據寄回，以備核銷。
+四、檢附實習名單1份。`;
+$("#loadSample").onclick=()=>{$("#inText").value=SAMPLE_IN};
+const cnDigit={"○":0,"〇":0,"零":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+const cn2n=s=>/^\d+$/.test(s)?s:String(s).split("").map(c=>cnDigit[c]??"").join("");
+function parseIn(raw){
+  const t=raw.replace(/\r/g,"");const flat=t.replace(/\s+/g,"");
+  const g=(re,s=flat)=>{const m=re.exec(s);return m?m[1]:""};
+  const r={};
+  r.school=g(/([^\s：:，。]{2,24}?(?:大學|專科學校|學校|學院)(?:[^\s：:，。函]{0,8}?)?)函/)||g(/([^\s：:，。]{2,20}?(?:大學|專科學校|學校|學院))/);
+  const dm=/發文日期[：:]?中華民國(\d+)年(\d+)月(\d+)日/.exec(flat); if(dm){ r.dateROC=`${+dm[1]}年${+dm[2]}月${+dm[3]}日`; r.dateISO=`${+dm[1]+1911}-${dm[2].padStart(2,"0")}-${dm[3].padStart(2,"0")}`; }
+  r.no=g(/發文字號[：:]?(\S+?號)/);
+  r.subject=(g(/主旨[：:](.+?)(?:說明[：:]|正本[：:]|副本[：:]|$)/)||"");
+  const tm=/([0-9一二三四五六七八九○〇]{2,4})學年度?第?([12一二])學期/.exec(flat); if(tm) r.term=`${cn2n(tm[1])}學年度第${cn2n(tm[2])==="1"||tm[2]==="一"?1:2}學期`;
+  r.cls=g(/((?:學士班|四技|二技|五專|二專|學士後)?[一二三四五1-5]年級)/);
+  r.course=COURSES.find(c=>flat.includes(c.replace(/（.*）/,"")))||g(/([^\s，。、（(]{2,8}實習)/)||"";
+  const bm=/(臨床選習\(?（?第?\d+梯\)?）?)/.exec(flat); if(bm) r.batch=bm[1];
+  const pm=/(\d+)人次?[x×X＊*](\d[\d,]*)元/g; let mm; r.pairs=[]; while((mm=pm.exec(flat))) r.pairs.push([num(mm[1]),num(mm[2])]);
+  r.total=num(g(/合計(?:金額)?(?:為|共)?([\d,]+)元/));
+  const rm=/於(\d+)年(\d+)月(\d+)日匯/.exec(flat); if(rm) r.remitISO=`${+rm[1]+1911}-${rm[2].padStart(2,"0")}-${rm[3].padStart(2,"0")}`;
+  const n=g(/(\d+)(?:名|位)學生/)||g(/學生(?:共)?(\d+)(?:名|人)/); r.n=n;
+  let type="general";
+  if(/收據|匯入|匯款|實習費用|指導費/.test(flat)) type="fee";
+  else if(/合約書|契約書/.test(flat)) type="contract";
+  else if(/實習資料|學生名單|實習名單|計畫書|安排指導|惠予安排|實習/.test(flat)) type="data";
+  else if(/研習|研討會|工作坊|講座|邀請|課程/.test(flat)) type="invite";
+  else if(/調查|填報|問卷|回報|統計/.test(flat)) type="survey";
+  r.type=type; return r;
+}
+const TYPE_N={contract:"實習合約書",fee:"實習費用匯款",data:"實習資料函送",invite:"研習／活動邀請",survey:"調查填報",general:"一般周知"};
+function replyFor(r){
+  const S=r.school||"○○學校", TERM=r.term||"", COURSE=r.course||"護理學實習";
+  const out={opinion:[],cosign:"",reply:null,tpl:null,pre:{}};
+  if(r.type==="data"){
+    out.opinion=[`${S}${TERM}${r.cls||""}學生${COURSE}，已函送實習計畫書及實習學生名單（含實習日期、體檢資料及保險資料）等相關資料。`,"臨床實習指導教師將依照教學計畫落實各項教學活動，並依學生之個別性與進度適時調整教學內容。","敬請教學部配合製作實習名牌。","文存備查。"];
+    out.cosign="擬依實習計畫，配合安排各項教學活動與實習。";
+    out.reply={subject:`復 貴校${r.dateROC||"○○年○○月○○日"}${r.no||"○○字第○○號"}函，同意${TERM}${r.cls||""}學生至本院進行${COURSE}，請 查照。`,desc:[`復 貴校${r.dateROC||"○○年○○月○○日"}${r.no||"○○字第○○號"}函。`,"本院將依實習計畫安排臨床實習單位及指導，實習學生報到當日請攜帶學生證並配戴本院實習名牌。","實習期間如有異動，請先與本院護理部聯繫。"],to:S};
+    out.tpl="inData"; out.pre={school:S,term:TERM,cls:r.cls||"",course:COURSES.includes(COURSE)?COURSE:"基本護理學實習"};
+  }else if(r.type==="contract"){
+    out.opinion=["依教學醫院評鑑基準6.1.1，實習學生之教學訓練計畫具體可行，內容適當，實習合約書內容包含護理學生實習的起訖時間、天數、實習場所、實習人數、師生比、教學責任、學生權益與安全等。為保障實習學生之權益，並因應教育部之規定，實習合約書中已加註「完成學生實習期間之平安保險外，另加保意外傷害險100萬保額以上之險種及附加傷害醫療險」相關規定。",`${S}之實習合約書，敬請協助用印。`,"用印後，正本一份寄回該校，一份由護理部存查。"];
+    out.cosign="實習合約書，擬請協助用印。";
+    out.reply={subject:`復 貴校${r.dateROC||"○○年○○月○○日"}${r.no||"○○字第○○號"}函，檢送用印完成之學生實習合約書正本1份，請 查照。`,desc:[`復 貴校${r.dateROC||"○○年○○月○○日"}${r.no||"○○字第○○號"}函。`,"本院已完成實習合約書用印，檢送正本1份，請 貴校存執。"],to:S};
+    out.tpl="inContract"; out.pre={school:S};
+  }else if(r.type==="fee"){
+    let a=0,b=0,n=0; if(r.pairs.length){ n=r.pairs[0][0]; a=r.pairs[0][1]; if(r.pairs[1]) b=r.pairs[1][1]; }
+    const calc=n*(a+b), tot=r.total||calc;
+    const chk=r.total&&calc&&r.total!==calc?`（經核算為${M(calc)}元，與來文${M(r.total)}元不符，請先與學校確認）`:"";
+    out.opinion=[`${S}${TERM}${r.batch||COURSE}實習費用${M(tot)}元${n?`（實習費${n}人次×${M(a)}元${b?`＋實習指導費${n}人次×${M(b)}元`:""}）`:""}${chk}${r.remitISO?`，已於${R(r.remitISO)}匯入本院帳戶`:""}。`,"擬請出納組開立收據寄回該校，以備核銷；完成出納收入後，並入護理部科基金。"];
+    out.cosign="經核金額無誤，擬請出納組開立收據。";
+    out.reply={subject:`復 貴校${r.dateROC||"○○年○○月○○日"}${r.no||"○○字第○○號"}函，檢送實習費用收據1紙，請 查照。`,desc:[`復 貴校${r.dateROC||"○○年○○月○○日"}${r.no||"○○字第○○號"}函。`,`貴校${TERM}${r.batch||COURSE}實習費用新臺幣${M(tot)}元整，本院已收訖，檢送收據1紙，請 貴校辦理核銷。`],to:S};
+    out.tpl="inFee"; out.pre={school:S,term:TERM,batch:r.batch||COURSE,n:String(n||""),fee:String(a||500),guide:String(b||0),claimed:String(r.total||""),remit:r.remitISO||""};
+  }else if(r.type==="invite"){
+    out.opinion=[`${S}函邀本院派員參加「${(r.subject.match(/「(.+?)」/)||[])[1]||"○○研習"}」。`,"擬公告周知護理部同仁，有意願參加者依規定申請公假；與本部業務相關者，擬指派○○○出席。","文存備查。"];
+    out.cosign="擬公告周知，鼓勵同仁參加。"; out.tpl="leave";
+  }else if(r.type==="survey"){
+    out.opinion=[`${S}函請本院填報「${(r.subject.match(/「(.+?)」/)||[])[1]||"○○調查"}」。`,"擬由護理部彙整相關資料，於來文所定期限前完成填報並回復。","文存備查。"];
+    out.cosign="擬依限完成填報。";
+    out.reply={subject:`復 貴校${r.dateROC||"○○年○○月○○日"}${r.no||"○○字第○○號"}函，檢送本院填報資料，請 查照。`,desc:[`復 貴校${r.dateROC||"○○年○○月○○日"}${r.no||"○○字第○○號"}函。`,"檢送本院填報資料1份（如附件）。"],to:S};
+  }else{
+    out.opinion=[`${S}來函${r.subject?"："+r.subject.replace(/，?請\s*查照。?$/,"。"):"。"}`,"擬轉知相關單位及同仁知悉。","文存備查。"];
+    out.cosign="擬公告周知，文存備查。";
+  }
+  return out;
+}
+function showReply(r,o,ai){
+  const op=listText(o.opinion);
+  let h=`<div class="ftitle"><h2>回覆建議</h2>${ai?'<span class="kind k-簽">AI</span>':""}</div>`;
+  if(o.summary) h+=`<p class="desc">${esc(o.summary)}</p>`;
+  h+=`<div class="card"><h4>承辦意見（貼到簽核流程表）<button class="mini" data-copy="op">複製</button></h4><pre>${esc(op)}</pre></div>`;
+  h+=`<div class="card"><h4>串簽／核稿意見參考<button class="mini" data-copy="co">複製</button></h4><pre>${esc(o.cosign)}</pre></div>`;
+  let rp="";
+  if(o.reply){ rp=docText(buildDoc("函",o.reply,state.meta),false);
+    h+=`<div class="card"><h4>函復稿（需回函時使用）<span style="display:flex;gap:6px"><button class="mini" data-copy="rp">複製</button>${DL?'<button class="mini" id="dlReply">下載 Word</button>':""}</span></h4><pre>${esc(rp)}</pre></div>`; }
+  else h+=`<p class="note" style="margin-top:12px">此類來文通常不需函復，文存備查即可。</p>`;
+  if(o.tpl&&TM[o.tpl]) h+=`<div class="bar" style="margin-top:14px"><button class="btn ghost" id="toTpl">帶入「${TM[o.tpl].name}」範本微調</button></div>`;
+  $("#replyOut").innerHTML=h;
+  const map={op,co:o.cosign,rp};
+  $("#replyOut").querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copyText(map[b.dataset.copy],"#toast2"));
+  const d=$("#dlReply"); if(d) d.onclick=()=>downloadDoc(buildDoc("函",o.reply,state.meta),"#toast2");
+  const tt=$("#toTpl"); if(tt) tt.onclick=()=>{ const v=vals(o.tpl); Object.entries(o.pre||{}).forEach(([k,x])=>{ if(x!==""&&x!=null) v[k]=x; }); state.cur=o.tpl; renderSide(); renderForm(); refresh(); goMake(); };
+}
+let lastParsed=null;
+$("#analyze").onclick=()=>{
+  const raw=$("#inText").value.trim(); if(!raw){toast("#toast2","請先貼上來文內容");return}
+  const r=parseIn(raw); lastParsed=r;
+  $("#detected").innerHTML=[["類型",TYPE_N[r.type]],["來文機關",r.school],["發文日期",r.dateROC],["字號",r.no],["學期",r.term],["科目",r.course]].filter(x=>x[1]).map(x=>`<span class="chip">${x[0]}：<b>${esc(x[1])}</b></span>`).join("");
+  showReply(r,replyFor(r),false);
+};
+
+/* ---------- AI（sample 能力） ---------- */
+const STYLE=`你是台灣醫院護理部的資深公文撰寫者，替「衛生福利部雙和醫院（委託臺北醫學大學興建經營）護理部」寫公文，使用繁體中文與台灣公文用語。
+寫作規則：
+1. 日期一律民國年，例「114年9月20日」；金額用千分位加「元」，例「10,106元」。
+2. 簽：主旨一句說清楚要做什麼，結尾用「懇請鈞長同意。」「懇請鈞長核示。」或「敬 請核示。」；說明分點寫事實、依據、原因、經費計算、處理方式；最後一點常為「懇 請鈞長核示。」或「陳 請鈞長同意。」。
+3. 函（對外）：主旨結尾用「請 查照。」「請 查照惠復。」；回覆來文第一點寫「復 貴校○年○月○日○字第○號函。」。對外發各校的函，主旨常用「敬請惠予協助轉知學生，請查照。」，最後一點寫本案聯絡窗口，另有「辦法」寫用印與寄送方式（例：本案擬請院長惠予用印，用印後由秘書室以電子或紙本公文寄送各校。）。
+3-1. 說明某一點底下若有細項，用（一）（二）表示，寫在同一點的文字內。
+3-2. 簽的主旨不可用「請查照」，應用「陳請核示。」或「懇請鈞長同意。」。
+4. 承辦意見（簽核流程表）：分點寫來文重點、本院處理方式、請哪個單位配合，最後一點常為「文存備查。」。
+5. 常用語：依「○○合約書」第○條規定、經護理部討論、敬請○○協助、並入護理部科基金、敬請教學部配合製作實習名牌。
+6. 使用者沒給的日期、金額、人名、字號，一律寫「○○」，絕對不要自己編造。金額若有單價與數量，寫出算式並算對。
+7. 每一點不要自己加「一、二、」編號，系統會自動編號。
+範例（簽）：
+主旨：擬核准延後職涯飛揚獎助學金學生 吳穎詩至本院辦理報到手續的時間，懇請鈞長同意。
+說明：臺北醫學大學護理系學生吳穎詩，審核通過本院「職涯飛揚獎助學金」申請資格，依「護理學生職涯飛揚獎助學金合約書」第二條規定，該學生應於畢業離校後最晚於114年9月20日前辦理報到；否則視同違約。／延後報到原因：……／經護理部討論，……故提出延後該學生至院辦理報到的時間，最晚須於114年12月15日報到。／陳 請鈞長同意。
+範例（承辦意見）：臺北醫學大學護理學系學士班二年級學生於107學年度第二學期擬進行基本護理學實習，已函送實習計畫書及實習學生名單（含實習日期、體檢資料及保險資料）等相關資料。／臨床實習指導教師並依照教學計畫落實各項教學活動的進行，並依學生之個別性與進度適時調整教學內容。／敬請教學部配合製作實習名牌。／文存備查。`;
+function cleanItems(a){return (Array.isArray(a)?a:[]).map(x=>String(x).replace(/^\s*[一二三四五六七八九十]+、/,"").trim()).filter(Boolean)}
+function aiErr(e){return e&&e.code==="rate_limited"?"使用量已達上限，請稍後再試":e&&e.code==="not_granted"?"未允許 AI 功能":"AI 產生失敗，請再試一次"}
+
+$("#aiGo").onclick=async()=>{
+  if(!AI) return; const brief=$("#aiBrief").value.trim(); if(!brief){toast("#toast3","請先描述事由");return}
+  const kind=$("#aiKind").value, to=$("#aiTo").value.trim(), btn=$("#aiGo"); btn.disabled=true; $("#aiWarn").textContent=""; toast("#toast3","AI 起稿中…");
+  try{
+    const res=await AI.json(`${STYLE}\n\n請撰寫一份「${kind}」。${to?`受文者／會辦單位：${to}。`:""}\n事由：${brief}\n\n只回覆 JSON：{"subject":"主旨（承辦意見可空字串）","desc":["說明各點"],"plan":["擬辦各點，可空陣列"],"to":"受文者（函用）","cc":"副本（函用）","cosign":"會辦單位","missing":"仍需使用者補充的資訊，沒有則空字串"}`,{modelTier:"default",cache:false});
+    const doc={kind,subject:String(res.subject||""),desc:cleanItems(res.desc),plan:cleanItems(res.plan),to:String(res.to||to||""),cc:String(res.cc||""),cosign:String(res.cosign||(kind==="函"?"":to)||"")};
+    if(!doc.desc.length) throw {code:"empty"};
+    state.custom=doc; save();
+    renderPaper(buildDoc(kind,doc,state.meta),$("#aiPaper"));
+    ["#aiCopy","#aiToEdit","#aiDl"].forEach(s=>$(s).disabled=false);
+    $("#aiWarn").textContent=res.missing?"待補資訊："+res.missing:"";
+    toast("#toast3","完成"); renderSide();
+  }catch(e){ toast("#toast3",aiErr(e)); }
+  btn.disabled=false;
+};
+$("#aiCopy").onclick=()=>state.custom&&copyText(docText(buildDoc(state.custom.kind,state.custom,state.meta),false),"#toast4");
+$("#aiDl").onclick=()=>state.custom&&downloadDoc(buildDoc(state.custom.kind,state.custom,state.meta),"#toast4");
+$("#aiToEdit").onclick=()=>{ if(!state.custom) return; state.cur="__ai"; renderSide(); renderForm(); refresh(); goMake(); };
+
+$("#aiReply").onclick=async()=>{
+  if(!AI) return; const raw=$("#inText").value.trim(); if(!raw){toast("#toast2","請先貼上來文內容");return}
+  const btn=$("#aiReply"); btn.disabled=true; toast("#toast2","AI 擬辦中…");
+  try{
+    const res=await AI.json(`${STYLE}\n\n以下是本院護理部收到的來文。請以承辦人身分擬辦。\n來文：\n${raw}\n\n只回覆 JSON：{"summary":"一句話說明來文要本院做什麼","opinion":["承辦意見各點"],"cosign":"串簽／核稿意見一句","needReply":true或false,"reply":{"subject":"函復主旨","desc":["函復說明各點"],"to":"受文者"}}`,{modelTier:"default",cache:false});
+    const r=lastParsed||parseIn(raw);
+    const o={summary:String(res.summary||""),opinion:cleanItems(res.opinion),cosign:String(res.cosign||""),reply:res.needReply&&res.reply?{subject:String(res.reply.subject||""),desc:cleanItems(res.reply.desc),to:String(res.reply.to||r.school||"")}:null,tpl:replyFor(r).tpl,pre:replyFor(r).pre};
+    if(!o.opinion.length) throw {code:"empty"};
+    showReply(r,o,true); toast("#toast2","完成");
+  }catch(e){ toast("#toast2",aiErr(e)); }
+  btn.disabled=false;
+};
+
+$("#aiPolish").onclick=async()=>{
+  if(!AI) return; const doc=curDoc(), btn=$("#aiPolish"); btn.disabled=true; toast("#toast1","AI 潤稿中…");
+  try{
+    const res=await AI.json(`${STYLE}\n\n請潤飾下列「${doc.kind}」，修正錯字、語句不通、標點與用語，讓文意更精簡正式；不可更動任何日期、金額、人名、數字，也不可新增事實。\n原稿：\n${docText(doc,true)}\n\n只回覆 JSON：{"subject":"","desc":[""],"plan":[""],"changes":"一句話說明改了什麼"}`,{modelTier:"default",cache:false});
+    state.custom={kind:doc.kind,subject:String(res.subject||doc.subject),desc:cleanItems(res.desc).length?cleanItems(res.desc):doc.desc,plan:cleanItems(res.plan),to:doc.to,cc:doc.cc,cosign:doc.cosign,cosignNote:doc.cosignNote};
+    state.cur="__ai"; renderSide(); renderForm(); refresh();
+    $("#polishWarn").textContent=res.changes?"AI 修改：" + res.changes + "（原範本內容仍保留在左側清單）":"";
+    toast("#toast1","完成");
+  }catch(e){ toast("#toast1",aiErr(e)); }
+  btn.disabled=false;
+};
+
+/* ---------- 啟動 ---------- */
+renderSide(); renderForm(); refresh();
+if(state.custom){ renderPaper(buildDoc(state.custom.kind,state.custom,state.meta),$("#aiPaper")); ["#aiCopy","#aiToEdit","#aiDl"].forEach(s=>$(s).disabled=false); }
+if(window.claude&&window.claude.use){
+  window.claude.use("downloads").then(d=>{ if(d){ DL=d; $("#dlDocx").hidden=false; $("#aiDl").hidden=false; } }).catch(()=>{});
+  window.claude.use("sample").then(s=>{ if(s){ AI=s; $("#aiPolish").hidden=false; $("#aiReply").hidden=false; } else { $("#aiGo").disabled=true; $("#aiOff").hidden=false; } }).catch(()=>{ $("#aiGo").disabled=true; $("#aiOff").hidden=false; });
+}else{ $("#aiGo").disabled=true; $("#aiOff").hidden=false; }
+})();
+</script>
+
+
+</body></html>

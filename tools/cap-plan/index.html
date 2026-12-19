@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script src="../claude-shim.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>會考讀書計畫</title>
+<meta name="claude:search" content="給國中生規劃國中教育會考讀書計畫的網頁工具。選擇翰林、康軒或南一課本版本，設定會考日期與今天日期、每天可讀書時間，逐日挑選科目與該版本各冊的課次章節，也能一鍵自動排程、追蹤各科完成度並下載 PDF 計畫表。外觀為鈷藍色倒數橫幅加上週曆卡片，類似讀書計畫表或K書行事曆。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1530);--card:light-dark(#f4f6fd,#18204a);--line:light-dark(#d9def0,#2b3670);--ink:light-dark(#141a33,#eef1ff);--mute:light-dark(#525b7d,#aab3d8);--brand:#2541b2;--acc:#ff5a4e;--ok:#1f9d6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:700}
+button:disabled{opacity:.6;cursor:wait}
+select,input{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--brand);color:#fff;padding:28px 0 24px}
+header h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:900}
+header p{margin:0;color:#dfe5ff;max-width:68ch}
+.top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
+.count{background:#fff;color:#141a33;border-radius:18px;padding:18px 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.count b{font-size:clamp(48px,8vw,76px);line-height:1;color:var(--acc);font-weight:900;grid-row:span 2}
+.count span{font-weight:700}.count small{color:#525b7d}
+.set,.vers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.vers{grid-template-columns:repeat(auto-fill,minmax(125px,1fr));background:rgba(255,255,255,.1);border-radius:14px;padding:12px}
+.set label,.vers label{display:grid;gap:4px;font-size:14px;color:#dfe5ff}
+.set select,.set input,.vers select{background:#fff;color:#141a33;border-color:#fff}
+.vers select{border:3px solid var(--c);font-weight:700}
+.vers .en{font-size:14px;color:#dfe5ff;display:grid;gap:4px}.vers .en span{min-height:44px;display:flex;align-items:center;font-weight:700;color:#fff}
+.note{font-size:13px;color:#c9d2ff;margin-top:10px}
+@media(max-width:960px){.top{grid-template-columns:1fr}.set{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.vers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>會考讀書計畫</h1>
+    <p>先依學校各科用的課本選版本（每科可以不同），章節就會換成那一版的課次；再設定時間、每天挑科目和章節。也可以按「自動排程」產生整份計畫後逐天微調，最後下載 PDF 貼在書桌前。</p>
+   </div>
+   <div class="count" aria-live="polite"><b id="dLeft">–</b><span id="dTitle">天後會考</span><small id="dSub"></small></div>
+  </div>
+  <div class="vers" id="vers" aria-label="各科課本版本"></div>
+  <div class="set">
+   <label>會考第一天<input type="date" id="exam"></label>
+   <label>今天日期（自動帶入）<input type="date" id="today"></label>
+   <label>平日每天可讀<select id="wd"></select></label>
+   <label>週末每天可讀<select id="we"></select></label>
+  </div>
+  <div class="note">116 年會考日期心測中心尚未公告，預設依往年慣例（115 年為 5/16–17）帶入 2027/5/15–16，公告後請直接修改。章節依 114 學年度翰林、康軒、南一課本目次整理；英語三版文法範圍相同，依冊別列出文法重點。</div>
+ </div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
+.bar h2{font-size:18px;margin:0 auto 0 0}
+.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.main{background:var(--acc);color:#fff}
+.pdf{background:var(--brand);color:#fff}
+.rng{width:auto}
+.msg{display:none;background:#fff1ef;color:#7a1d15;border:1.5px solid var(--acc);border-radius:12px;padding:12px 14px;margin:12px 0;gap:10px;align-items:center;flex-wrap:wrap}
+.msg.on{display:flex}.msg span{flex:1 1 260px}
+</style>
+<div class="bar"><div class="wrap">
+ <button class="ghost" id="prev" aria-label="上一週">‹ 上週</button>
+ <h2 id="wkTitle"></h2>
+ <button class="ghost" id="next" aria-label="下一週">下週 ›</button>
+ <button class="ghost" id="goToday">回到今天</button>
+ <button class="main" id="auto">自動排程</button>
+ <select class="rng" id="rng" aria-label="下載範圍"><option value="w">下載：這一週</option><option value="a" selected>下載：今天到會考</option></select>
+ <button class="pdf" id="pdfBtn">下載 PDF</button>
+ <button class="pdf" id="docBtn">下載 Word</button>
+</div></div>
+
+<style>
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:16px 0 28px}
+.day{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px;align-content:start}
+.day.now{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.day.off{opacity:.55}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dh b{font-size:20px}.dh em{font-style:normal;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--acc);color:#fff}
+.dh em.ex{background:var(--brand)}
+.tm{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.use{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.use i{display:block;height:100%;background:var(--ok)}
+.use.over i{background:var(--acc)}
+.uTxt{font-size:13px;color:var(--mute)}
+.blk{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--bg);border-radius:12px;padding:8px;border-left:6px solid var(--c)}
+.blk.done{opacity:.6}.blk.done .t{text-decoration:line-through}
+.blk input{width:24px;min-height:24px;margin:auto;accent-color:var(--ok)}
+.blk .t{font-size:15px;line-height:1.35}.blk .t small{display:block;color:var(--mute);font-size:13px}
+.del{background:none;color:var(--mute);min-height:44px;padding:0 10px;font-size:20px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.add .ch{grid-column:1/-1}
+.add button{background:var(--brand);color:#fff}
+.warn{font-size:13px;color:var(--acc);font-weight:700}
+.exam{font-size:15px;color:var(--mute)}
+</style>
+<main class="wrap">
+ <div class="msg" id="msg"><span id="msgT"></span><button class="main" id="msgY">確定</button><button class="ghost" id="msgN">取消</button></div>
+ <section class="days" id="days" aria-label="本週每日計畫"></section>
+</main>
+
+<style>
+.cov{background:var(--brand);color:#fff;padding:28px 0 36px}
+.cov h2{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 6px}
+.cov p{margin:0 0 18px;color:#dfe5ff}
+.rows{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 9em;gap:12px;align-items:center}
+.row b{font-size:18px}.row small{font-size:14px;text-align:end;color:#dfe5ff}
+.trk{height:22px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;position:relative}
+.trk i{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.45)}
+.trk u{position:absolute;inset:0 auto 0 0;background:#fff}
+.lg{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:#dfe5ff;margin-top:14px}
+.lg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:#fff}
+.lg span+span::before{background:rgba(255,255,255,.45)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.tools .ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+@media(max-width:600px){.row{grid-template-columns:4.5em minmax(0,1fr)}.row small{grid-column:1/-1;text-align:start}}
+#pdfArea{position:fixed;left:-12000px;top:0}
+.pg{width:794px;height:1123px;background:#fff;color:#141a33;padding:44px 48px;font:14px/1.45 "Noto Sans TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+.pg h1{font-size:28px;margin:0 0 4px;color:#2541b2}.pg .sub{color:#525b7d;margin-bottom:14px}
+.pg table{width:100%;border-collapse:collapse}
+.pg td,.pg th{border-bottom:1px solid #d9def0;padding:5px 6px;text-align:left;vertical-align:top}
+.pg th{background:#2541b2;color:#fff}
+.pg .dr td{background:#eef1fb;font-weight:700}
+.pg .bx{width:26px;text-align:center;font-size:16px}
+.pg .ft{position:absolute;bottom:22px;right:48px;color:#8a90aa;font-size:12px}
+</style>
+<section class="cov">
+ <div class="wrap">
+  <h2 id="covT">各科章節進度</h2>
+  <p id="covP">白色為已讀完，半透明為已排進計畫；目標是會考前每一課、每一章至少排到並讀完一次。</p>
+  <div class="rows" id="rows"></div>
+  <div class="lg"><span>已完成</span><span>已排入</span></div>
+  <div class="tools">
+   <button class="ghost" id="copy">複製整份計畫文字</button>
+   <button class="ghost" id="clear">清空所有計畫</button>
+  </div>
+ </div>
+</section>
+<div id="pdfArea" aria-hidden="true"></div>
+
+<script>
+{
+const BK=['七上','七下','八上','八下','九上','九下'];
+const sp=s=>s.split('|');
+const RAW={
+'國文':{
+'翰林':['L1 夏夜|L2 無心的錯誤|L3 母親的教誨|語文常識一 標點符號使用法|L4 論語選|L5 背影|L6 心囚|語文常識二 閱讀策略與資訊檢索|L7 兒時記趣|L8 朋友相交|L9 音樂家與職籃巨星|L10 玫瑰淚|自學一 神話與寓言選|自學二 貪睡的長頸鹿|自學三 行動的水滴才能匯流大河',
+ 'L1 聲音鐘|L2 孩子的鐘塔|L3 紙船印象|語文常識一 漢字的結構|L4 小詩選|L5 近體詩選|L6 石虎是我們的龍貓|語文常識二 漢字的流變與書法欣賞|L7 五柳先生傳|L8 摩登土產鳳梨酥|L9 謝天|L10 貓的天堂|自學一 六朝志怪小說選|自學二 放天燈是傳統，還是製造垃圾|自學三 越南安妮：新移民的歌仔戲人生',
+ 'L1 田園之秋選|L2 古詩選|L3 下雨天，真好|語文常識一 語法（上）詞類|L4 愛蓮說|L5 生命中的碎珠|L6 鳥|語文常識二 語法（下）句子|L7 張釋之執法|L8 找尋失落的水源|L9 一棵開花的樹|L10 畫的哀傷|自學一 世說新語選|自學二 一團人生|自學三 安藤忠雄：孤獨，也要讓夢想開花',
+ 'L1 運動家的風度|L2 木蘭詩|L3 管好舌頭|語文常識一 書信、便條|L4 我所知道的康橋|L5 陋室銘|L6 森林最優美的一天|語文常識二 題辭、柬帖|L7 飛魚|L8 空城計|L9 汨羅江神|L10 科幻極短篇選|自學一 唐宋筆記選|自學二 面對假訊息，其實我可以這麼做|自學三 進軍葛萊美的設計師蕭青陽',
+ 'L1 土|L2 詞選|L3 與921說再見|語文常識 對聯|L4 黃州突圍|L5 與宋元思書|L6 一家手語餐廳的誕生|L7 我們的饕餮時代|L8 孟子選：生於憂患死於安樂|L9 射鵰英雄傳──智鬥書生|自學一 大明湖|自學二 有關氣候變遷的難題|自學三 活著，只為病人而生的醫師',
+ 'L1 元曲選|L2 石滬|L3 一家手語餐廳的誕生|L4 鄒忌諷齊王納諫|L5 人不可以無癖|L6 羅密歐與茱麗葉樓臺會|自學一 歷代筆記小品選|自學二 做自己情緒的主人|自學三 捍衛性別平權的鬥士金斯伯格'],
+'康軒':['L1 夏夜|L2 生之歌選|L3 吃冰的滋味|語文常識一 標點符號使用法|L4 差不多先生傳|L5 論語選|L6 那默默的一群|語文常識二 閱讀策略與資料檢索|L7 兒時記趣|L8 紙船印象|L9 下雨天，真好|L10 鬧元宵|自學一 善用時間的方法|自學二 拄枴杖的小男孩|自學三 曹操掉下去了',
+ 'L1 新詩選：傘|L2 近體詩選|L3 四種讀書的方法|語文常識一 文字構造介紹|L4 背影|L5 聲音鐘|L6 今夜看螢去|語文常識二 字體演變與書法欣賞|L7 記承天夜遊|L8 音樂家與職籃巨星|L9 謝天|L10 另一個春天|自學一 東風吹馬耳|自學二 賣油翁|自學三 再見，西莎',
+ 'L1 小詩選|L2 古體詩選|L3 土芭樂的生存之道|語文常識一 詞類介紹|L4 五柳先生傳|L5 田園之秋選|L6 不要放棄你的夢想|語文常識二 句型介紹|L7 愛蓮說|L8 鳥|L9 我在圖書館的一天|L10 拆牆|自學一 世說新語選|自學二 定伯賣鬼|自學三 買春聯',
+ 'L1 一棵開花的樹|L2 木蘭詩|L3 情緒是生命的指引|語文常識一 書信、便條|L4 張釋之執法|L5 我所知道的康橋|L6 迷途羔羊──弗氏海豚|語文常識二 題辭、柬帖|L7 陋室銘|L8 成功是失敗之母|L9 罐頭由來|L10 項鍊|自學一 運動家的風度|自學二 拍痰|自學三 空城計',
+ 'L1 戲李白|L2 詞選|L3 人間好時節|L4 孟子選：生於憂患死於安樂|L5 以粥養生|L6 獵人|語文常識 對聯|L7 與宋元思書|L8 畫說湖心亭看雪|L9 喂──出來！|自學一 養成新聞判讀力|自學二 大明湖|自學三 無關歲月',
+ 'L1 臺灣竹枝詞選|L2 元曲選|L3 冰箱為何變成食物的墳場|L4 憶高畑勳：螢火蟲之墓|L5 二十年後|L6 后羿射月|自學一 聊齋志異選──種梨|自學二 錢是省出來的|自學三 賀伯吹來的教導'],
+'南一':['L1 夏夜|L2 老師的十二樣見面禮|L3 鮭魚產卵，力爭上游|語文常識一 標點符號使用法|L4 吃冰的滋味|L5 絕句選|L6 飛翔的舞者|語文常識二 資料檢索與閱讀策略|L7 牛背上的呀喝|L8 論語選|L9 紙船印象|L10 故鄉的桂花雨|自學一 暑假作業|自學二 茶葉的分類|自學三 值得記憶的小事：日記',
+ 'L1 視力與偏見|L2 背影|L3 土芭樂的生存之道|語文常識一 認識漢字的造字法則|L4 溪頭的竹子|L5 律詩選|L6 劉墉寓言作品選|語文常識二 漢字演變與書法欣賞|L7 負荷|L8 兒時記趣|L9 謝天|L10 示愛|自學一 賣油翁|自學二 食蔥有時|自學三 淺談文言文翻譯',
+ 'L1 新詩選|L2 五柳先生傳|L3 生之歌選|語文常識一 詞類|L4 我所知道的康橋|L5 張釋之執法|L6 蜜蜂的讚美|語文常識二 句型|L7 差不多先生傳|L8 愛蓮說|L9 聲音鐘|L10 油桐花編織的祕徑|自學一 世說新語選|自學二 王冕的少年時代|自學三 指尖上的故事：簡報',
+ 'L1 田園之秋選|L2 古詩選|L3 朋友相交|語文常識一 書信與便條|L4 歲月跟著|L5 木蘭詩|L6 運動家的風度|語文常識二 題辭與柬帖|L7 深藍的憂鬱|L8 陋室銘|L9 鳥|L10 秋之味|自學一 為學一首示子姪|自學二 空城計|自學三 舌尖上的思路：演講',
+ 'L1 臺北．淡水|L2 詞選|L3 在錯誤中學習|L4 黑與白──虎鯨|L5 與宋元思書|L6 人生逆境|語文常識 對聯|L7 余光中詩選|L8 生於憂患死於安樂|L9 我的太魯閣|自學一 定伯賣鬼|自學二 大明湖|自學三 專題報告',
+ 'L1 一棵開花的樹|L2 元曲選|L3 人間情分|L4 項鍊|L5 湖心亭看雪|L6 水神的指引|L7 常保好奇心|L8 買賣人生|自學一 畫晴|自學二 玫瑰樹根|自學三 勤訓']},
+'數學':{
+'翰林':['1 數與數線|2 標準分解式與分數運算|3 一元一次方程式','1 二元一次聯立方程式|2 直角坐標與二元一次方程式的圖形|3 比例|4 一元一次不等式|5 統計圖表與統計數據|6 線對稱與三視圖','1 乘法公式與多項式|2 平方根與畢氏定理|3 因式分解|4 一元二次方程式|5 統計資料處理','1 數列與級數|2 線型函數與其圖形|3 三角形的基本性質|4 平行與四邊形','1 相似形與三角比|2 圓形|3 推理證明與三角形的心','1 二次函數|2 統計與機率|3 立體圖形'],
+'康軒':['1 整數的運算|2 分數的運算|3 一元一次方程式','1 二元一次聯立方程式|2 直角坐標與二元一次方程式的圖形|3 比與比例式|4 一元一次不等式|5 統計|6 生活中的幾何','1 乘法公式與多項式|2 平方根與畢氏定理|3 因式分解|4 一元二次方程式|5 統計資料處理與圖表','1 數列與級數|2 函數|3 三角形的基本性質|4 平行與四邊形','1 相似形|2 圓|3 幾何與證明','1 二次函數|2 統計與機率|3 立體圖形'],
+'南一':['1 整數運算與科學記號|2 因數分解與分數運算|3 一元一次方程式','1 二元一次聯立方程式|2 平面直角坐標系|3 比例|4 一元一次不等式|5 統計圖表與資料分析|6 生活中的幾何圖形','1 乘法公式與多項式|2 平方根與畢氏定理|3 因式分解|4 一元二次方程式|5 統計資料處理與圖表','1 數列與等差級數|2 函數及其圖形|3 三角形的性質與尺規作圖|4 平行與四邊形','1 比例線段與相似形|2 圓的性質|3 推理證明與三角形的心','1 二次函數|2 統計與機率|3 立體圖形']},
+'自然':{
+'翰林':['生物1 生命世界與科學方法|生物2 生物體的組成|生物3 生物體的營養|生物4 生物體的運輸作用|生物5 生物體的協調作用|生物6 生物體的恆定','生物1 生殖|生物2 遺傳|生物3 生物的演化與分類|生物4 生物與環境|生物5 生物多樣性與保育','理化1 基本測量|理化2 物質的世界|理化3 波動與聲音|理化4 光、影像與顏色|理化5 溫度與熱|理化6 物質的基本結構','理化1 化學反應|理化2 氧化還原反應|理化3 電解質與酸鹼鹽|理化4 反應速率與平衡|理化5 有機化合物|理化6 力與壓力','理化1 直線運動|理化2 力與運動|理化3 功與能|理化4 電流、電壓與歐姆定律|地科5 地球的環境|地科6 板塊運動與岩層的祕密|地科7 浩瀚的宇宙','理化1 電與生活|理化2 電與磁|地科1 變化莫測的天氣|地科2 永續的地球'],
+'康軒':['生物1 生命的特性|生物2 養分|生物3 生物的運輸與防禦|生物4 生物的協調作用|生物5 生物的恆定性','生物1 生殖|生物2 遺傳|生物3 地球上的生物|生物4 生態系|生物5 人類與環境','理化1 基本測量|理化2 物質的世界|理化3 波動與聲音|理化4 光|理化5 溫度與熱|理化6 探索物質組成','理化1 化學反應|理化2 氧化與還原|理化3 電解質及酸鹼反應|理化4 反應速率與平衡|理化5 有機化合物|理化6 力與壓力','理化1 直線運動|理化2 力與運動|理化3 功與能|理化4 基本的靜電現象與電路|地科5 水與陸地|地科6 板塊運動與地球歷史|地科7 運動中的天體','理化1 電的應用|理化2 電流與磁現象|地科1 千變萬化的天氣|地科2 全球氣候變遷與因應'],
+'南一':['生物1 生命的發現|生物2 生物體的營養|生物3 生物體內的運輸|生物4 生物體的協調作用|生物5 生物體內的恆定','生物1 新生命的誕生|生物2 遺傳|生物3 形形色色的生物|生物4 生物與環境的交互作用|生物5 生物多樣性與生態保育','理化1 基本測量|理化2 認識物質的世界|理化3 波動與聲音的世界|理化4 光與色的世界|理化5 冷暖天地|理化6 元素與化合物','理化1 化學反應|理化2 氧化還原|理化3 酸、鹼、鹽|理化4 反應速率與平衡|理化5 有機化合物|理化6 力與壓力','理化1 直線運動|理化2 力與運動|理化3 功與機械應用|理化4 探索電的世界|地科5 我們身邊的大地|地科6 地球內部的變動與地史|地科 宇宙與日地月運動','理化1 電流與生活|理化2 生活中的電與磁|地科1 複雜多變的天氣|地科2 全球氣候與環境變遷']},
+'社會':{
+'翰林':['歷史1 史前臺灣與原住民文化|歷史2 大航海時代各方勢力的競逐|歷史3 大航海時代臺灣原住民與外來者|歷史4 清帝國統治政策的變遷|歷史5 清帝國時期農商業的發展|歷史6 清帝國時期社會文化的變遷|地理1 認識位置與地圖|地理2 世界中的臺灣|地理3 地形|地理4 海岸與島嶼|地理5 天氣與氣候|地理6 水文|公民1 公民與公民德性|公民2 人性尊嚴與人權保障|公民3 家庭生活|公民4 變遷中的家庭|公民5 學生權利與校園生活|公民6 部落與公民參與',
+ '歷史1 日治時期的政治|歷史2 日治時期的經濟|歷史3 日治時期的社會與文化|歷史4 戰後臺灣的政治|歷史5 戰後臺灣的外交|歷史6 戰後臺灣的經濟與社會|地理1 人口成長與分布|地理2 人口組成與族群文化|地理3 第一級產業|地理4 第二、三級產業|地理5 聚落體系與都市發展|地理6 區域發展與差異|公民1 多元文化|公民2 社會規範|公民3 團體與志願結社|公民4 公共意見|公民5 公平正義|公民6 社會安全與國家責任',
+ '歷史1 商周至隋唐的國家與社會|歷史2 商周至隋唐的民族與文化|歷史3 宋元多民族並立的時期|歷史4 明清時期東亞世界的變動|歷史5 西力衝擊下的東亞世界|歷史6 清末變局與社會文化的變遷|地理1 中國的地形|地理2 中國的氣候|地理3 中國的人口|地理4 中國的經濟發展與全球關連|地理5 東北亞的自然環境與文化|地理6 東北亞的經濟發展與挑戰|公民1 國家與民主政治|公民2 憲法與權利保障|公民3 法治與權力分立|公民4 中央政府|公民5 地方政府|公民6 政治參與',
+ '歷史1 中華民國的建立|歷史2 舊傳統與新思潮|歷史3 現代國家的挑戰|歷史4 現代國家的變局|歷史5 共黨政權在中國|歷史6 當代東亞的局勢|地理1 東南亞|地理2 南亞|地理3 西亞與北非的自然環境與文化|地理4 西亞與北非的衝突與經濟發展|地理5 漠南非洲的自然環境與文化|地理6 漠南非洲的產業與經濟發展|公民1 生活中的契約|公民2 民事糾紛的解決|公民3 刑法與刑罰|公民4 刑事案件的追訴|公民5 行政法規與行政救濟|公民6 兒少權益的維護',
+ '歷史1 西亞與非洲的古文明|歷史2 古希臘羅馬文化的開展|歷史3 普世宗教的發展|歷史4 近代歐洲與多元世界|歷史5 近代歐洲的變革|歷史6 現代國家的建立|地理1 歐洲概述|地理2 歐洲區域特色與俄羅斯|地理3 北美洲|地理4 中南美洲|地理5 大洋洲|地理6 兩極地區與全球氣候變遷|公民1 選擇與消費|公民2 生產與生產資源|公民3 市場與競爭|公民4 勞動參與|公民5 貨幣的使用|公民6 國際貿易與外幣',
+ '歷史1 現代國家的建立|歷史2 帝國主義與第一次世界大戰|歷史3 戰間期與第二次世界大戰|歷史4 二戰後的國際局勢|地理1 臺灣與行政區名|地理2 臺灣聚落地名|地理3 臺灣的農業發展與食品議題|公民1 科技發展|公民2 全球化的影響與挑戰|公民3 國際參與'],
+'康軒':['歷史1 史前文化與原住民族|歷史2 大航海時代各方勢力在臺灣|歷史3 原住民與外來者的接觸|歷史4 清帝國的統治政策|歷史5 清領時期的農商發展|歷史6 清領時期的社會與文化|地理1 位置、地圖與座標系統|地理2 位置對臺灣的影響|地理3 臺灣的地形|地理4 臺灣的海域|地理5 臺灣的氣候|地理6 臺灣的水文|公民1 人性尊嚴與人權保障|公民2 性別平等|公民3 我們都是一家人|公民4 平權家庭|公民5 校園生活中的公共參與|公民6 社區與部落',
+ '歷史1 日治時期的統治|歷史2 日治時期的經濟發展|歷史3 日治時期的社會與文化|歷史4 戰後臺灣的政治變遷|歷史5 戰後臺灣的兩岸關係與外交|歷史6 戰後臺灣的經濟與社會發展|地理1 臺灣的人口成長與分布|地理2 臺灣的人口組成與多元族群|地理3 臺灣的第一級產業|地理4 臺灣的第二、三級產業|地理5 臺灣的聚落類型與交通網絡|地理6 臺灣的區域發展與差異|公民1 社會生活中的公民德性|公民2 團體參與中的志願結社|公民3 社會文化中的多元尊重|公民4 社會互動中的社會規範|公民5 社會變遷中的公平正義|公民6 社會福利中的國家責任',
+ '歷史1 商周至隋唐的國家與社會|歷史2 商周至隋唐的民族與文化|歷史3 宋元時期的民族互動|歷史4 明清帝國與天朝體制|歷史5 西力衝擊下的晚清變革|歷史6 晚清的社會文化變遷|地理1 中國的自然環境|地理2 中國的人口成長與文化遷移|地理3 中國的產業發展與地區差異|地理4 中國的經濟發展與全球關連|地理5 東北亞的自然環境|地理6 東北亞的經濟發展|公民1 國家與民主政治|公民2 民主國家中的公共意見|公民3 政府與權力分立|公民4 我國的中央政府|公民5 我國的地方政府|公民6 政治參與及投票',
+ '歷史1 中華民國的早期發展|歷史2 舊傳統與新思潮|歷史3 現代國家的挑戰|歷史4 中日戰爭與國共內戰|歷史5 中華人民共和國的建立與發展|歷史6 當代東亞與東南亞的發展|地理1 東南亞|地理2 南亞|地理3 西亞與北非的自然環境與文化|地理4 西亞與北非的動盪與展望|地理5 漠南非洲的自然環境與傳統文化|地理6 漠南非洲的發展與挑戰|公民1 法律與人權|公民2 生活中的民事規範|公民3 犯罪與刑罰|公民4 民事與刑事紛爭的解決|公民5 行政法與行政救濟|公民6 法律對兒少的保障與規範',
+ '歷史1 西亞與非洲的古代文明|歷史2 古希臘與古羅馬的政治及文化|歷史3 普世宗教的起源與發展|歷史4 近代歐洲與多元世界|歷史5 近代歐洲的變革|歷史6 美國與法國的民主革命|地理1 歐洲（一）|地理2 歐洲（二）與俄羅斯|地理3 北美洲|地理4 中南美洲|地理5 大洋洲|地理6 兩極地區與全球氣候變遷|公民1 生活中處處要做選擇|公民2 如何分配有限的資源|公民3 市場與競爭|公民4 分工與貿易|公民5 貨幣與支付方式的演進|公民6 生活中的勞動參與',
+ '歷史1 現代國家的建立|歷史2 帝國主義與第一次世界大戰|歷史3 戰間期與第二次世界大戰|歷史4 戰後世界的局勢|地理1 臺灣的地名文化|地理2 臺灣的農業與食品安全|公民1 科技發展與智慧財產權|公民2 社群網路與媒體識讀|公民3 全球化的地球村|公民4 國際社會的參與'],
+'南一':['歷史1 史前時代與原住民|歷史2 大航海時代的政治|歷史3 大航海時代的經濟與文化|歷史4 清帝國時期的政治與經濟|歷史5 清帝國時期的社會與文化|歷史6 清帝國時期的原住民社會|地理1 認識位置與地圖|地理2 世界中的臺灣|地理3 臺灣的地形|地理4 臺灣的海岸與島嶼|地理5 臺灣的氣候|地理6 臺灣的水文|公民1 人性尊嚴與人權保障|公民2 性別平權|公民3 親屬關係與家庭功能|公民4 平權的家庭|公民5 校園生活與公共事務參與|公民6 社區與部落',
+ '歷史1 日治時期的政治|歷史2 日治時期的經濟發展|歷史3 日治時期的社會與文化|歷史4 戰後臺灣的政治變遷|歷史5 戰後臺灣的外交與兩岸關係|歷史6 戰後臺灣的經濟與社會|地理1 臺灣的人口成長與分布|地理2 臺灣的人口組成與族群文化|地理3 臺灣的農業|地理4 臺灣的工業發展與國際貿易|地理5 臺灣的聚落與交通|地理6 臺灣的區域發展及空間差異|公民1 公民與公民德性|公民2 團體與志願結社|公民3 多元文化與社會|公民4 社會規範|公民5 社會生活中的公平正義|公民6 社會安全中的國家責任',
+ '歷史1 商周至隋唐的國家與社會|歷史2 商周至隋唐的民族與文化|歷史3 宋元時期的國際互動與交流|歷史4 明清時期東亞世界的變遷|歷史5 晚清的外力衝擊與政治變革|歷史6 晚清城市的新風貌與新文化|地理1 中國的自然環境|地理2 中國的人口分布、成長與遷移|地理3 中國的產業轉型與區域差異|地理4 全球化下的中國|地理5 東北亞的自然環境與文化|地理6 東北亞的經濟發展與挑戰|公民1 國家與民主政治|公民2 憲法與人權保障|公民3 法治國家的權力分立|公民4 我國的中央政府|公民5 我國的地方政府|公民6 公共意見與政治參與',
+ '歷史1 中華民國早期的發展|歷史2 舊傳統與新思潮|歷史3 現代國家的建制與挑戰|歷史4 中日戰爭與國共內戰|歷史5 中國共產政權的建立與發展|歷史6 冷戰時期東亞國家的競合|地理1 東南亞的區域特色與經濟發展|地理2 南亞的區域特色與經濟發展|地理3 西亞與北非的區域特色|地理4 西亞與北非的國際衝突與展望|地理5 漠南非洲的自然環境和文化發展|地理6 漠南非洲的經濟發展|公民1 生活中的民事契約|公民2 民事糾紛的解決途徑|公民3 犯罪與刑罰|公民4 犯罪的追訴|公民5 生活中的行政法規與救濟|公民6 兒少權利的保護',
+ '歷史1 西亞與北非的古文明|歷史2 希臘與羅馬的古文明|歷史3 普世宗教的起源與發展|歷史4 近代歐洲的興起|歷史5 多元世界的互動|歷史6 理性精神與現代國家的變革|地理1 歐洲概述|地理2 歐洲的區域結盟與俄羅斯|地理3 北美洲的區域特色與經濟發展|地理4 中南美洲的區域特色與經濟發展|地理5 大洋洲的區域特色與發展|地理6 兩極地區與全球氣候變遷|公民1 選擇與消費|公民2 生產與資源分配|公民3 市場與廠商競爭|公民4 日常生活中的交易與分工|公民5 貨幣與支付方式的演進|公民6 日常生活中的勞動參與',
+ '歷史1 現代國家的建立|歷史2 帝國主義與第一次世界大戰|歷史3 戰間期與第二次世界大戰|歷史4 冷戰與今日世界|地理1 地名怎麼來？|地理2 聚落的命名與商品行銷|地理3 從產地到餐桌|地理4 食品安全面面觀|公民1 全球化的影響|公民2 國際社會的參與|公民3 智慧財產的保障與運用|公民4 現代公民與媒體識讀']}
+};
+const ENG=['be 動詞與一般動詞現在式|現在進行式|Wh- 問句與 How 問句|祈使句|名詞單複數、冠詞與代名詞|There is / There are','過去式（be 動詞與一般動詞）|未來式 will / be going to|頻率副詞|助動詞 can / must / should|時間與地點介系詞|所有格與所有代名詞','過去進行式|連綴動詞與感官形容詞|感嘆句|不定詞基本用法（want / need to V）|連接詞 and / but / or / so / because','比較級與最高級|不定詞與動名詞|附加問句|使役動詞與感官動詞|副詞子句（when / before / after / if）','現在完成式|被動語態|關係代名詞與形容詞子句|間接問句|分詞當形容詞','名詞子句|too…to / so…that / enough to|though / although 讓步句|全冊文法總整理'];
+const ENGX='字彙：會考核心 1200 字|字彙：會考核心 2000 字|閱讀理解：主旨與細節|閱讀理解：圖表與實用文本|聽力：辨識句意與對話|聽力：言談理解';
+const CHX='字音字形與成語|修辭判讀|白話文與圖表閱讀|文言文閱讀技巧|寫作測驗：審題與結構|寫作測驗：限時練習';
+const RV=['歷屆會考試題演練','錯題本訂正','全範圍模擬考'];
+const COL={'國文':'#e0565b','英語':'#2f7de1','數學':'#f08c1b','社會':'#8a5cd1','自然':'#1f9d6b'};
+const SUB={'社會':['歷史','地理','公民'],'自然':['生物','理化','地科']};
+function groups(v,k){
+ const g=[];
+ if(SUB[k]){BK.forEach((b,i)=>SUB[k].forEach(d=>{const a=sp(RAW[k][V(d)][i]).filter(x=>x.startsWith(d));if(a.length)g.push([`${b} ${d}（${V(d)}）`,a.map(x=>b+'｜'+x)])}))}
+ else if(k==='英語'){BK.forEach((b,i)=>g.push([b+' 文法',sp(ENG[i]).map(x=>b+'｜'+x)]));g.push(['會考能力',sp(ENGX)])}
+ else{RAW[k][v].forEach((s,i)=>g.push([BK[i],sp(s).map(x=>BK[i]+'｜'+x)]));if(k==='國文')g.push(['會考能力',sp(CHX)])}
+ g.push(['總複習',RV]);return g;
+}
+const chapters=(v,k)=>groups(v,k).filter(([n])=>n!=='總複習').flatMap(([,a])=>a);
+const W='日一二三四五六';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const md=d=>`${d.getMonth()+1}/${d.getDate()}（${W[d.getDay()]}）`;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const hm=m=>m===0?'休息':(m>=60?`${Math.floor(m/60)} 小時`+(m%60?` ${m%60} 分`:''):`${m} 分鐘`);
+const KEY='capPlan.v1';
+const VS=['國文','數學','歷史','地理','公民','生物','理化','地科'];
+const PAR={'歷史':'社會','地理':'社會','公民':'社會','生物':'自然','理化':'自然','地科':'自然'};
+let st={ver:{},exam:'2027-05-15',wd:120,we:240,ov:{},plan:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)st=Object.assign(st,s)}catch(e){}
+if(typeof st.ver==='string'){const o=st.ver;st.ver={};VS.forEach(k=>st.ver[k]=o)}
+VS.forEach(k=>{if(!['翰林','康軒','南一'].includes(st.ver[k]))st.ver[k]=st.ver[PAR[k]]||'翰林'});
+const V=k=>st.ver[k]||'翰林';
+const vTag=k=>SUB[k]?SUB[k].map(d=>d+V(d)).join(' '):(k==='英語'?'三版共通':V(k)+'版');
+const vSum=()=>VS.map(k=>k+V(k)).join('・')+'・英語三版共通';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const tOpts=sel=>Array.from({length:17},(_,i)=>i*30).map(m=>`<option value="${m}"${m===sel?' selected':''}>${hm(m)}</option>`).join('');
+const minOpts=[30,45,60,90,120].map(m=>`<option value="${m}"${m===45?' selected':''}>${m} 分鐘</option>`).join('');
+const subjOpts=Object.keys(COL).map(k=>`<option>${k}</option>`).join('');
+const chOpts=k=>groups(V(k),k).map(([g,a])=>`<optgroup label="${k==='英語'||SUB[k]?'':V(k)+'・'}${g}">${a.map(c=>`<option>${c}</option>`).join('')}</optgroup>`).join('');
+let today=new Date();today.setHours(0,0,0,0);
+$('today').value=ymd(today);$('exam').value=st.exam;
+$('vers').innerHTML=VS.map(k=>`<label>${PAR[k]?PAR[k]+'・':''}${k}<select data-k="${k}" style="--c:${COL[PAR[k]||k]}">${['翰林','康軒','南一'].map(v=>`<option${v===V(k)?' selected':''}>${v}</option>`).join('')}</select></label>`).join('')+'<div class="en">英語版本<span>三版文法範圍相同</span></div>';
+const avail=s=>st.ov[s]!=null?st.ov[s]:([0,6].includes(pd(s).getDay())?st.we:st.wd);
+const used=s=>(st.plan[s]||[]).reduce((a,b)=>a+b.min,0);
+const monday=d=>add(d,-((d.getDay()+6)%7));
+let wk=monday(today),pending=null;
+function ask(t,fn){pending=fn;$('msgY').hidden=false;$('msgN').textContent='取消';$('msgT').textContent=t;$('msg').classList.add('on');$('msg').scrollIntoView({block:'nearest'})}
+function note(t){pending=null;$('msgT').textContent=t;$('msg').classList.add('on');$('msgY').hidden=true;$('msgN').textContent='知道了';$('msg').scrollIntoView({block:'nearest'})}
+$('msgY').onclick=()=>{const f=pending;$('msg').classList.remove('on');pending=null;f&&f()};
+$('msgN').onclick=()=>$('msg').classList.remove('on');
+function head(){
+ $('wd').innerHTML=tOpts(st.wd);$('we').innerHTML=tOpts(st.we);
+ const ex=pd(st.exam),n=Math.round((ex-today)/864e5),e2=add(ex,1);
+ $('dLeft').textContent=n>0?n:(n>=-1?'今天':'–');
+ $('dTitle').textContent=n>0?'天後會考':(n>=-1?'會考加油！':'會考已結束');
+ let tot=0;for(let d=new Date(today);d<ex;d=add(d,1))tot+=avail(ymd(d));
+ $('dSub').textContent=`${md(ex)}–${md(e2)}・可用讀書時間約 ${Math.round(tot/60)} 小時`;
+}
+function days(){
+ const end=add(wk,6),ex=st.exam,ex2=ymd(add(pd(ex),1));
+ $('wkTitle').textContent=`${wk.getMonth()+1}/${wk.getDate()} – ${end.getMonth()+1}/${end.getDate()}`;
+ $('days').innerHTML=Array.from({length:7},(_,i)=>{
+  const d=add(wk,i),s=ymd(d),isT=s===ymd(today),past=d<today;
+  const tag=isT?'<em>今天</em>':(s===ex||s===ex2?'<em class="ex">會考</em>':'');
+  const h=`<div class="dh"><b>${md(d)}</b>${tag}</div>`;
+  if(s===ex||s===ex2)return `<article class="day">${h}<div class="exam">${s===ex?'社會・數學・國文・寫作測驗':'自然・英語閱讀・英語聽力'}<br>考前一天下午可去看考場，早點睡。</div></article>`;
+  if(d>pd(ex))return `<article class="day off">${h}<div class="exam">會考已結束</div></article>`;
+  const a=avail(s),u=used(s),bl=st.plan[s]||[];
+  return `<article class="day${isT?' now':''}${past?' off':''}" data-d="${s}">${h}
+  <label class="tm">今天可讀<select data-a="ov" aria-label="${s} 可讀時間">${tOpts(a)}</select></label>
+  <div class="use${u>a?' over':''}"><i style="width:${a?Math.min(100,u/a*100):0}%"></i></div>
+  <div class="uTxt">已安排 ${u?hm(u):'0 分鐘'} / ${hm(a)}${u>a?'・超過了，刪掉一些吧':''}</div>
+  ${bl.map((b,j)=>`<div class="blk${b.done?' done':''}" style="--c:${COL[b.s]||'#888'}"><input type="checkbox" data-a="done" data-j="${j}" ${b.done?'checked':''} aria-label="完成"><div class="t">${esc(b.s)}｜${esc(b.ch)}<small>${b.min} 分鐘</small></div><button class="del" data-a="del" data-j="${j}" aria-label="刪除">×</button></div>`).join('')}
+  ${a>0?`<div class="add"><select data-a="subj" aria-label="科目">${subjOpts}</select><select data-a="min" aria-label="時間">${minOpts}</select><select class="ch" data-a="ch" aria-label="章節">${chOpts('國文')}</select><button data-a="add" class="ch">＋ 加入這一天</button></div><div class="warn"></div>`:''}
+ </article>`}).join('');
+}
+function cov(){
+ const sch={},dn={};
+ for(const s in st.plan)for(const b of st.plan[s]){const k=b.s+'|'+b.ch;sch[k]=1;if(b.done)dn[k]=1}
+ let all=0,fin=0;
+ $('rows').innerHTML=Object.keys(COL).map(k=>{
+  const ch=chapters(V(k),k);
+  const a=ch.filter(c=>sch[k+'|'+c]).length,f=ch.filter(c=>dn[k+'|'+c]).length;all+=ch.length;fin+=f;
+  return `<div class="row"><b>${k}<br><small style="text-align:start;display:block">${vTag(k)}</small></b><div class="trk"><i style="width:${a/ch.length*100}%"></i><u style="width:${f/ch.length*100}%"></u></div><small>讀完 ${f}・排入 ${a} / ${ch.length}</small></div>`}).join('');
+ $('covT').textContent=`各科進度：已讀完 ${Math.round(fin/all*100)}%`;
+}
+function draw(){head();days();cov();save()}
+$('days').addEventListener('change',e=>{
+ const t=e.target,c=t.closest('.day'),s=c&&c.dataset.d;if(!s)return;
+ if(t.dataset.a==='subj'){c.querySelector('[data-a=ch]').innerHTML=chOpts(t.value);return}
+ if(t.dataset.a==='ov'){st.ov[s]=+t.value;draw()}
+ if(t.dataset.a==='done'){st.plan[s][+t.dataset.j].done=t.checked;draw()}
+});
+$('days').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;const c=t.closest('.day'),s=c&&c.dataset.d;if(!s)return;
+ if(t.dataset.a==='del'){st.plan[s].splice(+t.dataset.j,1);draw()}
+ if(t.dataset.a==='add'){
+  const sj=c.querySelector('[data-a=subj]').value,ch=c.querySelector('[data-a=ch]').value,m=+c.querySelector('[data-a=min]').value;
+  if(used(s)+m>avail(s)){c.querySelector('.warn').textContent=`超過今天可讀時間（剩 ${avail(s)-used(s)} 分鐘），請縮短時間或調高今天可讀時間。`;return}
+  (st.plan[s]=st.plan[s]||[]).push({s:sj,ch,min:m,done:false});draw();
+ }
+});
+$('vers').addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(!k)return;const v=t.value;
+ const has=Object.keys(st.plan).some(s=>pd(s)>=today&&st.plan[s].some(b=>PAR[k]?(b.s===PAR[k]&&b.ch.includes('｜'+k)):b.s===k));
+ if(has){t.value=V(k);ask(`${k}要換成${v}版嗎？已排好的${k}課次不會自動改，建議換版後再按一次「自動排程」。`,()=>{st.ver[k]=v;t.value=v;draw()})}
+ else{st.ver[k]=v;draw()}});
+$('exam').onchange=e=>{if(e.target.value){st.exam=e.target.value;draw()}};
+$('today').onchange=e=>{if(e.target.value){today=pd(e.target.value);wk=monday(today);draw()}};
+$('wd').onchange=e=>{st.wd=+e.target.value;draw()};
+$('we').onchange=e=>{st.we=+e.target.value;draw()};
+$('prev').onclick=()=>{wk=add(wk,-7);days()};
+$('next').onclick=()=>{wk=add(wk,7);days()};
+$('goToday').onclick=()=>{wk=monday(today);days()};
+function autoPlan(){
+ const ex=pd(st.exam),ds=[];
+ for(let d=new Date(today);d<ex;d=add(d,1)){const s=ymd(d);if(avail(s)>=30)ds.push(s)}
+ if(!ds.length){note('從今天到會考之間沒有可讀書的日子，請先調整日期或每天可讀時間。');return}
+ const keep={};for(const s in st.plan)if(pd(s)<today)keep[s]=st.plan[s];st.plan=keep;
+ const ks=Object.keys(COL),q=ks.map(k=>chapters(V(k),k).map(c=>({s:k,ch:c})));
+ const seq=[];for(let i=0;q.some(x=>x.length);i++){const x=q[i%q.length];if(x.length)seq.push(x.shift())}
+ const cut=Math.max(1,Math.floor(ds.length*0.75));let p=0,r=0;
+ ds.forEach((s,i)=>{
+  let left=avail(s);const L=st.plan[s]=[];
+  while(left>=30){
+   const m=left>=60?45:left;let it;
+   if(i<cut&&p<seq.length)it=seq[p++];
+   else{it={s:ks[r%ks.length],ch:RV[Math.floor(r/ks.length)%RV.length]};r++}
+   L.push({s:it.s,ch:it.ch,min:m,done:false});left-=m;
+  }
+ });
+ draw();
+ note(p<seq.length?`每天時間不太夠，目前只排到 ${p}/${seq.length} 個課次。建議調高每天可讀時間後再按一次自動排程。`:`已依各科版本（${vSum()}）排好！前 ${cut} 天把七上到九下全部課次跑完第一輪，最後 ${ds.length-cut} 天做歷屆試題、錯題訂正與模擬考。`);
+}
+$('auto').onclick=()=>ask(`自動排程會用目前各科版本（${vSum()}），覆蓋今天起的所有安排（過去的紀錄保留），確定嗎？`,autoPlan);
+$('clear').onclick=()=>ask('確定清空所有計畫嗎？此動作無法復原。',()=>{st.plan={};draw()});
+const listDays=r=>{const ex=pd(st.exam),from=r==='w'?wk:today,to=r==='w'?add(wk,6):add(ex,-1);
+ return Object.keys(st.plan).sort().filter(s=>{const d=pd(s);return d>=from&&d<=to&&st.plan[s].length})};
+$('copy').onclick=async()=>{
+ const t=listDays('a').map(s=>md(pd(s))+'\n'+st.plan[s].map(b=>`  ${b.done?'☑':'☐'} ${b.s}｜${b.ch}（${b.min} 分）`).join('\n')).join('\n');
+ try{await navigator.clipboard.writeText(t||'目前沒有計畫');note('已複製計畫文字，可貼到記事本、Word 或 LINE。')}catch(e){note('瀏覽器不允許複製，請改用下載 PDF。')}
+};
+let dl=null;
+try{window.claude&&window.claude.use('downloads').then(x=>{dl=x}).catch(()=>{})}catch(e){}
+const load=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+$('pdfBtn').onclick=async()=>{
+ const r=$('rng').value,ds=listDays(r),b=$('pdfBtn');
+ if(!ds.length){note(r==='w'?'這一週還沒有安排，先排好再下載。':'還沒有任何安排，可以先按「自動排程」。');return}
+ if(!dl){note('這個檢視無法下載檔案，請在 claude.ai 打開這個網頁（電腦或手機瀏覽器）再按一次。');return}
+ b.disabled=true;b.textContent='產生中…';
+ try{
+  await load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  await load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  const rows=[];ds.forEach(s=>{const d=pd(s),bl=st.plan[s];rows.push(`<tr class="dr"><td colspan="4">${md(d)}　共 ${hm(bl.reduce((a,x)=>a+x.min,0))}</td></tr>`);bl.forEach(x=>rows.push(`<tr><td class="bx">${x.done?'☑':'☐'}</td><td>${esc(x.s)}</td><td>${esc(x.ch)}</td><td>${x.min} 分</td></tr>`))});
+  const A=$('pdfArea'),ex=pd(st.exam),LIM=1123-44-70;
+  const th='<tr><th class="bx">✓</th><th style="width:70px">科目</th><th>課次／章節</th><th style="width:60px">時間</th></tr>';
+  await document.fonts.ready;
+  A.innerHTML='';
+  const newPg=first=>{const p=document.createElement('div');p.className='pg';p.style.position='relative';
+   p.innerHTML=`<div class="in">${first?`<h1>會考讀書計畫</h1><div class="sub">${vSum()}<br>會考 ${ex.getFullYear()}/${md(ex)}・${r==='w'?'本週計畫':'今天到會考'}・製表 ${ymd(today)}</div>`:''}<table><tbody>${th}</tbody></table></div><div class="ft"></div>`;
+   A.appendChild(p);return p};
+  let pg=newPg(true);
+  const tb=()=>pg.querySelector('tbody'),full=()=>pg.querySelector('.in').offsetHeight>LIM;
+  const tmp=document.createElement('tbody');
+  for(const h of rows){
+   tmp.innerHTML=h;const tr=tmp.firstElementChild;tb().appendChild(tr);
+   if(full()){
+    tr.remove();const carry=[];const last=tb().lastElementChild;
+    if(last&&last.classList.contains('dr'))carry.push(last);
+    pg=newPg(false);carry.forEach(c=>tb().appendChild(c));tb().appendChild(tr);
+   }
+  }
+  const pgsAll=A.querySelectorAll('.pg');pgsAll.forEach((p,i)=>p.querySelector('.ft').textContent=`${i+1} / ${pgsAll.length}`);
+  const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'});
+  const pgs=A.querySelectorAll('.pg');
+  for(let i=0;i<pgs.length;i++){const c=await html2canvas(pgs[i],{scale:2,backgroundColor:'#ffffff'});if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297)}
+  A.innerHTML='';
+  await dl.save({filename:`會考讀書計畫_${r==='w'?'本週':'全部'}.pdf`,data:pdf.output('blob')});
+  note('PDF 已下載，可以列印貼在書桌前。');
+ }catch(e){note(e&&e.code==='declined'?'已取消下載。':'PDF 產生失敗，請重新整理頁面後再試一次。')}
+ finally{b.disabled=false;b.textContent='下載 PDF'}
+};
+$('docBtn').onclick=async()=>{
+ const r=$('rng').value,ds=listDays(r),b=$('docBtn');
+ if(!ds.length){note(r==='w'?'這一週還沒有安排，先排好再下載。':'還沒有任何安排，可以先按「自動排程」。');return}
+ if(!dl){note('這個檢視無法下載檔案，請在 claude.ai 打開這個網頁（電腦或手機瀏覽器）再按一次。');return}
+ b.disabled=true;b.textContent='產生中…';
+ try{
+  await load('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const F='<w:rFonts w:ascii="Microsoft JhengHei" w:hAnsi="Microsoft JhengHei" w:eastAsia="微軟正黑體" w:cs="Microsoft JhengHei"/>';
+  const run=(t,o={})=>`<w:r><w:rPr>${F}${o.b?'<w:b/>':''}${o.c?`<w:color w:val="${o.c}"/>`:''}<w:sz w:val="${o.sz||22}"/><w:szCs w:val="${o.sz||22}"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`;
+  const p=(t,o)=>`<w:p><w:pPr><w:spacing w:after="80"/></w:pPr>${run(t,o)}</w:p>`;
+  const cell=(t,w,o={})=>`<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.span?`<w:gridSpan w:val="${o.span}"/>`:''}${o.fill?`<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>`:''}<w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/>${o.ctr?'<w:jc w:val="center"/>':''}</w:pPr>${run(t,o)}</w:p></w:tc>`;
+  const Wd=[700,1300,5800,1200],ex=pd(st.exam);
+  let rows=`<w:tr><w:trPr><w:tblHeader/></w:trPr>${['✓','科目','課次／章節','時間'].map((t,i)=>cell(t,Wd[i],{b:1,c:'FFFFFF',fill:'2541B2',ctr:i===0})).join('')}</w:tr>`;
+  ds.forEach(s=>{const bl=st.plan[s];
+   rows+=`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(`${md(pd(s))}　共 ${hm(bl.reduce((a,x)=>a+x.min,0))}`,9000,{span:4,b:1,fill:'EEF1FB'})}</w:tr>`;
+   bl.forEach(x=>rows+=`<w:tr><w:trPr><w:cantSplit/></w:trPr>${cell(x.done?'☑':'☐',Wd[0],{ctr:1,sz:26})}${cell(x.s,Wd[1],{b:1,c:(COL[x.s]||'#555555').slice(1)})}${cell(x.ch,Wd[2])}${cell(x.min+' 分',Wd[3])}</w:tr>`)});
+  const bd=['top','left','bottom','right','insideH','insideV'].map(k=>`<w:${k} w:val="single" w:sz="4" w:space="0" w:color="D9DEF0"/>`).join('');
+  const body=p('會考讀書計畫',{b:1,sz:40,c:'2541B2'})+p(vSum(),{sz:20,c:'525B7D'})+p(`會考 ${ex.getFullYear()}/${md(ex)}・${r==='w'?'本週計畫':'今天到會考'}・製表 ${ymd(today)}`,{sz:20,c:'525B7D'})+
+   `<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblBorders>${bd}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${Wd.map(w=>`<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows}</w:tbl>`+p('');
+  const z=new JSZip();
+  z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  const blob=await z.generateAsync({type:'blob'});
+  await dl.save({filename:`會考讀書計畫_${r==='w'?'本週':'全部'}.docx`,data:blob});
+  note('Word 檔已下載，可以用 Word 打開再修改或列印。');
+ }catch(e){note(e&&e.code==='declined'?'已取消下載。':'Word 檔產生失敗，請重新整理頁面後再試一次。')}
+ finally{b.disabled=false;b.textContent='下載 Word'}
+};
+draw();
+}
+</script>
+</body>
+</html>

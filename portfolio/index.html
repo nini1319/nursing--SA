@@ -205,7 +205,7 @@ nav .scroll a:hover{background:var(--onChip)}
 <section class="band" id="works">
  <div class="in">
   <h2>全部作品</h2>
-  <p class="lead">按「開啟系統」直接使用；臨床模擬遊戲與急救遊戲室要先用 Google 帳號登入，也可以從<a href="https://nini1319.github.io/nursing--SA/games/" target="_blank" rel="noopener">教學遊戲館</a>一次看全部。標示「僅本人可開啟」的作品目前還沒開放分享，「製作紀錄」連到當初製作它的對話。</p>
+  <p class="lead">按「開啟系統」直接使用；標示「未公開」、「院內系統」的作品只在院內使用；臨床模擬遊戲與急救遊戲室要先用 Google 帳號登入，也可以從<a href="https://nini1319.github.io/nursing--SA/games/" target="_blank" rel="noopener">教學遊戲館</a>一次看全部。</p>
   <div class="tools"><input id="q" type="search" placeholder="搜尋名稱、用途或對象" aria-label="搜尋作品"></div>
   <div class="chips" id="chips"></div>
   <div class="count" id="cnt"></div>
@@ -228,7 +228,7 @@ nav .scroll a:hover{background:var(--onChip)}
   <h2>電子名片</h2>
   <div class="cardwrap">
    <div class="bc" aria-label="名片預覽"><div><b>吳嘉莉 Carrie</b><small>教學護理長｜雙和醫院 護理部</small></div><span>護理教育 · CBME／EPA · 遊戲化教學 · AI 工具開發</span></div>
-   <div><p class="lead" style="margin-top:0">完整的電子名片有聯絡方式和作品集 QR Code，可以直接傳給對方。</p><div class="cta"><a class="btn c" id="cardLink" href="https://claude.ai/artifact/5kDip8HScPD3vDvM5c535C" target="_blank" rel="noopener">開啟電子名片</a></div></div>
+   <div><p class="lead" style="margin-top:0">完整的電子名片有聯絡方式和作品集 QR Code，可以直接傳給對方。</p><div class="cta"><a class="btn c" id="cardLink" href="https://nini1319.github.io/nursing--SA/card/" target="_blank" rel="noopener">開啟電子名片</a></div></div>
   </div>
  </div>
 </section>
@@ -253,41 +253,41 @@ const W=[
 [9,"關鍵值班：互動影片原型","臨床模擬遊戲","ICU 夜班分支劇情，觀眾在關鍵時刻點選選項推進故事。","護生、臨床護理師","2026-12-03","公開","https://nini1319.github.io/nursing--SA/games/critical-shift/","app"],
 [10,"Code Blue 訓練室","急救學習網站","ACLS、急救藥物、氧療插管、呼吸器模式與重症照護；5 模組、16 個遊戲、41 題。","護生","2026-12-04","公開","https://nini1319.github.io/nursing--SA/games/codeblue/","app"],
 [11,"寶貝守護遊戲室","急救學習網站","嬰幼兒 CPR／AED、哈姆立克、熱痙攣、腸病毒、腸胃炎；按壓有語音數拍。","保母、照顧者","2026-12-03","公開","https://nini1319.github.io/nursing--SA/games/baby/","app"],
-[12,"嬰幼兒急救測驗網頁","急救學習網站","異物梗塞 5 題版與 20 題擴充版，涵蓋新生兒、CPR 與事故傷害預防。","保母、照顧者","2026-08","單機檔","https://claude.ai/chat/10560dc8-a19e-46b7-a3f4-b4a8977299c8","chat"],
+[12,"嬰幼兒急救測驗網頁","急救學習網站","異物梗塞 5 題版與 20 題擴充版，涵蓋新生兒、CPR 與事故傷害預防。","保母、照顧者","2026-08","單機檔","","none"],
 [13,"化療安全互動情境模擬","急救學習網站","化療給藥安全的互動情境模擬（GENER8 架構）。","臨床護理師","2026-08","單機檔","","none"],
-[14,"新人照護提醒","臨床工具","班內提醒：抽血後追報告、出院準備、管路更換、血糖測量，不需付費帳號。","新進護理師","2026-12-14","僅本人","https://claude.ai/artifact/WefhuBu3dVZhvmcCbD7MNR","app"],
-[15,"交班小幫手","臨床工具","交班輔助小工具。","臨床護理師","2026-12-11","公開","https://claude.ai/artifact/FPArWTLnSbxazatDMVxCXm","app"],
-[16,"管路照護 QR 管理系統","臨床工具","依院內 SOP 涵蓋 27 種管路；QR 標籤列印、掃描看到期、主管查詢與匯出。","全院護理人員、主管","2026-07","單機檔","https://claude.ai/chat/aa2bcd47-caa7-4c72-b9e7-a4eb6dd68f1e","chat"],
-[17,"護理部公文工坊","行政工具","21 種簽、函、承辦意見範本，來文自動擬辦與函復稿，AI 潤稿，Word 匯出。","護理部同仁","2026-11-26","公開","https://claude.ai/artifact/5VWKTFnTaGzdW5rJjy9s7G","app"],
-[18,"實習生學習歷程管理系統","實習行政系統","DOPS、Mini-CEX、EPA 追蹤，電子簽名、批次匯入、權限分級。","教學護理長、臨床教師","2026-07","外部平台","https://claude.ai/chat/4b4e5150-d489-45fc-80c8-4e5c23f6ffdc","chat"],
-[19,"職安訓練關卡頁","實習行政系統","緊急聯絡資料、前測、教學影片、後測四關鎖定，取代八張 Google 表單。","實習生","2026-08","外部平台","https://claude.ai/chat/965aaae5-3569-48db-a7ac-54be82baec17","chat"],
-[20,"宿舍申請系統","實習行政系統","線上申請、Google Maps 通勤判定資格、自動發信與申請表 PDF，通知從 10 天縮到當天。","實習生、事務組","2026-08","外部平台","https://claude.ai/chat/78da52ea-a6b3-4ad6-a4b7-ef543666fdcf","chat"],
-[21,"實習總表與報到追蹤儀表板","實習行政系統","實習名單、前後測完成率、例外清單，多維篩選後匯出簡報。","教學護理長、主管、感控","2026-08","外部平台","https://claude.ai/chat/965aaae5-3569-48db-a7ac-54be82baec17","chat"],
-[22,"實習滿意度系統","實習行政系統","四構面滿意度、三層權限與需關心清單。","實習生、教學護理長","2026-08","外部平台","https://claude.ai/chat/965aaae5-3569-48db-a7ac-54be82baec17","chat"],
-[23,"出納收入憑證生成器","實習行政系統","實習費出納收入憑證套版，一式兩份 PDF，資料不上雲。","教學護理長","2026-08","單機檔","https://claude.ai/chat/965aaae5-3569-48db-a7ac-54be82baec17","chat"],
-[24,"新手導師輔導紀錄系統","導師制度","語音輸入紀錄、PDF、主管線上簽核、AI 摘要篩出需關心學員、統計與 PPT 匯出。","新手導師、護理部主管","2026-08","外部平台","https://claude.ai/chat/965aaae5-3569-48db-a7ac-54be82baec17","chat"],
-[25,"導師成效儀表板與導師費","導師制度","留任率、輔導篇數與成效排行，自動產生導師薪資表。","教學護理長、人資","2026-08","外部平台","https://claude.ai/chat/965aaae5-3569-48db-a7ac-54be82baec17","chat"],
-[26,"護理新手導師媒合系統","導師制度","115 年 7–8 月新進護理師與導師媒合。","教學護理長","2026-09-02","僅本人","https://claude.ai/artifact/3yhGrtLUbdtxXp8uicSAnQ","app"],
-[27,"智慧導師配對流程圖","導師制度","配對作業流程，含 BSRS 高風險分流與三層 AI 演算。","護理部主管","2026-10-11","僅本人","https://claude.ai/artifact/6egctKmc9BMuGg1grJvf7K","app"],
-[28,"導師關係滿意度問卷（新版）","導師制度","線上問卷，評估導師關係與功能。","新進護理師","2026-10-08","公開","https://claude.ai/artifact/NmCMEfbkXo5nWPm9PavQU8","app"],
-[29,"導師關係滿意度問卷（舊版）","導師制度","上一版問卷。","新進護理師","2026-09-07","公開","https://claude.ai/artifact/RDSSWxpbVko8mdFdog7SHS","app"],
-[30,"新手導師輔導紀錄表－改進版","導師制度","具體行為指標、代碼匿名制、心理安全聲明。","新手導師","2026-08-31","僅本人","https://claude.ai/artifact/HapWX6jSSN263TWP2MHD6z","app"],
-[31,"導師培訓課程：新紀錄表使用指南","導師制度","45 分鐘、6 單元教案，含實作練習與角色扮演。","新手導師","2026-08-31","僅本人","https://claude.ai/artifact/7ApCPJgCchpD626B2f1yHy","app"],
-[32,"導師輔導紀錄改進系列","導師制度","調整建議分析、文獻佐證、自動報告數據框架、成效報告改進指引。","護理部主管","2026-08-31","僅本人","https://claude.ai/artifact/ANJCiLAY39Qxcxpo9596BV","app"],
-[33,"雙和 PEC 計分卡（網站版）","數據儀表板","PGY 111–114 學年 PEC 七項計分卡：結論、儀表板、各組判讀、口徑查核。","教學部、主管","2026-10-26","僅本人","https://claude.ai/artifact/C9F822nPKCuTHJokZhEXZp","app"],
-[34,"雙和 PEC 計分卡（儀表板版）","數據儀表板","同一份資料的互動儀表板。","教學部、主管","2026-10-26","僅本人","https://claude.ai/artifact/TGKbxosHok2munQZUn5e3E","app"],
-[35,"護理類學生數五年趨勢","數據儀表板","護理類學生人數五年變化。","招募、產學合作","2026-10-27","僅本人","https://claude.ai/artifact/L9oM14o9bJGjA4XRbH5cwB","app"],
-[36,"護理國考命題台","教學工具","依 v5.0 命題指引出四選一候選題：門檻檢核、獨立盲審、自動重寫、歷屆題比對、Excel 匯出。","國考課程講師","2026-10-16","僅本人","https://claude.ai/artifact/T9ey4jsVTn7Mt4oNddrEyM","app"],
-[37,"簡報藍圖工坊","教學工具","講稿或教材轉成逐頁簡報藍圖與生圖提示詞，內建 50 種風格。","教師","2026-10-16","僅本人","https://claude.ai/artifact/3ECwPVeHprcoUEyPEiHGx1","app"],
-[38,"臨床情境故事生成器","教學工具","產生臨床情境故事供教學使用。","臨床教師","2026-09-26","公開","https://claude.ai/artifact/S55MmiXANtAM2DvVXHJNTJ","app"],
-[39,"培訓需求調查：影片＋問卷頁","教學工具","看完 90% 影片才解鎖問卷，可改嵌 Google 表單。","全院同仁","2026-07","單機檔","https://claude.ai/chat/2a76dab1-2425-4831-ab37-6183883e8543","chat"],
+[14,"新人照護提醒","臨床工具","班內提醒：抽血後追報告、出院準備、管路更換、血糖測量，不需付費帳號。","新進護理師","2026-12-14","僅本人","","none"],
+[15,"交班小幫手","臨床工具","交班輔助小工具。","臨床護理師","2026-12-11","公開","https://nini1319.github.io/nursing--SA/tools/handover/","app"],
+[16,"管路照護 QR 管理系統","臨床工具","依院內 SOP 涵蓋 27 種管路；QR 標籤列印、掃描看到期、主管查詢與匯出。","全院護理人員、主管","2026-07","單機檔","","none"],
+[17,"護理部公文工坊","行政工具","21 種簽、函、承辦意見範本，來文自動擬辦與函復稿，AI 潤稿，Word 匯出。","護理部同仁","2026-11-26","公開","https://nini1319.github.io/nursing--SA/tools/gongwen/","app"],
+[18,"實習生學習歷程管理系統","實習行政系統","DOPS、Mini-CEX、EPA 追蹤，電子簽名、批次匯入、權限分級。","教學護理長、臨床教師","2026-07","外部平台","","none"],
+[19,"職安訓練關卡頁","實習行政系統","緊急聯絡資料、前測、教學影片、後測四關鎖定，取代八張 Google 表單。","實習生","2026-08","外部平台","","none"],
+[20,"宿舍申請系統","實習行政系統","線上申請、Google Maps 通勤判定資格、自動發信與申請表 PDF，通知從 10 天縮到當天。","實習生、事務組","2026-08","外部平台","","none"],
+[21,"實習總表與報到追蹤儀表板","實習行政系統","實習名單、前後測完成率、例外清單，多維篩選後匯出簡報。","教學護理長、主管、感控","2026-08","外部平台","","none"],
+[22,"實習滿意度系統","實習行政系統","四構面滿意度、三層權限與需關心清單。","實習生、教學護理長","2026-08","外部平台","","none"],
+[23,"出納收入憑證生成器","實習行政系統","實習費出納收入憑證套版，一式兩份 PDF，資料不上雲。","教學護理長","2026-08","單機檔","","none"],
+[24,"新手導師輔導紀錄系統","導師制度","語音輸入紀錄、PDF、主管線上簽核、AI 摘要篩出需關心學員、統計與 PPT 匯出。","新手導師、護理部主管","2026-08","外部平台","","none"],
+[25,"導師成效儀表板與導師費","導師制度","留任率、輔導篇數與成效排行，自動產生導師薪資表。","教學護理長、人資","2026-08","外部平台","","none"],
+[26,"護理新手導師媒合系統","導師制度","115 年 7–8 月新進護理師與導師媒合。","教學護理長","2026-09-02","僅本人","","none"],
+[27,"智慧導師配對流程圖","導師制度","配對作業流程，含 BSRS 高風險分流與三層 AI 演算。","護理部主管","2026-10-11","僅本人","","none"],
+[28,"導師關係滿意度問卷（新版）","導師制度","線上問卷，評估導師關係與功能。","新進護理師","2026-10-08","公開","https://nini1319.github.io/nursing--SA/tools/mentor-survey/","app"],
+[29,"導師關係滿意度問卷（舊版）","導師制度","上一版問卷，已由新版取代。","新進護理師","2026-09-07","僅本人","","none"],
+[30,"新手導師輔導紀錄表－改進版","導師制度","具體行為指標、代碼匿名制、心理安全聲明。","新手導師","2026-08-31","僅本人","","none"],
+[31,"導師培訓課程：新紀錄表使用指南","導師制度","45 分鐘、6 單元教案，含實作練習與角色扮演。","新手導師","2026-08-31","僅本人","","none"],
+[32,"導師輔導紀錄改進系列","導師制度","調整建議分析、文獻佐證、自動報告數據框架、成效報告改進指引。","護理部主管","2026-08-31","僅本人","","none"],
+[33,"雙和 PEC 計分卡（網站版）","數據儀表板","PGY 111–114 學年 PEC 七項計分卡：結論、儀表板、各組判讀、口徑查核。","教學部、主管","2026-10-26","僅本人","","none"],
+[34,"雙和 PEC 計分卡（儀表板版）","數據儀表板","同一份資料的互動儀表板。","教學部、主管","2026-10-26","僅本人","","none"],
+[35,"護理類學生數五年趨勢","數據儀表板","護理類學生人數五年變化。","招募、產學合作","2026-10-27","僅本人","","none"],
+[36,"護理國考命題台","教學工具","依 v5.0 命題指引出四選一候選題：門檻檢核、獨立盲審、自動重寫、歷屆題比對、Excel 匯出。","國考課程講師","2026-10-16","僅本人","","none"],
+[37,"簡報藍圖工坊","教學工具","講稿或教材轉成逐頁簡報藍圖與生圖提示詞，內建 50 種風格。","教師","2026-10-16","僅本人","","none"],
+[38,"臨床情境故事生成器","教學工具","產生臨床情境故事供教學使用。","臨床教師","2026-09-26","公開","https://nini1319.github.io/nursing--SA/tools/story/","app"],
+[39,"培訓需求調查：影片＋問卷頁","教學工具","看完 90% 影片才解鎖問卷，可改嵌 Google 表單。","全院同仁","2026-07","單機檔","","none"],
 [40,"互動式實習學習地圖","教學工具","五種學制、九階段的實習進程時間軸。","實習生","2026-07","單機檔","","none"],
-[41,"護理師到底要多忙","宣傳與活動","以護理師工作量為主題的互動頁。","護生、大眾","2026-12-09","公開","https://claude.ai/artifact/9DFJNaTW3GDrXWiRtkuK9q","app"],
-[42,"雙和護理部聖誕賀卡","宣傳與活動","3D 互動賀卡：換裝、動作、雪景校園、收集禮物。","全院同仁","2026-12-12","僅本人","https://claude.ai/artifact/NiCVwGXbNAiGkbmaYDx333","app"],
-[43,"會考讀書計畫","生活與休閒","依 108 課綱會考章節排讀書進度。","國中生","2026-12-13","公開","https://claude.ai/artifact/CBk2DFxpuEh5zASYDaU6HQ","app"],
-[44,"水果消消樂・快樂莊園","生活與休閒","三消休閒小遊戲。","一般大眾","2026-11-18","公開","https://claude.ai/artifact/UdocyDXVZCbN9QH1ApEdaC","app"],
-[45,"問命齋 綜合命理館","命理","紫微、八字、易經、生命靈數、塔羅真實排盤，搭配 AI 分段詳批。","一般大眾","2026-07","單機檔","https://claude.ai/chat/72f8ea9f-5ba1-4cf9-ad6f-81c9ad473e0c","chat"],
-[46,"問命－八字流年","命理","自寫曆法引擎排四柱，解讀本命、流年、事業、婚姻與財運。","一般大眾","2026-07","單機檔","https://claude.ai/chat/ab70d184-1520-4d33-90c9-cc858c3cbdbb","chat"],
+[41,"護理師到底要多忙","宣傳與活動","以護理師工作量為主題的互動頁。","護生、大眾","2026-12-09","公開","https://nini1319.github.io/nursing--SA/tools/busy/","app"],
+[42,"雙和護理部聖誕賀卡","宣傳與活動","3D 互動賀卡：換裝、動作、雪景校園、收集禮物。","全院同仁","2026-12-12","僅本人","","none"],
+[43,"會考讀書計畫","生活與休閒","依 108 課綱會考章節排讀書進度。","國中生","2026-12-13","公開","https://nini1319.github.io/nursing--SA/tools/cap-plan/","app"],
+[44,"水果消消樂・快樂莊園","生活與休閒","三消休閒小遊戲。","一般大眾","2026-11-18","公開","https://nini1319.github.io/nursing--SA/tools/fruit/","app"],
+[45,"問命齋 綜合命理館","命理","紫微、八字、易經、生命靈數、塔羅真實排盤，搭配 AI 分段詳批。","一般大眾","2026-07","單機檔","","none"],
+[46,"問命－八字流年","命理","自寫曆法引擎排四柱，解讀本命、流年、事業、婚姻與財運。","一般大眾","2026-07","單機檔","","none"],
 [47,"生命靈數職場特質分析","命理","輸入生日算靈數，顯示職場特質、優勢與注意事項。","職場同仁","2025-11","公開","https://nini1319.github.io/nursing--SA/fortune/numerology/","app"]
 ].map(r=>({n:r[0],name:r[1],cat:r[2],desc:r[3],aud:r[4],date:r[5],st:r[6],url:r[7],kind:r[8]}));
 
@@ -311,7 +311,7 @@ const mmax=Math.max(...mc.map(x=>x[1]));
 $("months").innerHTML=mc.map(([m,c])=>`<div class="${c===mmax?"top":""}"><b>${c}</b><i style="height:${c/mmax*100}%"></i><span>${+m.slice(5)} 月</span></div>`).join("");
 
 const SC={"公開":"#d9622b","僅本人":"#b98a74","外部平台":"#f2b134","單機檔":"#f6b48c"};
-const SL={"公開":"公開","僅本人":"僅本人可開啟","外部平台":"外部平台","單機檔":"單機檔案"};
+const SL={"公開":"公開","僅本人":"未公開","外部平台":"院內系統","單機檔":"單機版"};
 const st=tally("st");
 $("stat").innerHTML=st.map(s=>`<i style="flex:${s[1]};background:${SC[s[0]]}" title="${esc(SL[s[0]])} ${s[1]}"></i>`).join("");
 $("leg").innerHTML=st.map(s=>`<span style="--c:${SC[s[0]]}">${esc(SL[s[0]])} ${s[1]}</span>`).join("");
@@ -319,9 +319,8 @@ $("leg").innerHTML=st.map(s=>`<span style="--c:${SC[s[0]]}">${esc(SL[s[0]])} ${s
 let cur="全部";
 const allCats=["全部",...cats.map(c=>c[0])];
 const drawChips=()=>{$("chips").innerHTML=allCats.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}</button>`).join("")};
-const btn=w=>w.kind==="app"?`<a class="go${w.st==="公開"?"":" soft"}" href="${esc(w.url)}" target="_blank" rel="noopener">${w.st==="公開"?"開啟系統":"開啟（僅本人可開啟）"}</a>`
- :w.kind==="chat"?`<a class="go soft" href="${esc(w.url)}" target="_blank" rel="noopener">製作紀錄（僅本人）</a>`
- :`<span class="go off">系統網址待補</span>`;
+const btn=w=>w.kind==="app"&&w.url?`<a class="go${w.st==="公開"?"":" soft"}" href="${esc(w.url)}" target="_blank" rel="noopener">開啟系統</a>`
+ :`<span class="go off">${w.st==="外部平台"?"院內系統，未對外開放":w.st==="單機檔"?"單機版，尚未上線":"院內使用，未公開"}</span>`;
 const draw=()=>{
  const q=$("q").value.trim().toLowerCase();
  const list=W.filter(w=>(cur==="全部"||w.cat===cur)&&(!q||(w.name+w.desc+w.aud+w.cat).toLowerCase().includes(q)));

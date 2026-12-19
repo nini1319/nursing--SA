@@ -1,0 +1,2021 @@
+<!doctype html><html><head>
+<script src="../claude-shim.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>交班小幫手</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications", "menu-bar"]}</script>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: ward-whiteboard header strip, tab bar, single column of bed cards (max 860px). */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --surface-2: #e9eeec;
+  --ink: #16302c;
+  --ink-2: #4b615c;
+  --line: #d3dcd9;
+  --accent: #0d6e62;
+  --accent-ink: #ffffff;
+  --accent-soft: #d7ebe7;
+  --high: #c0392b;
+  --high-soft: #fbe5e2;
+  --med: #a8650f;
+  --med-soft: #fbefd9;
+  --low: #3d7a4c;
+  --low-soft: #e1f0e4;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1716; --surface: #162220; --surface-2: #1e2d2a; --ink: #e3ece9; --ink-2: #9fb3ae; --line: #2c3e3a;
+    --accent: #4fbfae; --accent-ink: #0b1513; --accent-soft: #173c36;
+    --high: #f07a6b; --high-soft: #3a1f1b; --med: #e2a64c; --med-soft: #3a2c15; --low: #79c48b; --low-soft: #1b3322;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1716; --surface: #162220; --surface-2: #1e2d2a; --ink: #e3ece9; --ink-2: #9fb3ae; --line: #2c3e3a;
+  --accent: #4fbfae; --accent-ink: #0b1513; --accent-soft: #173c36;
+  --high: #f07a6b; --high-soft: #3a1f1b; --med: #e2a64c; --med-soft: #3a2c15; --low: #79c48b; --low-soft: #1b3322;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* header strip */
+.board { background: var(--ink); color: var(--bg); border-radius: 0 0 14px 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; }
+.board h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: .02em; }
+.board .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; opacity: .85; }
+.board .meta b { font-family: var(--font-mono); font-weight: 600; }
+.sync { font-size: 12.5px; border-radius: 6px; padding: 1px 8px; background: rgba(255,255,255,.14); }
+.sync.bad { background: var(--high); color: #fff; }
+
+.notice { font-size: 12.5px; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 8px 12px; }
+.banner { border-radius: 10px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--line); background: var(--surface); }
+.banner.example { background: var(--med-soft); border-color: transparent; }
+.banner.newday { background: var(--accent-soft); border-color: transparent; }
+.banner p { margin: 0; flex: 1 1 260px; min-width: 0; }
+
+/* tabs */
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); position: sticky; top: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 5; padding-top: 4px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.tab { border: 0; background: none; padding: 10px 12px; border-bottom: 3px solid transparent; color: var(--ink-2); white-space: nowrap; font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 700; }
+.count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: var(--high); color: #fff; font-size: 12px; text-align: center; font-family: var(--font-mono); }
+
+h2 { font-size: 17px; margin: 0; }
+h3 { font-size: 15px; margin: 0; }
+.section { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.spacer { flex: 1; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-size: 14px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn.danger { color: var(--high); }
+.btn.small { padding: 3px 9px; font-size: 13px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bedno { font-family: var(--font-mono); font-weight: 600; background: var(--ink); color: var(--bg); border-radius: 6px; padding: 1px 8px; font-size: 14px; }
+
+/* task row */
+.task { display: grid; grid-template-columns: 5px 1fr; gap: 0 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.task:first-child { border-top: 0; }
+.stripe { border-radius: 3px; background: var(--low); }
+.task.p-high .stripe { background: var(--high); }
+.task.p-medium .stripe { background: var(--med); }
+.task.overdue { background: var(--high-soft); border-radius: 8px; padding-right: 8px; }
+.task.done .content { text-decoration: line-through; color: var(--ink-2); }
+.task .body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.task .content { font-weight: 500; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+.chip { border-radius: 6px; padding: 0 7px; background: var(--surface-2); color: var(--ink-2); }
+.chip.time { font-family: var(--font-mono); color: var(--ink); }
+.chip.warn { background: var(--high-soft); color: var(--high); font-weight: 700; }
+.chip.carry { background: var(--med-soft); color: var(--med); font-weight: 700; }
+.chip.carry.long { background: var(--high-soft); color: var(--high); }
+.chip.ok { background: var(--low-soft); color: var(--low); }
+details.more { font-size: 13px; color: var(--ink-2); }
+details.more summary { cursor: pointer; }
+.quote { border-left: 3px solid var(--line); padding-left: 8px; margin: 4px 0; overflow-wrap: anywhere; }
+
+/* checklist */
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.check { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--surface); text-align: left; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.check .lab { font-weight: 500; font-size: 13.5px; }
+.check .val { font-size: 12px; color: var(--ink-2); }
+.check.s-none { background: var(--surface-2); }
+.check.s-done { background: var(--low-soft); border-color: transparent; }
+.check.s-done .val { color: var(--low); font-weight: 700; }
+.check.s-todo { background: var(--high-soft); border-color: transparent; }
+.check.s-todo .val { color: var(--high); font-weight: 700; }
+.check.open { outline: 2px solid var(--ink); outline-offset: 1px; }
+.ckpanel { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); }
+.ckpanel .bigacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.ckpanel .bigacts .btn { padding: 12px 10px; font-size: 15.5px; font-weight: 700; border-radius: 10px; }
+.ckpanel textarea { min-height: 56px; }
+.linepick { display: flex; flex-wrap: wrap; gap: 6px; }
+.linepick .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.progress { font-size: 12.5px; color: var(--ink-2); }
+
+/* forms */
+label.f { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--ink-2); min-width: 0; }
+label.f input, label.f select, label.f textarea, .input { border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; background: var(--surface); font-size: 14px; color: var(--ink); width: 100%; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+textarea.transcript { min-height: 220px; width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--surface); line-height: 1.7; resize: vertical; }
+.partial { color: var(--ink-2); font-style: italic; min-height: 1.5em; font-size: 14px; }
+.rec { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--high); }
+.rec.on .dot { animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .rec.on .dot { animation: none; } }
+.confirm-needed { background: var(--high-soft); color: var(--high); border-radius: 7px; padding: 6px 10px; font-size: 13px; font-weight: 500; }
+
+/* records */
+.reclist { display: flex; flex-direction: column; gap: 6px; }
+.recitem { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); font-size: 14px; }
+.recitem:first-child { border-top: 0; }
+.recitem .name { font-weight: 700; }
+.bedpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.bedpick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+pre.summary { white-space: pre-wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-family: var(--font-body); font-size: 14px; line-height: 1.7; margin: 0; overflow-wrap: anywhere; }
+
+/* toasts */
+.toasts { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); right: max(12px, env(safe-area-inset-right, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.toast { pointer-events: auto; width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--med); border-radius: 10px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 6px; }
+.toast.high { border-left-color: var(--high); }
+.toast.red { background: var(--high-soft); border-left-color: var(--high); }
+.toast .t1 { font-size: 12.5px; color: var(--ink-2); font-weight: 700; }
+.toast .t2 { font-weight: 700; overflow-wrap: anywhere; }
+.empty { color: var(--ink-2); text-align: center; padding: 24px 8px; }
+
+/* quick update: floating mic + bottom sheet */
+.fab { position: fixed; z-index: 40; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 4px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  border: 0; border-radius: 999px; padding: 14px 20px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 15px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.22); display: inline-flex; align-items: center; gap: 8px; }
+.fab .mic, .saybar .mic { width: 12px; height: 18px; border-radius: 6px; border: 2px solid currentColor; position: relative; }
+.fab .mic::after, .saybar .mic::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 2px; height: 5px; background: currentColor; transform: translateX(-50%); }
+.sheet { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 28px rgba(0,0,0,.2); max-height: 82vh; overflow-y: auto;
+  padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px)); }
+.sheet .inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.sheet textarea { min-height: 72px; }
+.act { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+.act:first-child { border-top: 0; }
+.act input { margin-top: 4px; width: 18px; height: 18px; }
+.act .what { font-weight: 500; overflow-wrap: anywhere; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb { position: relative; width: 96px; height: 96px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-2); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb button { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 12px; padding: 1px 6px; }
+main#view { padding-bottom: 72px; }
+.saybar { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; width: 100%; justify-content: flex-start; gap: 12px; padding: 14px 16px; margin-bottom: 14px; text-align: left; border-radius: 14px; }
+.saybar .mic { flex: none; margin: 0 6px 6px; }
+.saybar > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.saybar b { font-size: 17px; }
+.saybar small { font-size: 12.5px; opacity: .85; font-weight: 400; }
+.remind { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+.remind select { border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; background: var(--surface); font-size: 13px; color: var(--ink); }
+.rv { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rv:first-child { border-top: 0; }
+.rv .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv .choices .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tag { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 0 7px; }
+.tag.done { background: var(--low-soft); color: var(--low); }
+.tag.cont { background: var(--med-soft); color: var(--med); }
+.tag.hand { background: var(--accent-soft); color: var(--accent); }
+.tag.mk { background: var(--high-soft); color: var(--high); }
+.banner.review { background: var(--high-soft); border-color: transparent; }
+</style>
+
+<div class="wrap">
+  <header class="board" id="board"></header>
+  <div class="notice">本工具是個人提醒與學習用，不取代醫囑系統。執行任何處置一律以醫囑為準。請只說床號、不說病人姓名。登入 claude.ai 後，資料自動存到你帳號的私人雲端空間，只有你本人讀得到。</div>
+  <div id="banners" class="section"></div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main id="view" class="section"></main>
+</div>
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+<button class="fab" id="fab" type="button" aria-label="隨口更新：用說的更新任務" hidden><span class="mic" aria-hidden="true"></span><span id="fab-label">隨口更新</span></button>
+<div class="sheet" id="sheet" role="dialog" aria-label="隨口更新" hidden></div>
+
+<script>
+(() => {
+"use strict";
+const KEY = "handoff-helper-v2";
+const DAY = 864e5, MIN = 6e4, HOUR = 36e5;
+
+const CAT = {
+  line_change: "管路更換", medication: "給藥", med_refill: "藥物補發", lab: "抽血檢驗", imaging: "影像檢查",
+  vital_signs: "檢查生命徵象", npo: "禁食", form: "表單", assistive_device: "輔具申請", discharge_prep: "出院準備",
+  consult: "會診", notify_physician: "通知醫師", nursing_care: "護理處置", safety_alert: "安全警示",
+  family_communication: "家屬溝通", other: "其他"
+};
+const CHECK_ITEMS = ["line_change", "med_refill", "lab", "imaging", "vital_signs", "npo", "form", "assistive_device", "discharge_prep", "consult"];
+const TT = { fixed: "定時", recurring: "週期", conditional: "條件式", within_shift: "本班內", continuous: "持續注意" };
+const PRI = { high: "高", medium: "中", low: "低" };
+const CONSULT_ST = { requested: "已申請", visited: "已來診", replied: "已回覆", closed: "結案" };
+const APP_ST = { pending: "待送", submitted: "已送出", done: "完成" };
+const APP_KIND = { form: "表單", assistive_device: "輔具", med_refill: "藥物補發" };
+
+/* ---------- utils ---------- */
+const pad = n => String(n).padStart(2, "0");
+const dstr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return dstr(d); };
+const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / DAY);
+const tsAt = (s, hhmm) => new Date(`${s}T${hhmm}:00`).getTime();
+const hm = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const md = s => s ? `${Number(s.slice(5, 7))}/${Number(s.slice(8, 10))}` : "";
+const WK = ["日", "一", "二", "三", "四", "五", "六"];
+const uid = () => Math.random().toString(36).slice(2, 10);
+const natCmp = (a, b) => String(a).localeCompare(String(b), "zh-Hant", { numeric: true });
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === "value") el.value = v;
+    else if (k === "checked" || k === "selected" || k === "disabled") el[k] = !!v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+const opt = (map, cur) => Object.entries(map).map(([k, v]) => h("option", { value: k, selected: k === cur }, v));
+
+/* ---------- state ---------- */
+let S;
+function blank() {
+  return { shift: { date: "", start: "08:00", end: "16:00", started: false }, beds: {}, tasks: [],
+    drafts: { tasks: [], records: [], unassigned: [] }, transcript: "", alerted: {}, example: false, tab: "today", bedSel: null,
+    settings: { every: 30 }, makeups: [] };
+}
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) return Object.assign(blank(), JSON.parse(raw)); } catch (e) {}
+  return null;
+}
+/* Persistence: signed-in viewers save to their private cloud space (data/users/<id>/state);
+   without sign-in the page falls back to this browser's storage. */
+let mode = "loading";                 // loading | local | cloud
+const cloud = { ref: null, status: "", lastJson: null, writing: false, pending: false, timer: null, savedAt: 0, migrate: null, localWhy: "" };
+/* signed in but not allowed to save to the cloud (e.g. visitors from outside the owner's organization):
+   keep working and save on this device instead, so nothing is lost on reload */
+function fallToLocal(why) {
+  if (mode === "local") return;
+  mode = "local"; cloud.localWhy = why || "noperm"; cloud.status = "";
+  try { localStorage.setItem(KEY + ":nocloud", "1"); } catch (e) {}
+  try { const prev = load(); if (prev && !prev.example && S && (S.example || !S.tasks.length)) S = Object.assign(prev, { tab: S.tab }); } catch (e) {}
+  save(); if (running) render();
+}
+/* empty values are not stored: the code treats a missing field like null / "" / false */
+const slim = (k, v) => (v === null || v === "" || v === false || v === undefined) ? undefined : v;
+function payloadJson() { const { tab, bedSel, ...rest } = S; return JSON.stringify(rest, slim); }
+function save() {
+  if (!S) return;
+  if (mode === "local") { try { compact(); localStorage.setItem(KEY, JSON.stringify(S, slim)); } catch (e) {} return; }
+  if (mode !== "cloud" || !cloud.ref || S.example) return;
+  if (payloadJson() === cloud.lastJson) return;
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(writeCloud, 1200);
+}
+/* Keep the saved record small (the cloud record holds at most 256 KB).
+   Finished tasks older than yesterday become one line in the bed's history, which is all the
+   history view shows of them; history keeps 30 days; old checks, notes and alerts are dropped. */
+function compact(level = 0) {
+  const today = S.shift.date || dstr();
+  const keepDone = addDays(today, level >= 1 ? 0 : -1);
+  const logDays = addDays(today, level >= 1 ? -14 : -30), logMax = level >= 1 ? 25 : 60;
+  const old = [];
+  S.tasks = S.tasks.filter(t => {
+    if (t.status === "done" && (!t.doneDate || t.doneDate < keepDone)) { old.push(t); return false; }
+    return true;
+  });
+  for (const t of old) {
+    const B = S.beds[t.bed];
+    if (B && t.doneDate) B.log.push({ date: t.doneDate, at: t.doneAt || 0, text: "完成：" + t.content });
+  }
+  for (const t of S.tasks) if (t.status === "done") { delete t.source_quote; delete t.teaching_tip; delete t.confirmation_reason; }
+  const cut = addDays(today, -14);
+  for (const b of Object.values(S.beds)) {
+    b.log = (b.log || []).filter(l => !l.date || l.date >= logDays).sort((x, y) => (y.date || "").localeCompare(x.date || "") || (y.at || 0) - (x.at || 0)).slice(0, logMax);
+    for (const d of Object.keys(b.checks || {})) if (d < cut) delete b.checks[d];
+  }
+  S.makeups = (S.makeups || []).filter(m => !m.done || !m.doneAt || dstr(new Date(m.doneAt)) >= cut);
+  const keepKeys = S.shift.date ? String(win().e) : "";
+  for (const k of Object.keys(S.alerted || {})) if (!k.endsWith(keepKeys)) delete S.alerted[k];
+  const maxT = level >= 1 ? 4000 : 15000;
+  if (S.transcript && S.transcript.length > maxT) S.transcript = S.transcript.slice(-maxT);
+  if (level >= 2) { S.transcript = ""; for (const b of Object.values(S.beds)) b.log = b.log.slice(0, 10); }
+}
+async function writeCloud() {
+  if (cloud.writing) { cloud.pending = true; return; }
+  if (!cloud.ref || S.example) return;
+  compact();
+  let json = payloadJson();
+  if (json === cloud.lastJson) return;
+  for (let lv = 1; lv <= 2 && new Blob([json]).size > 230000; lv++) { compact(lv); json = payloadJson(); }
+  if (new Blob([json]).size > 250000) { cloud.status = "full"; renderBoard(); render(); return; }
+  cloud.writing = true; cloud.status = "saving"; renderBoard();
+  try {
+    S.updatedAt = Date.now(); json = payloadJson();
+    await cloud.ref.set({ updatedAt: S.updatedAt, json });
+    cloud.lastJson = json; cloud.status = "saved"; cloud.savedAt = Date.now();
+  } catch (e) {
+    cloud.status = e?.code === "invalid_argument" ? "noperm" : "error";
+    if (cloud.status === "error") setTimeout(save, 15000);
+    if (cloud.status === "noperm") { cloud.writing = false; fallToLocal("noperm"); return; }
+  }
+  cloud.writing = false; renderBoard();
+  if (cloud.pending) { cloud.pending = false; save(); }
+  else if (cloud.status === "saved" && payloadJson() !== cloud.lastJson) save();
+}
+function adopt(json) {
+  try {
+    const d = JSON.parse(json); const keep = S ? { tab: S.tab, bedSel: S.bedSel } : {};
+    S = Object.assign(blank(), d, keep); cloud.lastJson = json; return true;
+  } catch (e) { return false; }
+}
+
+function bed(b) {
+  b = String(b).trim();
+  if (!S.beds[b]) S.beds[b] = { bed: b, active: true, lines: [], consults: [], apps: [], discharge: null, checks: {}, log: [] };
+  return S.beds[b];
+}
+function logBed(b, text) { bed(b).log.unshift({ date: S.shift.date || dstr(), at: Date.now(), text }); }
+const activeBeds = () => Object.values(S.beds).filter(b => b.active).map(b => b.bed).sort(natCmp);
+
+function purge() {
+  const now = Date.now();
+  for (const [k, b] of Object.entries(S.beds)) {
+    if (!b.active && b.archivedAt && now - b.archivedAt > 7 * DAY) {
+      delete S.beds[k];
+      S.tasks = S.tasks.filter(t => t.bed !== k);
+    }
+  }
+}
+
+/* ---------- shift + scheduling ---------- */
+function win() {
+  const s = tsAt(S.shift.date, S.shift.start); let e = tsAt(S.shift.date, S.shift.end);
+  if (e <= s) e += DAY;
+  return { s, e };
+}
+function inShift(hhmm) { const { s } = win(); let t = tsAt(S.shift.date, hhmm); if (t < s - 2 * HOUR) t += DAY; return t; }
+function isFuture(t) {
+  if (!t.dueDate || t.dueDate <= S.shift.date) return false;
+  if (t.time_type === "fixed" && t.time && t.dueDate === addDays(S.shift.date, 1)) {
+    return tsAt(t.dueDate, t.time) > win().e;
+  }
+  return true;
+}
+const carryDays = t => (t.status === "pending" && S.shift.date) ? Math.max(0, daysBetween(t.origin, S.shift.date)) : 0;
+
+function schedule(t, now = Date.now()) {
+  t.due = null; t.planned = S.shift.date || null;
+  if (t.status !== "pending" || !S.shift.date || isFuture(t) || t.cycleDone) return;
+  const { s, e } = win();
+  const carried = t.dueDate && t.dueDate < S.shift.date;
+  switch (t.time_type) {
+    case "fixed":
+      if (carried || !t.time) t.due = Math.max(s, now) + 15 * MIN;
+      else t.due = t.dueDate && t.dueDate > S.shift.date ? tsAt(t.dueDate, t.time) : inShift(t.time);
+      break;
+    case "recurring": {
+      const iv = (Number(t.interval_hours) || 2) * HOUR;
+      let d = t.start_time && !carried ? inShift(t.start_time) : s + iv;
+      t.due = d <= e ? d : null;
+      if (t.due == null) t.cycleDone = true;
+      break;
+    }
+    case "within_shift": t.due = Math.max(e - 2 * HOUR, s); break;
+    case "conditional": t.due = null; break;
+    default: t.due = null;
+  }
+  planRemind(t, now);
+}
+
+/* Reminders: every pending task carries nextRemind. Timed tasks (fixed, recurring) first remind at
+   their lead time and due time; after that, and for every other task, they repeat every remindEvery
+   minutes (the nurse's setting for that task) or the default (30 minutes) until done. */
+const REMIND_OPTS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
+const everyOf = t => Number(t.remindEvery) || Number(S.settings?.every) || 30;
+const quiet = t => t.status !== "pending" || !S.shift.date || isFuture(t) || t.cycleDone || t.handedOff || t.afterShift || t.time_type === "continuous";
+function planRemind(t, now = Date.now()) {
+  t.nextRemind = null;
+  if (quiet(t)) return;
+  const { s } = win();
+  if (t.due && (t.time_type === "fixed" || t.time_type === "recurring")) {
+    const lead = t.due - (Number(t.lead_minutes) || 0) * MIN;
+    t.nextRemind = lead > now ? lead : now;
+  } else t.nextRemind = Math.max(now, s) + everyOf(t) * MIN;
+}
+/* plan only tasks not yet scheduled this shift, so editing beds does not reset running reminders */
+function replan() {
+  for (const t of S.tasks) {
+    if (t.status !== "pending") continue;
+    if (t.planned !== S.shift.date) schedule(t);
+    else if (t.nextRemind == null && !quiet(t)) planRemind(t);
+  }
+}
+function setEvery(t, mins) {
+  t.remindEvery = mins || null;
+  const now = Date.now();
+  if (t.due && t.due - (Number(t.lead_minutes) || 0) * MIN > now) planRemind(t, now);
+  else t.nextRemind = quiet(t) ? null : now + everyOf(t) * MIN;
+  save(); render();
+}
+function snooze(t, mins) { t.nextRemind = Date.now() + mins * MIN; t.cycleDone = false; save(); render(); }
+
+function makeTask(src, opts = {}) {
+  const today = S.shift.date || dstr();
+  const t = {
+    id: uid(), bed: String(src.bed || "").trim() || "?", category: CAT[src.category] ? src.category : "other",
+    content: src.content || "", dueDate: src.due_date || src.dueDate || null, time_type: TT[src.time_type] ? src.time_type : "within_shift",
+    time: src.time || null, interval_hours: src.interval_hours ?? null, start_time: src.start_time || null,
+    condition: src.condition || null, lead_minutes: Number.isFinite(+src.lead_minutes) ? +src.lead_minutes : 15,
+    priority: PRI[src.priority] ? src.priority : "medium", completion_criteria: src.completion_criteria || "",
+    source_quote: src.source_quote || "", needs_confirmation: !!src.needs_confirmation,
+    confirmation_reason: src.confirmation_reason || null, teaching_tip: src.teaching_tip || null,
+    remindEvery: Number(src.remindEvery || src.remind_every_minutes) || null, nextRemind: null,
+    status: "pending", handedOff: false, cycleDone: false, created: today, origin: src.due_date || src.dueDate || today,
+    doneAt: null, doneDate: null, link: opts.link || null, auto: !!opts.auto, due: null
+  };
+  bed(t.bed);
+  return t;
+}
+
+/* Records → automatic follow-up tasks (line due, consult and application follow-up). */
+function lineNext(l) { return l.inserted && l.intervalDays ? addDays(l.inserted, Number(l.intervalDays)) : null; }
+function autoTasks() {
+  const today = S.shift.date; if (!today) return;
+  const has = link => S.tasks.some(t => t.link === link && t.status === "pending");
+  for (const b of Object.values(S.beds)) {
+    if (!b.active) continue;
+    for (const l of b.lines) {
+      const nx = lineNext(l);
+      if (!l.closed && nx && nx <= addDays(today, 0) && !has("line:" + l.id)) {
+        S.tasks.push(makeTask({ bed: b.bed, category: "line_change", content: `更換 ${l.name}${l.site ? "（" + l.site + "）" : ""}，置放 ${md(l.inserted)}，已 ${daysBetween(l.inserted, today)} 天`, time_type: "within_shift", priority: "high", completion_criteria: "已更換並更新置放日", dueDate: nx < today ? nx : null }, { link: "line:" + l.id, auto: true }));
+      }
+    }
+    for (const c of b.consults) {
+      if ((c.status === "requested" || c.status === "visited") && !has("consult:" + c.id)) {
+        S.tasks.push(makeTask({ bed: b.bed, category: "consult", content: `追蹤${c.name}會診${c.reason ? "（" + c.reason + "）" : ""}：${c.status === "requested" ? "醫師是否已來診" : "是否已回覆"}`, time_type: "conditional", condition: c.status === "requested" ? "會診醫師已來診" : "會診已回覆", priority: "medium", completion_criteria: "更新會診狀態" }, { link: "consult:" + c.id, auto: true }));
+      }
+    }
+    for (const a of b.apps) {
+      if ((a.status === "pending" || a.status === "submitted") && !has("app:" + a.id)) {
+        S.tasks.push(makeTask({ bed: b.bed, category: a.kind || "form", content: `${a.status === "pending" ? "送出" : "追蹤"}${APP_KIND[a.kind] || ""}：${a.name}`, time_type: "within_shift", priority: "medium", completion_criteria: a.status === "pending" ? "已送出" : "已完成" }, { link: "app:" + a.id, auto: true }));
+      }
+    }
+  }
+}
+
+function startShift(start, end) {
+  const today = dstr();
+  S.shift = { date: today, start, end, started: true };
+  S.alerted = {};
+  for (const t of S.tasks) {
+    if (t.handedOff) { t.wasHandedOff = t.handedOffAt ? dstr(new Date(t.handedOffAt)) : "前一班"; }
+    t.handedOff = false; t.rv = null;
+    if (t.status === "pending") t.cycleDone = false;
+  }
+  autoTasks();
+  for (const t of S.tasks) schedule(t);
+  try { compact(); } catch (e) {}
+  save(); render();
+  try { navigator.wakeLock?.request("screen").catch(() => {}); } catch (e) {}
+  toastInfo(`${today.slice(5).replace("-", "/")} 的班已開始，提醒啟動。`);
+}
+
+/* task actions */
+function complete(t) {
+  const now = Date.now();
+  if (t.time_type === "recurring" && t.status === "pending") {
+    t.lastDone = now;
+    const next = (t.due || now) + (Number(t.interval_hours) || 2) * HOUR;
+    t.due = next <= win().e ? next : null;
+    if (t.due == null) t.cycleDone = true;
+    planRemind(t);
+    logBed(t.bed, `完成（週期）：${t.content}`);
+  } else {
+    t.status = "done"; t.doneAt = now; t.doneDate = S.shift.date || dstr(); t.due = null;
+    if (t.link) linkDone(t);
+  }
+  save(); render();
+}
+function stopTask(t) { t.status = "done"; t.doneAt = Date.now(); t.doneDate = S.shift.date || dstr(); t.due = null; t.nextRemind = null; save(); render(); }
+function notYet(t) { snooze(t, everyOf(t)); }
+function handOff(t, on = !t.handedOff, note) {
+  t.handedOff = on;
+  if (on) { t.handedOffAt = Date.now(); t.nextRemind = null; if (note != null) t.handoffNote = note; logBed(t.bed, `交給下一班：${t.content}${t.handoffNote ? "（" + t.handoffNote + "）" : ""}`); }
+  else planRemind(t);
+  save(); render();
+}
+function addMakeup(bedNo, text, taskId = null) {
+  S.makeups = S.makeups || [];
+  const m = { id: uid(), bed: String(bedNo || "").trim(), text: String(text || "").trim(), taskId, date: S.shift.date || dstr(), at: Date.now(), done: false, doneAt: null, note: "" };
+  S.makeups.unshift(m);
+  if (m.bed) logBed(m.bed, `交班後待補：${m.text}`);
+  return m;
+}
+function finishMakeup(m) {
+  m.done = true; m.doneAt = Date.now();
+  if (m.taskId) { const t = S.tasks.find(x => x.id === m.taskId); if (t && t.status === "pending") { t.status = "done"; t.doneAt = m.doneAt; t.doneDate = dstr(); t.nextRemind = null; t.doneNote = m.note; } }
+  if (m.bed) logBed(m.bed, `交班後補完：${m.text}${m.note ? "（" + m.note + "）" : ""}`);
+  save(); render();
+}
+function linkDone(t) {
+  const [kind, id] = t.link.split(":"); const b = S.beds[t.bed]; if (!b) return;
+  const today = S.shift.date || dstr();
+  if (kind === "line") { const l = b.lines.find(x => x.id === id); if (l) { l.inserted = today; logBed(b.bed, `${l.name} 已更換，置放日更新為 ${md(today)}`); } }
+  if (kind === "lineoff") { const l = b.lines.find(x => x.id === id); if (l) { l.closed = true; logBed(b.bed, `${l.name} 已拔除`); S.tasks.filter(x => x.link === "line:" + l.id && x.status === "pending").forEach(x => { x.status = "done"; x.doneAt = Date.now(); x.doneDate = today; }); } }
+  if (kind === "consult") { const c = b.consults.find(x => x.id === id); if (c) { c.status = c.status === "requested" ? "visited" : "replied"; logBed(b.bed, `${c.name}會診 → ${CONSULT_ST[c.status]}`); } }
+  if (kind === "app") { const a = b.apps.find(x => x.id === id); if (a) { a.status = a.status === "pending" ? "submitted" : "done"; logBed(b.bed, `${a.name} → ${APP_ST[a.status]}`); } }
+  autoTasks(); replan();
+}
+
+/* ---------- background reminders (installed desktop app) ----------
+   In a browser tab or phone, a web page cannot alert while it is closed or the screen is off.
+   Installed as a desktop app from the Claude desktop app, the window can sit in the background
+   or be minimized and still show system notifications, a Dock badge and a menu bar count. */
+const BG = { desk: null, install: "unavailable", notif: "unavailable", tray: "unavailable", lastBadge: null };
+async function initDesktop(c) {
+  try {
+    const d = await c.use("desktop"); if (!d) return;
+    BG.desk = d;
+    if (d.notification) {
+      BG.install = "installed";
+      d.app?.dock?.setIcon(drawIcon()).catch(() => {});
+      await refreshDeskPerms();
+      updateBadge();
+    } else BG.install = await d.install?.state().catch(() => "unavailable") || "unavailable";
+    if (running) renderSoft();
+  } catch (e) {}
+}
+async function refreshDeskPerms() {
+  const p = BG.desk?.permissions; if (!p) return;
+  try { const m = await p.state(); BG.notif = m.notifications || "unavailable"; BG.tray = m["menu-bar"] || "unavailable"; } catch (e) {}
+}
+async function enableBackground() {
+  const d = BG.desk; if (!d) return;
+  if (!d.notification) {
+    if (BG.install !== "available") return;
+    const r = await d.install.request().catch(() => "failed");
+    if (r === "installed") toastInfo("正在安裝。安裝好後，請從桌面或 Dock 打開「交班小幫手」，再按一次「開啟背景提醒」。", true);
+    else if (r !== "cancelled") toastInfo("沒有安裝成功，請稍後再試。");
+    return;
+  }
+  try {
+    if (BG.notif === "denied" || BG.tray === "denied") await d.permissions.manage();
+    else await d.permissions.request(["notifications", "menu-bar"]);
+  } catch (e) {}
+  await refreshDeskPerms(); BG.lastBadge = null; updateBadge();
+  if (BG.notif === "granted") d.notification.show({ body: "背景提醒已開啟。視窗縮到最小或切到別的程式時，提醒會跳成系統通知。" }).catch(() => {});
+  render();
+}
+function notifyOS(body) {
+  const d = BG.desk;
+  if (!d?.notification || BG.notif !== "granted") return false;
+  if (!document.hidden && document.hasFocus()) return false;
+  d.notification.show({ body: String(body).slice(0, 300) }).catch(() => {});
+  return true;
+}
+function updateBadge() {
+  const d = BG.desk; if (!d?.notification || !S) return;
+  const n = S.shift.started && !S.example ? S.tasks.filter(t => !quiet(t)).length : 0;
+  const mk = (S.makeups || []).filter(m => !m.done).length;
+  const key = n + "|" + mk;
+  if (key === BG.lastBadge) return; BG.lastBadge = key;
+  d.app?.dock?.setBadge(n ? String(n) : "").catch(() => {});
+  if (BG.tray === "granted") d.tray.set({ title: n ? `待辦 ${n}` : "交班", toolTip: `未完成 ${n} 件${mk ? `，交班後待補 ${mk} 件` : ""}`, click: () => { d.window.show().catch(() => {}); } }).catch(() => {});
+}
+function drawIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#1f3b36"; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 256, 256, 56) : g.rect(0, 0, 256, 256); g.fill();
+  g.fillStyle = "#ffffff"; g.font = "bold 150px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("交", 128, 136);
+  g.fillStyle = "#e8a33d"; g.beginPath(); g.arc(204, 52, 26, 0, Math.PI * 2); g.fill();
+  return c.toDataURL("image/png");
+}
+function bgCard() {
+  const inApp = !!BG.desk?.notification;
+  let status, btn = null;
+  if (inApp) {
+    if (BG.notif === "granted") status = "已開啟：視窗縮小或切到別的程式時，提醒會跳成系統通知，Dock 與選單列也會顯示未完成件數。請不要關掉這個視窗（縮到最小即可）。";
+    else if (BG.notif === "denied") { status = "系統通知被關閉了。"; btn = "開啟權限設定"; }
+    else { status = "還沒開啟系統通知。"; btn = "開啟背景提醒"; }
+  } else if (BG.install === "available") { status = "目前在瀏覽器裡，畫面切走或螢幕關掉後就不會提醒。在電腦上把它安裝成 App，背景也能跳出系統通知。"; btn = "安裝成電腦 App"; }
+  else if (BG.install === "installed") status = "這台電腦已安裝「交班小幫手」App。要背景提醒，請從桌面或 Dock 打開 App 使用。";
+  else status = "這個畫面（手機或瀏覽器）沒辦法在背景提醒：請讓畫面保持開著。要背景提醒，請在電腦的 Claude 桌面版打開這個網頁，選「安裝成 App」。";
+  return h("div", { class: "card" },
+    h("h2", null, "背景提醒"),
+    h("div", { class: "progress" }, status),
+    btn ? h("div", { class: "row" }, h("button", { class: "btn primary small", onclick: () => enableBackground() }, btn)) : null);
+}
+
+/* ---------- reminders ---------- */
+let audioCtx = null;
+function beep() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+    o.start(); o.stop(audioCtx.currentTime + 0.55);
+  } catch (e) {}
+}
+function stageOf(t, now) {
+  if (t.due == null || t.time_type === "conditional" || t.time_type === "within_shift") return null;
+  if (now >= t.due + 30 * MIN) return "o30";
+  if (now >= t.due + 15 * MIN) return "o15";
+  if (now >= t.due) return "due";
+  if (now >= t.due - t.lead_minutes * MIN) return "lead";
+  return null;
+}
+const STAGE_TXT = { lead: "即將到時間", due: "時間到", o15: "已逾時 15 分鐘", o30: "已逾時 30 分鐘，請優先處理" };
+const inReview = (now = Date.now()) => S.shift.started && !S.example && S.shift.date && now >= win().e - 2 * HOUR && now < win().e + 4 * HOUR;
+const reviewTasks = () => S.tasks.filter(t => t.status === "pending" && !isFuture(t) && !t.cycleDone && !t.afterShift && !t.handedOff);
+const undecided = () => reviewTasks().filter(t => !(t.rv && t.rv.date === S.shift.date));
+function remindLabel(t, now) {
+  if (t.time_type === "conditional") return "條件成立了嗎？";
+  if (t.due && (t.time_type === "fixed" || t.time_type === "recurring")) {
+    if (now < t.due - MIN) return `${hm(t.due)} 要做（還有 ${Math.round((t.due - now) / MIN)} 分鐘）`;
+    const late = Math.round((now - t.due) / MIN);
+    return late < 1 ? "時間到" : `已逾時 ${late} 分鐘`;
+  }
+  if (t.time_type === "within_shift") return "本班內要完成";
+  return "還沒完成";
+}
+const lateMins = (t, now) => t.due && (t.time_type === "fixed" || t.time_type === "recurring") ? (now - t.due) / MIN : 0;
+function tick() {
+  try { tickInner(); } catch (e) { console.error(e); }
+}
+function tickInner() {
+  if (!S || !S.shift.started || S.example) return;
+  replan();
+  const now = Date.now(); let loud = false, changed = false;
+  const fired = [];
+  for (const t of S.tasks) {
+    if (quiet(t) || !t.nextRemind || now < t.nextRemind) continue;
+    fired.push(t); changed = true;
+    let next = now + everyOf(t) * MIN;
+    if (t.due && now < t.due - MIN) next = Math.min(next, t.due);
+    t.nextRemind = next;
+    if (t.priority === "high" || lateMins(t, now) >= 30) loud = true;
+  }
+  if (fired.length > 2) toastGroup(fired, now); else fired.forEach(t => toastTask(t, now));
+  if (fired.length) notifyOS(fired.length > 2
+    ? `${fired.length} 件還沒完成：` + fired.slice(0, 4).map(t => `${t.bed} 床 ${t.content}`).join("；")
+    : fired.map(t => `${t.bed} 床｜${remindLabel(t, now)}：${t.content}`).join("\n"));
+  const { e } = win();
+  const kR = "review|" + e;
+  if (now >= e - 2 * HOUR && now < e + 4 * HOUR && !S.alerted[kR]) {
+    S.alerted[kR] = 1; changed = true;
+    const n = undecided().length;
+    const msg = n ? `下班前 2 小時：今天還有 ${n} 件沒完成，請逐項確認是否做完、要不要交給下一班。` : "下班前 2 小時：今天的工作都完成了，可以開始準備交班摘要。";
+    toastAction(msg, "開始檢查", () => { S.tab = "summary"; save(); render(); });
+    notifyOS(msg);
+    loud = true;
+  }
+  const k2 = "shiftend|" + e;
+  if (now >= e - 30 * MIN && now < e + 2 * HOUR && !S.alerted[k2]) {
+    S.alerted[k2] = 1; changed = true;
+    const n = undecided().length;
+    if (n) { toastAction(`下班前 30 分鐘：還有 ${n} 件沒有確認。`, "去確認", () => { S.tab = "summary"; save(); render(); }); notifyOS(`下班前 30 分鐘：還有 ${n} 件沒有確認。`); loud = true; }
+  }
+  if (loud) beep();
+  if (changed) { save(); renderSoft(); }
+  updateBadge();
+}
+/* one toast per task / per kind; keep the stack short so ignored reminders do not pile up */
+function pushToast(el, key) {
+  const box = document.getElementById("toasts");
+  if (key) { el.dataset.k = key; box.querySelectorAll(`[data-k="${key}"]`).forEach(x => x.remove()); }
+  box.prepend(el);
+  [...box.children].slice(4).forEach(x => x.remove());
+}
+function snoozeButtons(t, el) {
+  return [h("button", { class: "btn small", onclick: () => { snooze(t, 15); el.remove(); } }, "15 分後再提醒"),
+          h("button", { class: "btn small", onclick: () => { snooze(t, 60); el.remove(); } }, "1 小時後")];
+}
+function toastTask(t, now = Date.now()) {
+  const box = document.getElementById("toasts");
+  const red = lateMins(t, now) >= 30;
+  const el = h("div", { class: "toast" + (t.priority === "high" ? " high" : "") + (red ? " red" : ""), role: "alert" });
+  el.append(
+    h("div", { class: "t1" }, `${t.bed} 床｜${remindLabel(t, now)}`),
+    h("div", { class: "t2" }, t.content),
+    t.condition && t.time_type === "conditional" ? h("div", { class: "chips" }, h("span", { class: "chip" }, "條件：" + t.condition)) : null,
+    h("div", { class: "row" },
+      h("button", { class: "btn small primary", onclick: () => { complete(t); el.remove(); } }, t.time_type === "conditional" ? "已成立，完成" : "完成"),
+      snoozeButtons(t, el),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn small", onclick: () => el.remove() }, "關閉")),
+    h("div", { class: "progress" }, `沒處理的話，${everyOf(t)} 分鐘後會再提醒。`));
+  pushToast(el, "t" + t.id);
+  document.title = `（${t.bed} 床）交班小幫手`;
+}
+function toastGroup(list, now) {
+  const box = document.getElementById("toasts");
+  const el = h("div", { class: "toast high", role: "alert" });
+  el.append(
+    h("div", { class: "t1" }, `提醒｜${list.length} 件還沒完成`),
+    list.slice(0, 6).map(t => h("div", { class: "row", style: "gap:6px" },
+      h("span", { class: "bedno" }, t.bed), h("span", { style: "flex:1;min-width:0;overflow-wrap:anywhere" }, `${t.content}（${remindLabel(t, now)}）`),
+      h("button", { class: "btn small", onclick: e => { complete(t); e.target.closest(".row").remove(); } }, "完成"))),
+    list.length > 6 ? h("div", { class: "progress" }, `還有 ${list.length - 6} 件，請到今日任務查看。`) : null,
+    h("div", { class: "row" },
+      h("button", { class: "btn small primary", onclick: () => { S.tab = "today"; save(); render(); el.remove(); } }, "到今日任務"),
+      h("button", { class: "btn small", onclick: () => { list.forEach(t => { if (t.status === "pending") t.nextRemind = Date.now() + 30 * MIN; }); save(); render(); el.remove(); } }, "全部 30 分後再提醒"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn small", onclick: () => el.remove() }, "關閉")));
+  list.forEach(t => box.querySelectorAll(`[data-k="t${t.id}"]`).forEach(x => x.remove()));
+  pushToast(el, "group");
+}
+function toastAction(msg, label, fn) {
+  const box = document.getElementById("toasts");
+  const el = h("div", { class: "toast high", role: "alert" }, h("div", { class: "t2" }, msg),
+    h("div", { class: "row" }, h("button", { class: "btn small primary", onclick: () => { fn(); el.remove(); } }, label), h("span", { class: "spacer" }), h("button", { class: "btn small", onclick: () => el.remove() }, "稍後")));
+  pushToast(el, "act");
+}
+function toastInfo(msg, keep) {
+  const box = document.getElementById("toasts");
+  const el = h("div", { class: "toast" }, h("div", { class: "t2" }, msg), h("div", { class: "row" }, h("span", { class: "spacer" }), h("button", { class: "btn small", onclick: () => el.remove() }, "知道了")));
+  box.prepend(el);
+  if (!keep) setTimeout(() => el.remove(), 6000);
+}
+
+/* ---------- capabilities ---------- */
+let dict = null, sampler = null, downloads = null, dictState = "idle", partial = "", dictTarget = "transcript", imgLimits = null;
+(async () => {
+  try {
+    const c = window.claude;
+    if (!c?.use) return;
+    const [d, s, dl] = await Promise.all([c.use("dictation"), c.use("sample"), c.use("downloads")]);
+    dict = d; sampler = s; downloads = dl;
+    initDesktop(c);
+    if (dict) {
+      dict.onPartial(({ text }) => {
+        if (dictTarget === "detail" || dictTarget === "beds") { const p = document.getElementById(dictTarget === "detail" ? "ck-partial" : "bulk-partial"); if (p) p.textContent = text; return; }
+        if (dictTarget === "quick") { const p = document.getElementById("q-partial"); if (p) p.textContent = text; armSilence(); return; }
+        partial = text; const p = document.getElementById("partial"); if (p) p.textContent = text;
+      });
+      dict.onFinal(({ text }) => {
+        if (!S) return;
+        if (dictTarget === "detail" || dictTarget === "beds") {
+          const o = dictTarget === "detail" ? CK : BULK, id = dictTarget === "detail" ? "ck-text" : "bulkbeds";
+          o.text = o.text ? o.text + text : text.replace(/^\s+/, "");
+          const f = document.getElementById(id); if (f) f.value = o.text;
+          const p = document.getElementById(dictTarget === "detail" ? "ck-partial" : "bulk-partial"); if (p) p.textContent = "";
+          return;
+        }
+        if (dictTarget === "quick") {
+          Q.text = Q.text ? Q.text + text : text.replace(/^\s+/, "");
+          const ta = document.getElementById("q-text"); if (ta) ta.value = Q.text;
+          armSilence();
+          return;
+        }
+        S.transcript = (S.transcript ? S.transcript : "") + (S.transcript ? text : text.replace(/^\s+/, ""));
+        const ta = document.getElementById("transcript"); if (ta) ta.value = S.transcript;
+        save();
+      });
+      dict.onState(({ state, reason }) => {
+        dictState = state;
+        if (state === "idle" && reason && !["stopped", "viewer_stopped"].includes(reason)) {
+          const msg = { not_granted: "沒有麥克風權限，請改用打字或貼上。", hidden: "畫面切走時錄音會暫停，回來後再按一次開始。", time_limit: "單次錄音最長 60 分鐘，已自動停止。", unavailable: "此裝置無法使用語音輸入，請改用打字或貼上。", rate_limited: "語音服務忙碌中，請稍後再試。" }[reason] || "錄音中斷，請再試一次。";
+          toastInfo(msg);
+        }
+        if (dictTarget === "detail" || dictTarget === "beds") {
+          if (state === "idle") dictTarget = "transcript";
+          if (running && S.tab === "beds") render();
+          return;
+        }
+        if (dictTarget === "quick") {
+          renderSheet();
+          if (state === "idle" && reason && !["stopped", "viewer_stopped"].includes(reason)) Q.error = { not_granted: "沒有麥克風權限，請改用打字。", unavailable: "此裝置無法使用語音輸入，請改用打字。", hidden: "畫面切走時錄音會暫停，請再按一次開始說。" }[reason] || "錄音中斷，請再試一次或改用打字。";
+          if (state === "idle") { dictTarget = "transcript"; if (Q.text.trim() && (reason === "stopped" || reason === "viewer_stopped")) quickAnalyze(); }
+          return;
+        }
+        if (running && S.tab === "record") render();
+      });
+    }
+    if (sampler) { try { imgLimits = (await sampler.limits())?.images || null; } catch (e) { imgLimits = null; } }
+    renderFab();
+    if (running && S && ["record", "beds", "today"].includes(S.tab)) renderSoft();
+  } catch (e) {}
+})();
+
+/* ---------- quick update: speak one sentence; AI sorts it into the right category and applies it.
+   Confident changes apply at once (with undo); only unsure ones wait for a tap. ---------- */
+const Q = { open: false, text: "", busy: false, error: "", actions: null, summary: "", unclear: "", applied: [], snap: null };
+let qSilence = null;
+function armSilence() {
+  clearTimeout(qSilence);
+  qSilence = setTimeout(() => { if (dictTarget === "quick" && dict?.active() && Q.text.trim()) dict.stop().catch(() => {}); }, 2500);
+}
+function openQuick() {
+  Q.open = true; Q.error = ""; Q.actions = null; Q.summary = ""; Q.unclear = ""; Q.applied = [];
+  if (dict && !dict.active()) { dictTarget = "quick"; Q.text = ""; dict.start().catch(() => { dictTarget = "transcript"; renderSheet(); }); }
+  renderSheet(); renderFab();
+}
+function renderFab() {
+  const fab = document.getElementById("fab");
+  fab.hidden = !S || !running || !sampler || Q.open;
+  document.getElementById("fab-label").textContent = dict ? "隨口更新" : "打字更新";
+}
+document.getElementById("fab").addEventListener("click", openQuick);
+function closeSheet() {
+  if (dictTarget === "quick" && dict?.active()) { dictTarget = "transcript"; dict.stop().catch(() => {}); }
+  Q.open = false; Q.text = ""; Q.actions = null; document.getElementById("sheet").hidden = true; renderFab();
+}
+function quickContext() {
+  const today = S.shift.date || dstr();
+  const lines = [];
+  for (const b of activeBeds()) {
+    const B = S.beds[b];
+    lines.push(`【${b} 床】`);
+    S.tasks.filter(t => t.bed === b && t.status === "pending").forEach(t =>
+      lines.push(`  任務 id=${t.id}｜${CAT[t.category]}｜${t.content}${t.time ? "｜" + t.time : ""}${t.dueDate && t.dueDate !== today ? "｜日期 " + t.dueDate : ""}${t.condition ? "｜條件：" + t.condition : ""}`));
+    B.lines.filter(l => !l.closed).forEach(l => lines.push(`  管路 id=${l.id}｜${l.name}${l.site ? "（" + l.site + "）" : ""}｜置放 ${l.inserted}${l.intervalDays ? "｜每 " + l.intervalDays + " 天換" : ""}`));
+    B.consults.filter(c => c.status !== "closed").forEach(c => lines.push(`  會診 id=${c.id}｜${c.name}｜${c.reason || ""}｜${c.status}`));
+    B.apps.filter(a => a.status !== "done").forEach(a => lines.push(`  申請 id=${a.id}｜${a.kind}｜${a.name}｜${a.status}`));
+    if (B.discharge?.expected) lines.push(`  出院準備｜預計 ${B.discharge.expected}${B.discharge.note ? "｜" + B.discharge.note : ""}`);
+  }
+  return lines.length ? lines.join("\n") : "（目前沒有任何床位）";
+}
+function quickPrompt() {
+  const today = S.shift.date || dstr();
+  const now = new Date();
+  return `你是臨床護理師工作清單的助手。護理師在工作中順口說了一句話（語音轉文字，可能有錯字），請判斷要對清單做哪些更新。
+你的結果會「直接自動套用」，護理師不會一項一項確認，所以：
+- 有把握的動作 needs_confirmation 設 false，會立刻寫進清單。
+- 只有床號聽不清楚、找不到對應項目、同床有兩件以上可能對應、藥名或數值不清楚時，needs_confirmation 才設 true（這些會等護理師按一下）。
+- 一定要自動判斷這件事屬於哪一類（category），不要讓護理師自己選。
+
+### 現在
+日期 ${today}，時間 ${pad(now.getHours())}:${pad(now.getMinutes())}，班別 ${S.shift.start}–${S.shift.end}
+
+### 目前清單（id 只能用這裡出現的）
+${quickContext()}
+
+### 可用的動作（type）
+- complete_task：完成一件任務。填 task_id。
+- postpone_task：多久後再提醒。填 task_id、minutes。
+- set_reminder：設定這件事沒完成時多久提醒一次。填 task_id、every_minutes。
+- handoff_task：交給下一班。填 task_id、note（交班備註，可為 null）。
+- add_makeup：交班後自己要補完的事（例如補紀錄）。填 bed、text；若對應已有任務也填 task_id。
+- add_task：新增任務。填 task（欄位：bed, category, content, due_date, time_type, time, interval_hours, start_time, condition, lead_minutes, priority, completion_criteria）。
+  category（代碼＝類別）：${Object.entries(CAT).map(([k, v]) => k + "＝" + v).join("、")}。
+  歸類原則：抽血、檢驗報告→lab；X 光、CT、超音波等檢查與報告→imaging；給藥→medication；藥物補發、領藥→med_refill；管路更換→line_change；量生命徵象→vital_signs；禁食、停餐→npo；表單、同意書→form；輔具申請→assistive_device；出院衛教與出院準備→discharge_prep；會診、社工→consult；要告訴醫師的→notify_physician；翻身、傷口、衛教等照護→nursing_care；跌倒、壓傷、自拔管等風險→safety_alert；聯絡家屬→family_communication；都不符合才用 other。
+  time_type：有明確時間（「10 點」「兩點半」）→fixed，填 time（HH:MM，24 小時制，依班別判斷上下午）；「每 2 小時」→recurring，填 interval_hours；「等報告出來」「如果…就…」→conditional，填 condition；「下班前」「今天要」或沒講時間→within_shift；一直要注意的→continuous。「X 分鐘後」→fixed，time 用現在時間加上去。
+  priority：給藥、檢查前準備、異常值、安全風險→high；一般追蹤→medium；不急→low。
+- update_line：管路。填 bed；已有的填 line_id；新的 line_id 為 null 並填 name、site。換了新管路填 inserted_date（今天就填 ${today}）；拔除填 removed: true；更換週期明說才填 change_interval_days。
+- update_consult：會診。填 bed；已有的填 consult_id 和新 status（requested 已申請、visited 已來診、replied 已回覆、closed 結案）；新開的 consult_id 為 null，填 name、reason，status requested。
+- update_application：表單、輔具、藥物補發。填 bed；已有的填 app_id 和新 status（pending 待送、submitted 已送出、done 完成）；新的 app_id 為 null，填 kind（form、assistive_device、med_refill）、name。
+- update_discharge：出院準備。填 bed、expected_date、note。
+- add_note：記錄到該床歷程（例如報告結果、病人狀況）。填 bed、text。
+- set_check：每日檢核某項今天「無」或「已完成」。填 bed、item（${CHECK_ITEMS.join("、")}）、value（none 或 done）。
+- add_bed：新增床位。填 bed。
+
+### 規則
+1. 一句話可以產生多個動作。例如「12 床 CXR 報告看過了，正常」= complete_task（追蹤 CXR 報告）+ add_note（CXR 報告正常）。
+2. 對應已有項目時一定用上面清單的 id。找不到對應的任務或紀錄時，不要編 id：改用 add_task 或新增紀錄，並把 needs_confirmation 設 true。
+3. 床號聽不清楚、同一床有兩件以上可能對應的任務、藥名或數值不清楚時，needs_confirmation 設 true，並在 confirmation_reason 說明。
+4. 換了管路：update_line 填 inserted_date，並把對應的「更換管路」任務 complete_task。會診醫師來了：update_consult 改 visited，並 complete_task 對應的追蹤任務。表單送出：update_application 改 submitted，並 complete_task 對應任務。
+5. 不要寫病人姓名。
+6. 每個動作都要有 description：一句繁體中文，格式「床號｜類別｜做了什麼」，例如「12 床｜影像檢查｜完成：追蹤 CXR 報告」「8 床｜抽血檢驗｜新增：追蹤 K 報告（下班前）」。
+7. 說的事如果清單上已經有，不要重複新增：做完了就 complete_task，改時間就 postpone_task。
+8. 新開的會診、表單、輔具、補發，用 update_consult／update_application 建立紀錄（APP 會自動產生追蹤任務），不要再另外 add_task。
+
+### 輸出
+只回傳 JSON：
+{"actions":[{"type":"complete_task","task_id":"…","bed":"12","description":"…","needs_confirmation":false,"confirmation_reason":null}],"unclear":null}
+unclear：整句話聽不懂或與清單無關時，寫一句說明，actions 留空。
+
+### 護理師說的話
+<utterance>
+${Q.text}
+</utterance>`;
+}
+async function quickAnalyze() {
+  if (!Q.text.trim() || Q.busy) return;
+  if (!sampler) { Q.error = "這個畫面目前無法呼叫 AI。"; renderSheet(); return; }
+  Q.busy = true; Q.error = ""; Q.actions = null; Q.unclear = ""; renderSheet();
+  try {
+    const out = await sampler.json(quickPrompt(), { modelTier: "default", cache: false });
+    const acts = (Array.isArray(out?.actions) ? out.actions : []).filter(a => a && typeof a.type === "string").map(a => Object.assign({ _on: true, _id: uid() }, a));
+    acts.forEach(a => { if (!validAction(a)) { a.needs_confirmation = true; a.confirmation_reason = a.confirmation_reason || "找不到對應的項目"; a._on = false; } });
+    const auto = acts.filter(a => a._on && !a.needs_confirmation);
+    Q.actions = acts.filter(a => !auto.includes(a));
+    Q.unclear = out?.unclear ? String(out.unclear) : (acts.length ? "" : "聽不出要更新什麼，請再說一次，或說清楚床號。");
+    if (auto.length) {
+      Q.snap = JSON.stringify(S);
+      applyBatch(auto);
+      Q.applied = auto;
+    }
+    Q.busy = false;
+    if (auto.length && !Q.actions.length && !Q.unclear) { const done = auto; closeSheet(); toastApplied(done); return; }
+  } catch (e) {
+    Q.error = e?.code === "rate_limited" ? "AI 使用量已達上限，請稍後再試。" : e?.code === "not_granted" ? "沒有允許本頁使用 AI。" : "分析失敗，請再試一次。";
+  }
+  Q.busy = false; renderSheet();
+}
+function applyBatch(list) {
+  for (const a of list) { try { applyAction(a); } catch (e) {} }
+  autoTasks(); replan(); save(); render();
+}
+function undoQuick(snap) {
+  if (!snap) return;
+  const keep = { tab: S.tab, bedSel: S.bedSel };
+  S = Object.assign(blank(), JSON.parse(snap), keep);
+  save(); render(); toastInfo("已復原剛才的更新。");
+}
+function toastApplied(list) {
+  const snap = Q.snap; Q.snap = null;
+  const el = h("div", { class: "toast", role: "status" });
+  el.append(
+    h("div", { class: "t1" }, `已自動更新 ${list.length} 項`),
+    h("ul", { style: "margin:4px 0;padding-left:18px;font-size:14px" }, list.map(a => h("li", null, a.description || a.type))),
+    h("div", { class: "row" },
+      h("button", { class: "btn small", onclick: () => { undoQuick(snap); el.remove(); } }, "復原"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn small primary", onclick: () => { openQuick(); el.remove(); } }, dict ? "再說一句" : "再打一句"),
+      h("button", { class: "btn small", onclick: () => el.remove() }, "關閉")));
+  pushToast(el, "applied");
+  setTimeout(() => el.remove(), 20000);
+}
+function validAction(a) {
+  const pend = id => S.tasks.some(t => t.id === id && t.status === "pending");
+  const B = a.bed != null ? S.beds[String(a.bed).trim()] : null;
+  switch (a.type) {
+    case "complete_task": case "postpone_task": case "set_reminder": case "handoff_task": return pend(a.task_id);
+    case "add_makeup": return !!a.text;
+    case "add_task": return !!(a.task && a.task.bed && a.task.content);
+    case "update_line": return !!a.bed && (!a.line_id || !!B?.lines.some(l => l.id === a.line_id)) && (!!a.line_id || !!a.name);
+    case "update_consult": return !!a.bed && (!a.consult_id || !!B?.consults.some(c => c.id === a.consult_id)) && (!!a.consult_id || !!a.name);
+    case "update_application": return !!a.bed && (!a.app_id || !!B?.apps.some(x => x.id === a.app_id)) && (!!a.app_id || !!a.name);
+    case "update_discharge": return !!a.bed;
+    case "add_note": return !!a.bed && !!a.text;
+    case "set_check": return !!a.bed && CHECK_ITEMS.includes(a.item) && (a.value === "none" || a.value === "done");
+    case "add_bed": return !!a.bed;
+  }
+  return false;
+}
+function finishLinked(link) {
+  const today = S.shift.date || dstr();
+  S.tasks.filter(t => t.link === link && t.status === "pending").forEach(t => { t.status = "done"; t.doneAt = Date.now(); t.doneDate = today; });
+}
+function applyAction(a) {
+  const today = S.shift.date || dstr();
+  const bedNo = a.bed != null ? String(a.bed).trim() : null;
+  const t = a.task_id ? S.tasks.find(x => x.id === a.task_id && x.status === "pending") : null;
+  switch (a.type) {
+    case "complete_task": if (t) { if (t.time_type === "recurring") { t.lastDone = Date.now(); const nx = (t.due || Date.now()) + (Number(t.interval_hours) || 2) * HOUR; t.due = nx <= win().e ? nx : null; if (t.due == null) t.cycleDone = true; } else { t.status = "done"; t.doneAt = Date.now(); t.doneDate = today; t.due = null; if (t.link) linkDone(t); } logBed(t.bed, "隨口更新：完成 " + t.content); } break;
+    case "postpone_task": if (t) { t.nextRemind = Date.now() + (Number(a.minutes) || 30) * MIN; t.cycleDone = false; } break;
+    case "set_reminder": if (t) { t.remindEvery = Number(a.every_minutes) || null; t.nextRemind = Date.now() + everyOf(t) * MIN; } break;
+    case "handoff_task": if (t) { t.handedOff = true; t.handedOffAt = Date.now(); t.nextRemind = null; if (a.note) t.handoffNote = String(a.note); t.rv = { date: today, choice: "hand" }; logBed(t.bed, `交給下一班：${t.content}`); } break;
+    case "add_makeup": { const m = addMakeup(bedNo || t?.bed || "", a.text, t ? t.id : null); if (t) { t.afterShift = true; t.nextRemind = null; t.rv = { date: today, choice: "mk" }; } break; }
+    case "add_task": { const n = makeTask(makeTaskDraft(a.task)); bed(n.bed).active = true; S.tasks.push(n); schedule(n); break; }
+    case "update_line": {
+      const B = bed(bedNo); B.active = true;
+      let l = a.line_id ? B.lines.find(x => x.id === a.line_id) : null;
+      if (!l) { l = { id: uid(), name: a.name || "管路", site: a.site || "", inserted: a.inserted_date || today, intervalDays: a.change_interval_days || null, closed: false }; B.lines.push(l); logBed(B.bed, `新增管路 ${l.name}`); }
+      else {
+        if (a.site) l.site = a.site;
+        if (a.change_interval_days) l.intervalDays = a.change_interval_days;
+        if (a.inserted_date) { l.inserted = a.inserted_date; finishLinked("line:" + l.id); logBed(B.bed, `${l.name} 已更換，置放日 ${md(l.inserted)}`); }
+      }
+      if (a.removed) { l.closed = true; finishLinked("line:" + l.id); logBed(B.bed, `${l.name} 已移除`); }
+      break;
+    }
+    case "update_consult": {
+      const B = bed(bedNo); B.active = true;
+      let c = a.consult_id ? B.consults.find(x => x.id === a.consult_id) : null;
+      if (!c) { c = { id: uid(), name: a.name || "會診", reason: a.reason || "", requested: today, status: CONSULT_ST[a.status] ? a.status : "requested" }; B.consults.push(c); logBed(B.bed, `新增${c.name}會診`); }
+      else if (CONSULT_ST[a.status] && a.status !== c.status) { c.status = a.status; finishLinked("consult:" + c.id); logBed(B.bed, `${c.name}會診 → ${CONSULT_ST[c.status]}`); }
+      if (a.reason && !c.reason) c.reason = a.reason;
+      break;
+    }
+    case "update_application": {
+      const B = bed(bedNo); B.active = true;
+      let x = a.app_id ? B.apps.find(y => y.id === a.app_id) : null;
+      if (!x) { x = { id: uid(), kind: APP_KIND[a.kind] ? a.kind : "form", name: a.name || "申請", requested: today, status: APP_ST[a.status] ? a.status : "pending" }; B.apps.push(x); logBed(B.bed, `新增申請 ${x.name}`); }
+      else if (APP_ST[a.status] && a.status !== x.status) { x.status = a.status; finishLinked("app:" + x.id); logBed(B.bed, `${x.name} → ${APP_ST[x.status]}`); }
+      break;
+    }
+    case "update_discharge": { const B = bed(bedNo); B.discharge = Object.assign(B.discharge || {}, a.expected_date ? { expected: a.expected_date } : {}, a.note ? { note: a.note } : {}); logBed(B.bed, `出院準備：${a.expected_date ? "預計 " + md(a.expected_date) : ""}${a.note ? " " + a.note : ""}`); break; }
+    case "add_note": logBed(bedNo, String(a.text)); break;
+    case "set_check": { const B = bed(bedNo); B.checks[today] = B.checks[today] || {}; B.checks[today][a.item] = a.value; break; }
+    case "add_bed": { const B = bed(bedNo); B.active = true; delete B.archivedAt; logBed(B.bed, "新增床位"); break; }
+  }
+}
+function resolveAsk(a, apply) {
+  if (apply) { if (!Q.snap) Q.snap = JSON.stringify(S); applyBatch([a]); Q.applied.push(a); }
+  Q.actions = Q.actions.filter(x => x !== a);
+  if (!Q.actions.length && !Q.unclear) { const done = Q.applied; closeSheet(); if (done.length) toastApplied(done); return; }
+  renderSheet();
+}
+function renderSheet() {
+  const el = document.getElementById("sheet");
+  if (!Q.open) { el.hidden = true; return; }
+  el.hidden = false;
+  const listening = dictTarget === "quick" && dictState !== "idle";
+  const inner = h("div", { class: "inner" },
+    h("div", { class: "row" }, h("h2", null, "隨口更新"), h("span", { class: "spacer" }), h("button", { class: "btn small", onclick: closeSheet }, "關閉")),
+    h("div", { class: "progress" }, "直接說，停下來 2 秒會自動送出。AI 會自己判斷是哪一類（抽血、影像、給藥、管路、會診……）並直接更新。例如：「8 床兩點要抽血追蹤 K」「12 床 trough 抽完了」「15 床 Foley 今天換了」「8 床社工來過了」「15 床補發交給下一班」。"),
+    dict ? h("div", { class: "row" },
+      h("button", { class: "btn " + (listening ? "" : "primary"), onclick: () => {
+        if (listening) { dict.stop().catch(() => {}); return; }
+        if (dict.active()) return;
+        dictTarget = "quick"; Q.actions = null;
+        dict.start().catch(() => { dictTarget = "transcript"; renderSheet(); });
+        renderSheet();
+      } }, h("span", { class: "rec" + (listening ? " on" : "") }, h("span", { class: "dot" }), listening ? "說完了" : "開始說")),
+      h("span", { class: "progress" }, listening ? "正在聽…停 2 秒自動送出" : "")) : null,
+    h("div", { id: "q-partial", class: "partial", "aria-live": "polite" }),
+    h("textarea", { class: "input", id: "q-text", "aria-label": "要更新的內容", placeholder: "也可以直接打字", value: Q.text, oninput: e => { Q.text = e.target.value; } }),
+    h("div", { class: "row" }, h("span", { class: "spacer" }),
+      h("button", { class: "btn primary", disabled: Q.busy || listening, onclick: quickAnalyze }, Q.busy ? "AI 判斷中…" : "送出")),
+    Q.error ? h("div", { class: "confirm-needed" }, Q.error) : null,
+    Q.unclear ? h("div", { class: "confirm-needed" }, Q.unclear) : null,
+    Q.applied && Q.applied.length ? h("div", { class: "card" },
+      h("div", { class: "row" }, h("h3", null, `已自動更新 ${Q.applied.length} 項`), h("span", { class: "spacer" }),
+        Q.snap ? h("button", { class: "btn small", onclick: () => { const sn = Q.snap; Q.snap = null; Q.applied = []; undoQuick(sn); renderSheet(); } }, "復原") : null),
+      h("ul", { style: "margin:0;padding-left:18px" }, Q.applied.map(a => h("li", null, a.description || a.type)))) : null,
+    Q.actions && Q.actions.length ? h("div", { class: "card" },
+      h("h3", null, "這幾項 AI 不確定，按一下決定"),
+      Q.actions.map(a => h("div", { class: "act" },
+        h("div", { style: "flex:1" },
+          h("div", { class: "what" }, a.description || a.type),
+          h("div", { class: "confirm-needed" }, (validAction(a) ? "要確認：" : "無法套用：") + (a.confirmation_reason || "內容不確定"))),
+        h("div", { class: "row" },
+          validAction(a) ? h("button", { class: "btn small primary", onclick: () => resolveAsk(a, true) }, "套用") : null,
+          h("button", { class: "btn small", onclick: () => resolveAsk(a, false) }, "略過"))))) : null);
+  el.replaceChildren(inner);
+}
+
+/* ---------- AI extraction ---------- */
+function bedRecordsText() {
+  const lines = [];
+  for (const b of activeBeds().map(x => S.beds[x])) {
+    const parts = [];
+    b.lines.filter(l => !l.closed).forEach(l => parts.push(`管路 ${l.name}${l.site ? "（" + l.site + "）" : ""} 置放 ${l.inserted || "?"}${l.intervalDays ? "，每 " + l.intervalDays + " 天換" : ""}`));
+    b.consults.filter(c => c.status !== "closed").forEach(c => parts.push(`會診 ${c.name}：${c.reason || ""}（${CONSULT_ST[c.status]}）`));
+    b.apps.filter(a => a.status !== "done").forEach(a => parts.push(`${APP_KIND[a.kind] || "申請"} ${a.name}（${APP_ST[a.status]}）`));
+    if (b.discharge?.expected) parts.push(`預計出院 ${b.discharge.expected}`);
+    if (parts.length) lines.push(`${b.bed} 床：${parts.join("；")}`);
+  }
+  return lines.length ? lines.join("\n") : "無";
+}
+function buildPrompt() {
+  const today = S.shift.date || dstr();
+  return `你是協助臨床新進護理師整理交班內容的助手。你要把交班逐字稿整理成兩樣東西：
+1. 任務卡（tasks）：每一床要做、要追蹤的事，APP 會依此提醒。
+2. 床位檔案更新建議（record_updates）：需要跨日保存的資料，例如管路置放日、會診進度、申請進度、出院準備。
+新人會逐條確認你的結果，所以寧可標「需確認」，也不要猜。
+
+### 班別資訊
+- 今天日期：${today}（星期${WK[new Date(today + "T12:00:00").getDay()]}）
+- 接班時間：${S.shift.start}；下班時間：${S.shift.end}
+
+### 目前床位檔案（已存在的資料，不要重複新增）
+${bedRecordsText()}
+
+### 每日固定檢核項目
+請特別留意逐字稿是否提到以下 10 類，提到就建立任務卡（category 用括號內的值）：
+1. 管路更換（line_change） 2. 藥物補發（med_refill） 3. 抽血檢驗（lab） 4. 影像檢查（imaging，如 CXR、CT） 5. 檢查前後生命徵象（vital_signs） 6. 禁食（npo） 7. 表單（form） 8. 輔具申請（assistive_device） 9. 出院準備（discharge_prep） 10. 會診（consult：社工或其他科；追蹤原因、醫師是否已來診、是否已回覆）
+其他事情用 medication、notify_physician、nursing_care、safety_alert、family_communication、other。
+
+### 任務卡規則
+1. 一件事一張卡；重複提到只列一次。
+2. 只寫床號。病人姓名、病歷號一律不寫進任何欄位（source_quote 中的姓名換成「○○」）。聽不出床號的內容放進 unassigned_notes。
+3. 今天的事 due_date 填 null；「明天」「後天」「週五」換算成 YYYY-MM-DD。
+4. 時間：明確時刻 → fixed（24 小時制，依接班時間判斷上下午，無法判斷就標需確認）；頻次 q2h 等 → recurring 填 interval_hours，有提到上一次時間就推算下一次填 start_time；「等…出來」「如果…就…」「看會診醫師來了沒」→ conditional，條件寫進 condition；有警戒值的觀察 → continuous，警戒值寫進 condition，priority high；今天要完成但沒有時刻 → within_shift。
+5. 抽血、影像檢查做完後，另建一張 conditional 卡「追蹤 ○○ 報告」，condition「報告出來」。
+6. 禁食：fixed 卡，時間為開始禁食時刻，lead_minutes 30；從明天凌晨開始則 due_date 填明天。
+7. 檢查前後生命徵象：時間跟著檢查；只知道「檢查前要量」用 conditional，condition「送檢查前」。
+8. 會診：建立 conditional 卡追蹤「醫師是否已來診／已回覆」，並在 record_updates 新增或更新會診紀錄。
+9. 優先級 high：有時刻的給藥與抽血、禁食、警戒值、跌倒／約束等安全事項、要通知醫師、今天到期的管路更換；medium：今天要完成的處置、表單、報告追蹤、會診追蹤、衛教；low：有空再做、未來日期的事。
+10. source_quote 逐字引用，不改寫。
+11. 藥名、劑量、途徑、數值、時間、日期、床號只要不清楚、矛盾或不完整，needs_confirmation 設 true 並在 confirmation_reason 說明。不要補上逐字稿沒說的劑量、頻次或管路更換週期。疑似語音辨識錯字的藥名可寫出你的判斷，但必須標需確認。
+12. teaching_tip 只寫廣為接受的基本護理常規，一句話 30 字內；沒把握填 null；不寫劑量建議。
+
+### 床位檔案更新規則
+1. 管路（line）：聽到置放日、部位 → add 或 update；拔除 → close。change_interval_days 只有逐字稿明說才填，否則 null。
+2. 會診（consult）：新開 → add，status requested；醫師已來 → update，visited；已回覆 → replied；不用再追 → close。name 填科別或職類（例如「社工」）。
+3. 申請（application）：表單、輔具、藥物補發 → 填 application_kind（form / assistive_device / med_refill）；待送 pending、已送 submitted、完成 done。
+4. 出院準備（discharge）：預計出院日填 expected_date，還缺的事寫在 note。
+5. 與目前床位檔案相同的內容不要再 add；狀態有變才 update。每筆附 source_quote。
+6. 與工作無關的閒聊不要列入。
+
+### 輸出
+只回傳 JSON，不要任何說明文字或 Markdown，格式：
+{"tasks":[{"bed":"12","category":"lab","content":"…","due_date":null,"time_type":"fixed","time":"14:00","interval_hours":null,"start_time":null,"condition":null,"lead_minutes":15,"priority":"high","completion_criteria":"…","source_quote":"…","needs_confirmation":false,"confirmation_reason":null,"teaching_tip":null}],
+ "record_updates":[{"bed":"12","record_type":"line","action":"add","name":"Foley","application_kind":null,"site":null,"inserted_date":"2026-11-18","change_interval_days":null,"reason":null,"requested_date":null,"status":null,"expected_date":null,"note":null,"source_quote":"…","needs_confirmation":false,"confirmation_reason":null}],
+ "unassigned_notes":[]}
+
+### 交班逐字稿
+<transcript>
+${S.transcript.trim() ? S.transcript : "（沒有逐字稿，請只依照片整理）"}
+</transcript>${photos.length ? `
+
+### 附上的照片
+共 ${photos.length} 張，是交班單、白板或醫囑單的照片。請把照片上的內容和逐字稿一起整理。
+- 照片上的病人姓名、病歷號、身分證字號一律不要寫進任何欄位。
+- 從照片讀到的內容，source_quote 寫「照片：」加上照片上的原文（姓名換成「○○」）。
+- 手寫字看不清楚時，needs_confirmation 設 true，confirmation_reason 寫「照片字跡不清」並說明哪裡不清楚。` : ""}`;
+}
+let photos = [];
+let analyzing = false, aiError = "";
+async function analyze() {
+  if (!S.transcript.trim() && !photos.length) { aiError = "請先錄音、貼上交班內容，或拍照上傳。"; render(); return; }
+  if (!sampler) { aiError = "這個畫面目前無法呼叫 AI。請在 claude.ai 開啟本頁，或在「今日任務」用「新增任務」手動建立。"; render(); return; }
+  if (!S.shift.date) S.shift.date = dstr();
+  analyzing = true; aiError = ""; render();
+  try {
+    const out = await sampler.json(buildPrompt(), photos.length ? { modelTier: "default", cache: false, images: photos.map(p => p.blob) } : { modelTier: "default", cache: false });
+    photos.forEach(p => URL.revokeObjectURL(p.url)); photos = [];
+    const tasks = Array.isArray(out?.tasks) ? out.tasks : [];
+    const recs = Array.isArray(out?.record_updates) ? out.record_updates : [];
+    S.drafts.tasks.push(...tasks.map(x => Object.assign(makeTaskDraft(x))));
+    S.drafts.records.push(...recs.map(r => Object.assign({ id: uid() }, r)));
+    S.drafts.unassigned.push(...(Array.isArray(out?.unassigned_notes) ? out.unassigned_notes.map(String) : []));
+    S.tab = "review";
+    toastInfo(`AI 整理出 ${tasks.length} 件任務、${recs.length} 筆床位檔案更新，請逐條確認。`);
+  } catch (e) {
+    aiError = e?.code === "not_granted" ? "沒有允許本頁使用 AI。可在頁面的權限選單開啟，或改用手動新增。"
+      : e?.code === "rate_limited" ? "AI 使用量已達上限，請稍後再試。"
+      : e?.code === "invalid_json" ? "AI 回傳的格式不正確，請再按一次分析。"
+      : e?.code === "image_rejected" ? "有照片無法讀取，請換一張或改用 JPEG／PNG。"
+      : e?.code === "images_unavailable" ? "這個畫面不能送照片給 AI，請改用錄音或打字。"
+      : "分析失敗，請再試一次。";
+  }
+  analyzing = false; save(); render();
+}
+function makeTaskDraft(x) {
+  return { id: uid(), bed: String(x.bed ?? ""), category: CAT[x.category] ? x.category : "other", content: String(x.content ?? ""),
+    dueDate: x.due_date || null, time_type: TT[x.time_type] ? x.time_type : "within_shift", time: x.time || null,
+    interval_hours: x.interval_hours ?? null, start_time: x.start_time || null, condition: x.condition || null,
+    lead_minutes: Number.isFinite(+x.lead_minutes) ? +x.lead_minutes : 15, priority: PRI[x.priority] ? x.priority : "medium",
+    remindEvery: Number(x.remindEvery || x.remind_every_minutes) || null,
+    completion_criteria: String(x.completion_criteria ?? ""), source_quote: String(x.source_quote ?? ""),
+    needs_confirmation: !!x.needs_confirmation, confirmation_reason: x.confirmation_reason || null, teaching_tip: x.teaching_tip || null };
+}
+
+/* apply a record update draft */
+function applyRecord(r) {
+  const b = bed(r.bed); const today = S.shift.date || dstr();
+  const find = (arr) => arr.find(x => r.name && x.name && (x.name.toLowerCase().includes(r.name.toLowerCase()) || r.name.toLowerCase().includes(x.name.toLowerCase())));
+  if (r.record_type === "line") {
+    const ex = find(b.lines.filter(l => !l.closed));
+    if (r.action === "close") { if (ex) { ex.closed = true; logBed(b.bed, `${ex.name} 已移除`); } }
+    else if (ex && r.action === "update") { if (r.site) ex.site = r.site; if (r.inserted_date) ex.inserted = r.inserted_date; if (r.change_interval_days) ex.intervalDays = r.change_interval_days; logBed(b.bed, `更新管路 ${ex.name}`); }
+    else { b.lines.push({ id: uid(), name: r.name || "管路", site: r.site || "", inserted: r.inserted_date || today, intervalDays: r.change_interval_days || null, closed: false }); logBed(b.bed, `新增管路 ${r.name || ""}`); }
+  } else if (r.record_type === "consult") {
+    const ex = find(b.consults.filter(c => c.status !== "closed"));
+    if (ex && r.action !== "add") { ex.status = r.action === "close" ? "closed" : (r.status && CONSULT_ST[r.status] ? r.status : ex.status); if (r.reason) ex.reason = r.reason; logBed(b.bed, `${ex.name}會診 → ${CONSULT_ST[ex.status]}`); }
+    else { b.consults.push({ id: uid(), name: r.name || "會診", reason: r.reason || "", requested: r.requested_date || today, status: CONSULT_ST[r.status] ? r.status : "requested" }); logBed(b.bed, `新增${r.name || ""}會診`); }
+  } else if (r.record_type === "application") {
+    const ex = find(b.apps.filter(a => a.status !== "done"));
+    if (ex && r.action !== "add") { ex.status = r.action === "close" ? "done" : (APP_ST[r.status] ? r.status : ex.status); logBed(b.bed, `${ex.name} → ${APP_ST[ex.status]}`); }
+    else { b.apps.push({ id: uid(), kind: APP_KIND[r.application_kind] ? r.application_kind : "form", name: r.name || "申請", requested: r.requested_date || today, status: APP_ST[r.status] ? r.status : "pending" }); logBed(b.bed, `新增申請 ${r.name || ""}`); }
+  } else if (r.record_type === "discharge") {
+    b.discharge = Object.assign(b.discharge || {}, { expected: r.expected_date || b.discharge?.expected || "", note: r.note || b.discharge?.note || "" });
+    logBed(b.bed, `出院準備：預計 ${md(b.discharge.expected) || "未定"}`);
+  }
+}
+
+/* ---------- example data ---------- */
+function exampleState() {
+  const st = blank(); S = st;
+  const today = dstr(), y = addDays(today, -1);
+  S.example = true;
+  S.shift = { date: today, start: "08:00", end: "16:00", started: true };
+  S.transcript = "12 床肺炎，vanco 下午兩點要抽 trough，抽完才能給。早上有抽 CBC，報告還沒看。今天有照 CXR，報告記得追。IV 左手是前天打的。他有點喘，SpO2 掉到 92 以下要叫 R。\n8 床明天出院，衛教還沒做，家屬三點會來。輪椅申請單還沒送，社工昨天有會，原因是出院後照顧安排，社工還沒來。\n15 床明天早上做 CT，半夜十二點開始禁食，送檢查前要量 vital sign。止痛藥快沒了，要記得補發。";
+  const b8 = bed("8"), b12 = bed("12"), b15 = bed("15");
+  b12.lines.push({ id: uid(), name: "週邊靜脈導管", site: "左手", inserted: addDays(today, -2), intervalDays: 2, closed: false });
+  b15.lines.push({ id: uid(), name: "Foley", site: "", inserted: addDays(today, -7), intervalDays: 14, closed: false });
+  b8.consults.push({ id: uid(), name: "社工", reason: "出院後照顧安排", requested: y, status: "requested" });
+  b8.apps.push({ id: uid(), kind: "assistive_device", name: "輪椅申請單", requested: today, status: "pending" });
+  b8.discharge = { expected: addDays(today, 1), note: "出院衛教、輪椅" };
+  const T = (o, extra = {}) => { const t = makeTask(o); Object.assign(t, extra); S.tasks.push(t); return t; };
+  T({ bed: "12", category: "lab", content: "抽 Vancomycin trough，抽完才能給藥", time_type: "fixed", time: "14:00", priority: "high", completion_criteria: "已抽血送檢並給藥", source_quote: "vanco 下午兩點要抽 trough，抽完才能給", teaching_tip: "Trough 要在下一劑給藥前抽，抽完再給藥" });
+  T({ bed: "12", category: "lab", content: "追蹤 CBC 報告", time_type: "conditional", condition: "報告出來", priority: "medium", completion_criteria: "已看報告，異常已通知醫師", source_quote: "早上有抽 CBC，報告還沒看" });
+  T({ bed: "12", category: "imaging", content: "追蹤 CXR 報告", time_type: "conditional", condition: "報告出來", priority: "medium", completion_criteria: "已看報告", source_quote: "今天有照 CXR，報告記得追" });
+  T({ bed: "12", category: "safety_alert", content: "SpO₂ < 92% 通知住院醫師", time_type: "continuous", condition: "SpO₂ < 92%", priority: "high", completion_criteria: "持續監測", source_quote: "SpO2 掉到 92 以下要叫 R" });
+  T({ bed: "12", category: "lab", content: "追蹤痰液培養報告", time_type: "conditional", condition: "報告出來", priority: "medium", completion_criteria: "已看報告" }, { origin: addDays(today, -3), created: addDays(today, -3) });
+  T({ bed: "8", category: "discharge_prep", content: "出院衛教（家屬 15:00 到）", time_type: "fixed", time: "15:00", lead_minutes: 30, priority: "medium", completion_criteria: "衛教完成並記錄", source_quote: "8 床明天出院，衛教還沒做，家屬三點會來" });
+  T({ bed: "15", category: "npo", content: "CT 前禁食，00:00 開始", dueDate: addDays(today, 1), time_type: "fixed", time: "00:00", lead_minutes: 30, priority: "high", completion_criteria: "已告知病人並掛禁食牌", source_quote: "半夜十二點開始禁食" });
+  T({ bed: "15", category: "vital_signs", content: "CT 送檢前量生命徵象", dueDate: addDays(today, 1), time_type: "conditional", condition: "送檢查前", priority: "medium", completion_criteria: "已測量並記錄", source_quote: "送檢查前要量 vital sign" });
+  T({ bed: "15", category: "med_refill", content: "止痛藥補發", time_type: "within_shift", priority: "medium", completion_criteria: "藥已補到", source_quote: "止痛藥快沒了，要記得補發", needs_confirmation: true, confirmation_reason: "藥名沒說，請對照醫囑" });
+  const done = T({ bed: "12", category: "medication", content: "08:00 給抗生素", time_type: "fixed", time: "08:00", priority: "high", completion_criteria: "已給藥" });
+  done.status = "done"; done.doneAt = Date.now() - 4 * HOUR; done.doneDate = today;
+  autoTasks();
+  for (const t of S.tasks) schedule(t);
+  b12.checks[today] = { lab: "todo", imaging: "todo", line_change: "todo", med_refill: "none", npo: "none", form: "none", assistive_device: "none", discharge_prep: "none", consult: "none", vital_signs: "none" };
+  logBed("8", "社工會診已申請（範例）");
+  return st;
+}
+
+/* ---------- rendering ---------- */
+const view = () => document.getElementById("view");
+function taskTimeText(t) {
+  const now = Date.now();
+  if (isFuture(t)) return `${md(t.dueDate)}（${WK[new Date(t.dueDate + "T12:00:00").getDay()]}）${t.time ? " " + t.time : ""}`;
+  switch (t.time_type) {
+    case "fixed": return t.due ? hm(t.due) : (t.time || "");
+    case "recurring": return t.cycleDone ? `每 ${t.interval_hours} 小時｜本班已完成` : `每 ${t.interval_hours} 小時｜下次 ${t.due ? hm(t.due) : "—"}`;
+    case "conditional": return `等：${t.condition || "條件"}`;
+    case "within_shift": return "本班內";
+    case "continuous": return `持續注意：${t.condition || ""}`;
+  }
+  return "";
+}
+function taskRow(t, opts = {}) {
+  const now = Date.now();
+  const st = t.status === "pending" ? stageOf(t, now) : null;
+  const overdue = st === "o30" || st === "o15" || (st === "due" && t.time_type !== "conditional");
+  const cd = carryDays(t);
+  const el = h("div", { class: `task p-${t.priority}${t.status === "done" ? " done" : ""}${st === "o30" ? " overdue" : ""}` },
+    h("div", { class: "stripe" }),
+    h("div", { class: "body" },
+      h("div", { class: "content" }, opts.showBed ? h("span", { class: "bedno" }, t.bed) : null, opts.showBed ? " " : null, t.content),
+      h("div", { class: "chips" },
+        h("span", { class: "chip time" }, taskTimeText(t)),
+        h("span", { class: "chip" }, CAT[t.category]),
+        h("span", { class: "chip" }, "優先 " + PRI[t.priority]),
+        cd >= 1 ? h("span", { class: "chip carry" + (cd >= 3 ? " long" : "") }, `延續第 ${cd + 1} 天`) : null,
+        overdue ? h("span", { class: "chip warn" }, STAGE_TXT[st]) : null,
+        t.needs_confirmation ? h("span", { class: "chip warn" }, "需確認") : null,
+        t.handedOff ? h("span", { class: "chip" }, "已交給下一班" + (t.handoffNote ? "：" + t.handoffNote : "")) : null,
+        t.afterShift ? h("span", { class: "chip warn" }, "交班後由我補完") : null,
+        t.wasHandedOff && t.status === "pending" ? h("span", { class: "chip carry" }, "前一班已交出，請確認是否已完成") : null,
+        t.status === "pending" && t.nextRemind ? h("span", { class: "chip" }, `下次提醒 ${hm(t.nextRemind)}`) : null,
+        t.status === "done" ? h("span", { class: "chip ok" }, "完成 " + (t.doneAt ? hm(t.doneAt) : "")) : null),
+      (t.source_quote || t.teaching_tip || t.completion_criteria || t.confirmation_reason) ? h("details", { class: "more" },
+        h("summary", null, "細節"),
+        t.confirmation_reason ? h("div", null, "要確認：" + t.confirmation_reason) : null,
+        t.completion_criteria ? h("div", null, "完成條件：" + t.completion_criteria) : null,
+        t.source_quote ? h("div", { class: "quote" }, "交班原句：「" + t.source_quote + "」") : null,
+        t.teaching_tip ? h("div", null, "小提醒：" + t.teaching_tip) : null) : null,
+      t.status === "pending" && !isFuture(t) ? h("div", { class: "row" },
+        t.time_type === "conditional"
+          ? [h("button", { class: "btn small primary", onclick: () => complete(t) }, "已處理完成"), h("button", { class: "btn small", onclick: () => notYet(t) }, "還沒")]
+          : t.time_type === "continuous"
+            ? [h("button", { class: "btn small", onclick: () => stopTask(t) }, "不用再注意")]
+            : [h("button", { class: "btn small primary", onclick: () => complete(t), disabled: t.cycleDone }, "完成")],
+        t.time_type !== "continuous" && !t.handedOff && !t.afterShift ? remindSelect(t) : null,
+        t.time_type === "recurring" ? h("button", { class: "btn small", onclick: () => stopTask(t) }, "停止此週期") : null,
+        h("button", { class: "btn small", onclick: () => handOff(t) }, t.handedOff ? "取消交班" : "交給下一班"),
+        h("button", { class: "btn small danger", onclick: () => { S.tasks = S.tasks.filter(x => x !== t); save(); render(); } }, "刪除")) : null,
+      t.handedOff && t.status === "pending" ? h("label", { class: "f" }, "交班備註（給下一班）", h("input", { value: t.handoffNote || "", placeholder: "例：已抽血，等報告；家屬 3 點會來", onchange: e => { t.handoffNote = e.target.value; save(); } })) : null));
+  return el;
+}
+function remindSelect(t, onPick) {
+  return h("label", { class: "remind" }, "提醒",
+    h("select", { "aria-label": "提醒間隔", onchange: e => { const v = +e.target.value || null; if (onPick) onPick(v); else setEvery(t, v); } },
+      h("option", { value: "", selected: !t.remindEvery }, `預設（每 ${S.settings?.every || 30} 分）`),
+      REMIND_OPTS.map(m => h("option", { value: m, selected: Number(t.remindEvery) === m }, m < 60 ? `每 ${m} 分` : `每 ${m / 60} 小時`))));
+}
+
+function renderBoard() {
+  const b = document.getElementById("board"); b.replaceChildren();
+  const d = S.shift.date ? new Date(S.shift.date + "T12:00:00") : new Date();
+  const pend = S.tasks.filter(t => t.status === "pending" && t.due);
+  const next = pend.sort((a, c) => a.due - c.due).find(t => t.due >= Date.now() - 30 * MIN);
+  b.append(h("h1", null, "交班小幫手"),
+    h("div", { class: "meta" },
+      h("span", null, "日期 ", h("b", null, `${d.getMonth() + 1}/${d.getDate()}（${WK[d.getDay()]}）`)),
+      h("span", null, "班別 ", h("b", null, `${S.shift.start}–${S.shift.end}`)),
+      h("span", null, "負責 ", h("b", null, activeBeds().length), " 床"),
+      next ? h("span", null, "下一件 ", h("b", null, hm(next.due)), ` ${next.bed} 床`) : null,
+      syncChip()));
+}
+function syncChip() {
+  if (mode === "local") return h("span", { class: "sync" + (cloud.localWhy ? " bad" : "") }, cloud.localWhy ? "只存在這台裝置（無雲端權限）" : "未登入：只存在這台裝置");
+  if (mode !== "cloud") return null;
+  if (S.example) return h("span", { class: "sync" }, "範例資料不存檔");
+  const t = { saving: "雲端存檔中…", saved: `已存到雲端 ${cloud.savedAt ? hm(cloud.savedAt) : ""}`, error: "雲端存檔失敗，稍後自動重試", noperm: "沒有存檔權限", full: "資料太多，雲端存不下", offline: "暫時連不上雲端" }[cloud.status] || "已登入，自動存到雲端";
+  return h("span", { class: "sync" + (["error", "noperm", "full", "offline"].includes(cloud.status) ? " bad" : "") }, t);
+}
+function renderBanners() {
+  const box = document.getElementById("banners"); box.replaceChildren();
+  if (cloud.status === "full") box.append(h("div", { class: "banner" }, h("p", null, "雲端存不下了：請到「床位與每日檢核」封存已出院的床位，或到「交班錄音」清空交班逐字稿。")));
+  if (cloud.status === "noperm") box.append(h("div", { class: "banner" }, h("p", null, "你目前只有檢視權限，資料無法存到雲端。請網頁擁有者在「分享」中把你設為可參與（Contributor）以上。")));
+  if (mode === "local" && cloud.localWhy) {
+    let armed = false;
+    const clr = h("button", { class: "btn small danger", onclick: () => {
+      if (!armed) { armed = true; clr.textContent = "再按一次，刪除這台裝置上的資料"; return; }
+      try { localStorage.removeItem(KEY); } catch (e) {} S = Object.assign(blank(), { tab: "today" }); render();
+    } }, "清除這台裝置的資料");
+    box.append(h("div", { class: "banner" },
+      h("p", null, "你的帳號沒有雲端存檔權限（不在網頁擁有者的組織內），資料改存在這台裝置的瀏覽器，換手機或電腦就看不到。共用電腦用完請清除。"), clr));
+  }
+  if (cloud.migrate) box.append(h("div", { class: "banner newday" },
+    h("p", null, `這台裝置有登入前留下的資料（${Object.values(cloud.migrate.beds || {}).filter(b => b.active).length} 床）。要存到你的帳號嗎？`),
+    h("button", { class: "btn primary", onclick: () => { const m = cloud.migrate; cloud.migrate = null; S = Object.assign(blank(), m, { tab: S.tab }); try { localStorage.removeItem(KEY); } catch (e) {} save(); render(); } }, "存到我的帳號"),
+    h("button", { class: "btn", onclick: () => { cloud.migrate = null; try { localStorage.removeItem(KEY); } catch (e) {} render(); } }, "不要，刪除這台裝置的資料")));
+  if (BG.desk?.notification && BG.notif === "prompt") box.append(h("div", { class: "banner" },
+    h("p", null, "要讓視窗在背景時也跳出系統通知嗎？"),
+    h("button", { class: "btn primary", onclick: () => enableBackground() }, "開啟背景提醒")));
+  const nU = inReview() ? undecided().length : 0;
+  if (nU && S.tab !== "summary") box.append(h("div", { class: "banner review" },
+    h("p", null, `下班前檢查：今天還有 ${nU} 件沒確認是否做完。`),
+    h("button", { class: "btn primary", onclick: () => { S.tab = "summary"; save(); render(); } }, "開始檢查")));
+  const nM = (S.makeups || []).filter(m => !m.done).length;
+  if (nM && S.tab !== "summary") box.append(h("div", { class: "banner" },
+    h("p", null, `你有 ${nM} 件交班後要補完的事。`),
+    h("button", { class: "btn", onclick: () => { S.tab = "summary"; save(); render(); } }, "查看")));
+  if (S.example) box.append(h("div", { class: "banner example" },
+    h("p", null, "目前顯示的是範例資料（3 床），提醒不會響。看完後清除範例，開始你自己的班。"),
+    h("button", { class: "btn primary", onclick: () => { S = blank(); S.tab = "record"; save(); render(); } }, "清除範例，開始使用")));
+  else if (S.shift.date !== dstr() || !S.shift.started) {
+    const carry = S.tasks.filter(t => t.status === "pending").length;
+    box.append(h("div", { class: "banner newday" },
+      h("p", null, S.shift.date ? `新的一天。按「開始今天的班」後，${carry} 件未完成的任務和床位檔案會延續過來，並啟動提醒。` : "第一次使用：設定班別後按「開始今天的班」。"),
+      h("button", { class: "btn primary", onclick: () => { S.tab = "record"; render(); } }, "設定今天的班")));
+  }
+}
+function renderTabs() {
+  const t = document.getElementById("tabs"); t.replaceChildren();
+  const nReview = S.drafts.tasks.length + S.drafts.records.length;
+  const nEnd = (inReview() ? undecided().length : 0) + (S.makeups || []).filter(m => !m.done).length;
+  const tabs = [["today", "今日任務"], ["beds", "床位與每日檢核"], ["record", "交班錄音"], ["review", "確認", nReview], ["summary", "下班與交班", nEnd]];
+  for (const [k, label, n] of tabs) t.append(h("button", { class: "tab", role: "tab", "aria-selected": S.tab === k ? "true" : "false", onclick: () => { S.tab = k; save(); render(); } }, label, n ? h("span", { class: "count" }, n) : null));
+}
+
+function renderToday(v) {
+  const now = Date.now();
+  const pending = S.tasks.filter(t => t.status === "pending" && !isFuture(t));
+  const timed = pending.filter(t => t.due && t.time_type !== "continuous" && !t.cycleDone).sort((a, b) => a.due - b.due);
+  const red = timed.filter(t => stageOf(t, now) === "o30" || stageOf(t, now) === "o15");
+  const carried = pending.filter(t => carryDays(t) >= 1);
+  if (sampler) v.append(h("button", { class: "btn primary saybar", onclick: openQuick },
+    h("span", { class: "mic", "aria-hidden": "true" }),
+    h("span", null, h("b", null, dict ? "說一句，自動歸類" : "打一句，自動歸類"), h("small", null, "例：「8 床兩點抽血追蹤 K」「12 床 CXR 報告正常」"))));
+  v.append(h("div", { class: "row" }, h("h2", null, "接下來要做"), h("span", { class: "spacer" }),
+    h("button", { class: "btn", onclick: () => { S.drafts.tasks.unshift(makeTaskDraft({ bed: S.bedSel || "", time_type: "within_shift", priority: "medium" })); S.tab = "review"; render(); } }, "＋ 新增任務")));
+  if (red.length) v.append(h("div", { class: "card" }, h("h3", { style: "color:var(--high)" }, `逾時未完成 ${red.length} 件`), red.map(t => taskRow(t, { showBed: true }))));
+  const upcoming = timed.filter(t => !red.includes(t)).slice(0, 6);
+  v.append(h("div", { class: "card" }, upcoming.length ? upcoming.map(t => taskRow(t, { showBed: true })) : h("div", { class: "empty" }, "目前沒有排定時間的任務。")));
+  if (carried.length) v.append(h("div", { class: "card" }, h("h3", null, `前幾天延續下來 ${carried.length} 件`), carried.map(t => taskRow(t, { showBed: true }))));
+
+  v.append(h("h2", null, "各床任務"));
+  const beds = activeBeds();
+  if (!beds.length) v.append(h("div", { class: "card empty" }, "還沒有任何床位。到「交班錄音」錄下交班，或在「床位與每日檢核」新增床位。"));
+  for (const b of beds) {
+    const ts = S.tasks.filter(t => t.bed === b && (t.status === "pending" || t.doneDate === S.shift.date));
+    const today = ts.filter(t => !isFuture(t)).sort((x, y) => (x.status === "done") - (y.status === "done") || (x.due ?? 9e15) - (y.due ?? 9e15));
+    const fut = ts.filter(t => isFuture(t) && t.status === "pending");
+    const ck = checkSummary(b);
+    v.append(h("div", { class: "card" },
+      h("div", { class: "row" }, h("span", { class: "bedno" }, b + " 床"), h("span", { class: "progress" }, `每日檢核 ${ck.checked}/10`, ck.todo ? `，${ck.todo} 項需處理` : ""), h("span", { class: "spacer" }),
+        h("button", { class: "btn small", onclick: () => { S.bedSel = b; S.tab = "beds"; render(); } }, "檢核與檔案")),
+      today.length ? today.map(t => taskRow(t)) : h("div", { class: "progress" }, "今天沒有任務。"),
+      fut.length ? h("details", { class: "more" }, h("summary", null, `之後的日期 ${fut.length} 件`), fut.map(t => taskRow(t))) : null));
+  }
+}
+
+function checkVal(b, key) {
+  const today = S.shift.date || dstr();
+  const pend = S.tasks.filter(t => t.bed === b && t.category === key && t.status === "pending" && !isFuture(t)).length;
+  if (pend) return { s: "todo", n: pend };
+  const v = S.beds[b]?.checks?.[today]?.[key];
+  const doneToday = S.tasks.some(t => t.bed === b && t.category === key && t.doneDate === today);
+  if (v === "done" || (doneToday && v !== "none")) return { s: "done" };
+  if (v === "none") return { s: "none" };
+  return { s: "unset" };
+}
+function checkSummary(b) {
+  let checked = 0, todo = 0;
+  for (const k of CHECK_ITEMS) { const v = checkVal(b, k); if (v.s !== "unset") checked++; if (v.s === "todo") todo++; }
+  return { checked, todo };
+}
+
+/* ---------- batch beds + per-item detail panel ---------- */
+const BULK = { text: "" };
+const CK = { key: null, text: "", line: null };
+function parseBeds(str) {
+  const out = [];
+  String(str || "").replace(/[床號]/g, " ").replace(/\s*(?:-|~|～|－|–|到|至)\s*/g, "-").split(/[,，、；;\s]+/).forEach(tok => {
+    tok = tok.trim().replace(/^-+|-+$/g, ""); if (!tok) return;
+    const m = tok.match(/^([A-Za-z]*)(\d+)-\1?(\d+)$/i);
+    if (m) {
+      let a = +m[2], b = +m[3]; if (b < a) [a, b] = [b, a];
+      if (b - a > 60) { out.push(m[1] + m[2], m[1] + m[3]); return; }
+      for (let i = a; i <= b; i++) out.push(m[1] + String(i).padStart(m[2].length, "0"));
+    } else out.push(tok);
+  });
+  return [...new Set(out)].filter(x => x.length <= 12);
+}
+function addBedsBulk() {
+  const list = parseBeds(BULK.text);
+  if (!list.length) { toastInfo("請輸入床號，例如：8, 12, 15-18"); return; }
+  const added = [], had = [];
+  for (const n of list) { const ex = S.beds[n]?.active; const B = bed(n); if (ex) had.push(n); else { B.active = true; delete B.archivedAt; logBed(n, "新增床位"); added.push(n); } }
+  if (!S.bedSel || !S.beds[S.bedSel]?.active) S.bedSel = added[0] || had[0];
+  BULK.text = ""; save(); render();
+  toastInfo(`新增 ${added.length} 床${added.length ? "：" + added.join("、") : ""}${had.length ? `（${had.join("、")} 已在清單）` : ""}`);
+}
+const ZH = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
+function parseTime(text) {
+  const m = String(text || "").match(/(早上|上午|中午|下午|晚上|半夜|午夜|凌晨)?\s*(\d{1,2}|十[一二]?|[一二兩三四五六七八九])\s*(?:[:：]\s*(\d{2})|點\s*(半|\d{1,2}\s*分?)?)/);
+  if (!m) return null;
+  let hr = /\d/.test(m[2]) ? +m[2] : ZH[m[2]];
+  let mi = m[3] ? +m[3] : m[4] === "半" ? 30 : m[4] ? parseInt(m[4]) : 0;
+  if (hr > 23 || mi > 59) return null;
+  if (["半夜", "午夜", "凌晨"].includes(m[1]) && hr === 12) hr = 0;
+  else if ((m[1] === "下午" || m[1] === "晚上") && hr < 12) hr += 12;
+  else if (!m[1] && hr <= 12 && S.shift.date) {
+    const { s, e } = win(); const at = x => inShift(pad(x) + ":" + pad(mi));
+    if (hr < 12 && !(at(hr) >= s && at(hr) <= e) && at(hr + 12) >= s && at(hr + 12) <= e) hr += 12;
+  }
+  return pad(hr % 24) + ":" + pad(mi);
+}
+function parseEvery(text) {
+  const m = String(text || "").match(/每\s*(\d+|[一二兩三四六八])\s*(?:個)?\s*(?:小時|hr|h)/i);
+  return m ? (/\d/.test(m[1]) ? +m[1] : ZH[m[1]]) : null;
+}
+function addT(o) { const t = makeTask(Object.assign({ time_type: "within_shift", priority: "medium" }, o), o._opts || {}); S.tasks.push(t); schedule(t); return t; }
+function timed(o, detail) { const tm = parseTime(detail); return tm ? Object.assign(o, { time_type: "fixed", time: tm }) : o; }
+const said = (d, dflt) => (d || "").trim() || dflt;
+function findLine(B, name) {
+  const n = String(name || "").trim().toLowerCase(); if (!n) return null;
+  return B.lines.find(l => !l.closed && (l.name.toLowerCase().includes(n) || n.includes(l.name.toLowerCase())));
+}
+/* the big buttons for each daily item: label → what it does. Each returns a short result line. */
+const CK_ACTS = {
+  lab: [
+    ["要抽血", (B, d) => (addT(timed({ bed: B.bed, category: "lab", content: "抽血：" + said(d, "依醫囑"), priority: "high", completion_criteria: "已抽血送檢" }, d)), "已加入：抽血")],
+    ["追報告", (B, d) => (addT({ bed: B.bed, category: "lab", content: "追蹤檢驗報告：" + said(d, "抽血報告"), time_type: "conditional", condition: "報告出來", completion_criteria: "已看報告，異常已通知醫師" }), "已加入：追蹤報告")]],
+  imaging: [
+    ["要做檢查", (B, d) => (addT(timed({ bed: B.bed, category: "imaging", content: "檢查：" + said(d, "依醫囑"), priority: "high", completion_criteria: "已完成檢查" }, d)), "已加入：檢查")],
+    ["追報告", (B, d) => (addT({ bed: B.bed, category: "imaging", content: "追蹤檢查報告：" + said(d, "影像報告"), time_type: "conditional", condition: "報告出來", completion_criteria: "已看報告" }), "已加入：追蹤報告")]],
+  npo: [
+    ["報 NPO", (B, d) => {
+      const tm = parseTime(d);
+      B.npo = { on: true, since: tm || hm(Date.now()), note: said(d, "") };
+      addT({ bed: B.bed, category: "npo", content: `NPO（禁食）${tm ? tm + " 開始" : "中"}${d.trim() ? "：" + d.trim() : ""}`, time_type: "continuous", priority: "high", completion_criteria: "醫囑可復餐" });
+      logBed(B.bed, `報 NPO${tm ? "（" + tm + " 開始）" : ""}${d.trim() ? "：" + d.trim() : ""}`); return "已記錄：NPO";
+    }],
+    ["復餐", (B, d) => {
+      B.npo = { on: false, since: hm(Date.now()), note: said(d, "") };
+      S.tasks.filter(t => t.bed === B.bed && t.category === "npo" && t.status === "pending").forEach(t => { t.status = "done"; t.doneAt = Date.now(); t.doneDate = S.shift.date || dstr(); t.nextRemind = null; });
+      logBed(B.bed, `復餐${d.trim() ? "：" + d.trim() : ""}`); return "已記錄：復餐";
+    }]],
+  vital_signs: [
+    ["要測量", (B, d) => {
+      const ev = parseEvery(d);
+      addT(ev ? { bed: B.bed, category: "vital_signs", content: "測量生命徵象：" + said(d, "依醫囑"), time_type: "recurring", interval_hours: ev, start_time: parseTime(d) } : timed({ bed: B.bed, category: "vital_signs", content: "測量生命徵象：" + said(d, "依醫囑"), completion_criteria: "已測量並記錄" }, d));
+      return "已加入：測量生命徵象";
+    }],
+    ["已測量", (B, d) => (logBed(B.bed, "已測量生命徵象" + (d.trim() ? "：" + d.trim() : "")), setCheck(B, "vital_signs", "done"), "已記錄")]],
+  med_refill: [
+    ["要補發", (B, d) => (B.apps.push({ id: uid(), kind: "med_refill", name: said(d, "藥物補發"), requested: S.shift.date || dstr(), status: "pending" }), logBed(B.bed, "要補發：" + said(d, "藥物")), "已加入：藥物補發")],
+    ["已補發", (B, d) => (doneApps(B, "med_refill", d), setCheck(B, "med_refill", "done"), logBed(B.bed, "已補發" + (d.trim() ? "：" + d.trim() : "")), "已記錄")]],
+  form: [
+    ["要送表單", (B, d) => (B.apps.push({ id: uid(), kind: "form", name: said(d, "表單"), requested: S.shift.date || dstr(), status: "pending" }), logBed(B.bed, "要送表單：" + said(d, "")), "已加入：送表單")],
+    ["已送出", (B, d) => (doneApps(B, "form", d), setCheck(B, "form", "done"), logBed(B.bed, "表單已送出" + (d.trim() ? "：" + d.trim() : "")), "已記錄")]],
+  assistive_device: [
+    ["要申請", (B, d) => (B.apps.push({ id: uid(), kind: "assistive_device", name: said(d, "輔具"), requested: S.shift.date || dstr(), status: "pending" }), logBed(B.bed, "要申請輔具：" + said(d, "")), "已加入：輔具申請")],
+    ["已送出", (B, d) => (doneApps(B, "assistive_device", d), setCheck(B, "assistive_device", "done"), logBed(B.bed, "輔具已送出" + (d.trim() ? "：" + d.trim() : "")), "已記錄")]],
+  discharge_prep: [
+    ["要出院衛教", (B, d) => (addT(timed({ bed: B.bed, category: "discharge_prep", content: "出院衛教：" + said(d, "用藥、返診、居家照顧"), completion_criteria: "病人／家屬能說出重點" }, d)), "已加入：出院衛教")],
+    ["記錄出院準備", (B, d) => { if (!d.trim()) return "請先說或寫內容"; B.discharge = Object.assign(B.discharge || {}, { note: d.trim() }); logBed(B.bed, "出院準備：" + d.trim()); return "已記錄"; }]],
+  consult: [
+    ["新會診", (B, d) => { if (!d.trim()) return "請先說是哪一科、原因"; const [name, ...r] = d.trim().split(/[，,、：:\s]+/); B.consults.push({ id: uid(), name, reason: r.join(" "), requested: S.shift.date || dstr(), status: "requested" }); logBed(B.bed, `新增${name}會診`); return "已加入：會診追蹤"; }],
+    ["醫師已來診", (B, d) => {
+      const open = B.consults.filter(c => c.status === "requested");
+      const c = open.find(c => d.trim() && (d.includes(c.name) || c.name.includes(d.trim()))) || (open.length === 1 ? open[0] : null);
+      if (!c) return open.length ? "有好幾個會診，請說是哪一科" : "沒有待來診的會診";
+      c.status = "visited"; finishLinked("consult:" + c.id); logBed(B.bed, `${c.name}會診 → 已來診`); return `已記錄：${c.name}已來診`;
+    }]],
+};
+function setCheck(B, k, v) { const d = S.shift.date || dstr(); B.checks[d] = B.checks[d] || {}; B.checks[d][k] = v; }
+function doneApps(B, kind, d) {
+  const open = B.apps.filter(a => a.kind === kind && a.status === "pending");
+  const hit = open.filter(a => !d.trim() || d.includes(a.name) || a.name.includes(d.trim()));
+  (hit.length ? hit : open.length === 1 ? open : []).forEach(a => { a.status = "submitted"; finishLinked("app:" + a.id); });
+}
+const lineName = t => t.split(/[，。,；;]/)[0].trim().slice(0, 20) || "管路";
+function lineAct(B, kind) {
+  const name = (CK.line || CK.text).trim();
+  if (!name) return "請先說或點選是哪個管路";
+  let l = findLine(B, name);
+  const today = S.shift.date || dstr();
+  if (kind === "record") {
+    if (!l) { l = { id: uid(), name: CK.line || lineName(name), site: "", inserted: today, intervalDays: null, closed: false }; B.lines.push(l); logBed(B.bed, `新增管路 ${l.name}`); }
+    if (CK.text.trim() && CK.text.trim() !== l.name) logBed(B.bed, `${l.name}：${CK.text.trim()}`);
+    return `已記錄：${l.name}`;
+  }
+  if (!l) { l = { id: uid(), name: lineName(name), site: "", inserted: today, intervalDays: null, closed: false }; B.lines.push(l); logBed(B.bed, `新增管路 ${l.name}`); }
+  const note = CK.text.trim() && CK.text.trim() !== l.name ? CK.text.trim() : "";
+  if (kind === "change") {
+    if (S.tasks.some(t => t.link === "line:" + l.id && t.status === "pending")) return `${l.name} 已經有更換任務`;
+    addT(timed({ bed: B.bed, category: "line_change", content: `更換 ${l.name}${note ? "：" + note : ""}`, priority: "high", completion_criteria: "已更換並更新置放日", _opts: { link: "line:" + l.id } }, note));
+    logBed(B.bed, `${l.name} 待更換${note ? "：" + note : ""}`); return `已加入：更換 ${l.name}`;
+  }
+  if (S.tasks.some(t => t.link === "lineoff:" + l.id && t.status === "pending")) return `${l.name} 已經有拔除任務`;
+  addT(timed({ bed: B.bed, category: "line_change", content: `拔除 ${l.name}${note ? "：" + note : ""}`, priority: "high", completion_criteria: "已拔除", _opts: { link: "lineoff:" + l.id } }, note));
+  logBed(B.bed, `${l.name} 待拔除${note ? "：" + note : ""}`); return `已加入：拔除 ${l.name}`;
+}
+function ckDone(msg) {
+  CK.text = ""; CK.line = null; autoTasks(); replan(); save(); render();
+  toastInfo(msg);
+}
+function ckPanel(B) {
+  const k = CK.key; if (!k) return null;
+  const listening = dictState !== "idle" && dictTarget === "detail";
+  const pend = S.tasks.filter(t => t.bed === B.bed && t.category === k && t.status === "pending" && !isFuture(t));
+  const isLine = k === "line_change";
+  const hint = { lab: "例：K、CBC，10 點抽", imaging: "例：CXR、腹部超音波下午 2 點", npo: "例：明天 CT，午夜 12 點開始", vital_signs: "例：每 2 小時量一次", med_refill: "例：止痛藥", form: "例：居家護理申請單", assistive_device: "例：輪椅", discharge_prep: "例：還缺出院衛教、輪椅", consult: "例：社工 出院後照顧安排", line_change: "說是哪個管路，例：Foley、左手 IV、NG" }[k] || "";
+  const openLines = B.lines.filter(l => !l.closed);
+  return h("div", { class: "ckpanel" },
+    h("div", { class: "row" }, h("h3", null, `${CAT[k]}｜細則`), h("span", { class: "spacer" }),
+      h("button", { class: "btn small", onclick: () => { CK.key = null; render(); } }, "收起")),
+    B.npo && k === "npo" ? h("div", { class: "progress" }, B.npo.on ? `目前 NPO（${B.npo.since} 起）${B.npo.note ? "：" + B.npo.note : ""}` : `已復餐（${B.npo.since}）`) : null,
+    isLine && openLines.length ? h("div", { class: "linepick" }, openLines.map(l =>
+      h("button", { class: "btn small", "aria-pressed": CK.line === l.name ? "true" : "false", onclick: () => { CK.line = CK.line === l.name ? null : l.name; render(); } }, `${l.name}${l.site ? "（" + l.site + "）" : ""}`))) : null,
+    h("div", { class: "row" },
+      dict ? h("button", { class: "btn " + (listening ? "" : "primary"), onclick: () => {
+        if (listening) { dict.stop().catch(() => {}); return; }
+        if (dict.active()) return;
+        dictTarget = "detail"; dict.start().catch(() => { dictTarget = "transcript"; render(); }); render();
+      } }, h("span", { class: "rec" + (listening ? " on" : "") }, h("span", { class: "dot" }), listening ? "說完了" : (isLine ? "說是哪個管路" : "用說的"))) : null,
+      h("span", { id: "ck-partial", class: "progress" })),
+    h("textarea", { class: "input", id: "ck-text", "aria-label": "細則", placeholder: hint, value: CK.text, oninput: e => CK.text = e.target.value }),
+    h("div", { class: "bigacts" },
+      isLine
+        ? [h("button", { class: "btn primary", onclick: () => ckDone(lineAct(B, "change")) }, "待更換"),
+           h("button", { class: "btn primary", onclick: () => ckDone(lineAct(B, "remove")) }, "待拔除"),
+           h("button", { class: "btn", onclick: () => ckDone(lineAct(B, "record")) }, "輸入紀錄")]
+        : (CK_ACTS[k] || []).map(([label, fn], i) => h("button", { class: "btn " + (i === 0 ? "primary" : ""), onclick: () => ckDone(fn(B, CK.text)) }, label))),
+    h("div", { class: "row" },
+      h("button", { class: "btn small", onclick: () => { setCheck(B, k, "none"); if (CK.text.trim()) logBed(B.bed, `${CAT[k]}：${CK.text.trim()}`); ckDone(`${CAT[k]}：今天無`); } }, "今天無"),
+      h("button", { class: "btn small", onclick: () => { setCheck(B, k, "done"); if (CK.text.trim()) logBed(B.bed, `${CAT[k]}：${CK.text.trim()}`); ckDone(`${CAT[k]}：已完成`); } }, "已完成"),
+      !isLine && CK.text.trim() ? h("button", { class: "btn small", onclick: () => { logBed(B.bed, `${CAT[k]}：${CK.text.trim()}`); ckDone("已寫入歷程"); } }, "只記錄") : null),
+    pend.length ? h("div", null, h("div", { class: "progress" }, `這床的${CAT[k]}待辦`), pend.map(t => taskRow(t))) : null);
+}
+
+function renderBeds(v) {
+  const beds = activeBeds();
+  if (!S.bedSel || !S.beds[S.bedSel] || !S.beds[S.bedSel].active) S.bedSel = beds[0] || null;
+  const bListen = dictState !== "idle" && dictTarget === "beds";
+  v.append(h("h2", null, "床位"));
+  v.append(h("div", { class: "card" },
+    h("div", { class: "progress" }, "一次新增多床：用逗號或空白隔開，連號用「-」或說「到」。例：8, 12, 15-18、A01-A05、「12 床 到 16 床」。"),
+    h("div", { class: "row" },
+      h("input", { class: "input", style: "flex:1;min-width:160px", id: "bulkbeds", placeholder: "例：8, 12, 15-18", "aria-label": "批次床號", value: BULK.text, oninput: e => BULK.text = e.target.value, onkeydown: e => { if (e.key === "Enter") addBedsBulk(); } }),
+      dict ? h("button", { class: "btn", "aria-label": "用說的輸入床號", onclick: () => {
+        if (bListen) { dict.stop().catch(() => {}); return; }
+        if (dict.active()) return;
+        dictTarget = "beds"; dict.start().catch(() => { dictTarget = "transcript"; render(); }); render();
+      } }, h("span", { class: "rec" + (bListen ? " on" : "") }, h("span", { class: "dot" }), bListen ? "說完了" : "用說的")) : null,
+      h("button", { class: "btn primary", onclick: addBedsBulk }, "＋ 批次新增")),
+    h("span", { id: "bulk-partial", class: "progress" })));
+  v.append(h("div", { class: "bedpick" }, beds.map(b => h("button", { class: "btn", "aria-pressed": S.bedSel === b ? "true" : "false", onclick: () => { S.bedSel = b; CK.text = ""; CK.line = null; save(); render(); } }, b + " 床"))));
+  if (!S.bedSel) { v.append(h("div", { class: "card empty" }, "還沒有床位。")); return; }
+  const B = S.beds[S.bedSel], today = S.shift.date || dstr();
+
+  // daily checklist
+  const ck = checkSummary(B.bed);
+  v.append(h("div", { class: "card" },
+    h("div", { class: "row" }, h("h3", null, `${B.bed} 床｜${md(today)} 每日檢核`), h("span", { class: "progress" }, `已確認 ${ck.checked}/10`)),
+    h("div", { class: "progress" }, "點一項打開細則：用說的或打字，再按下面的大按鈕（例如抽血選「要抽血／追報告」，禁食選「報 NPO／復餐」）。"),
+    h("div", { class: "checks" }, CHECK_ITEMS.map(k => {
+      const cv = checkVal(B.bed, k);
+      let txt = cv.s === "todo" ? `需處理（${cv.n} 件）` : cv.s === "done" ? "已完成" : cv.s === "none" ? "今天無" : "未確認";
+      if (k === "npo" && B.npo?.on) txt = `NPO 中（${B.npo.since} 起）`;
+      return h("button", { class: "check s-" + cv.s + (CK.key === k ? " open" : ""), "aria-expanded": CK.key === k ? "true" : "false", onclick: () => {
+        if (CK.key !== k) { CK.key = k; CK.text = ""; CK.line = null; } else CK.key = null;
+        render();
+      } }, h("span", { class: "lab" }, CAT[k]), h("span", { class: "val" }, txt));
+    })),
+    ckPanel(B)));
+
+  // lines
+  const lf = { name: "", site: "", inserted: today, interval: "" };
+  v.append(h("div", { class: "card" }, h("h3", null, "管路"),
+    h("div", { class: "reclist" }, B.lines.filter(l => !l.closed).length ? B.lines.filter(l => !l.closed).map(l => {
+      const nx = lineNext(l); const left = nx ? daysBetween(today, nx) : null;
+      return h("div", { class: "recitem" }, h("span", { class: "name" }, l.name), l.site ? h("span", null, l.site) : null,
+        h("span", { class: "chip time" }, `置放 ${md(l.inserted)}・第 ${daysBetween(l.inserted, today) + 1} 天`),
+        nx ? h("span", { class: "chip " + (left <= 0 ? "warn" : left <= 1 ? "carry" : "ok") }, left < 0 ? `已過更換日 ${-left} 天` : left === 0 ? "今天要換" : `${md(nx)} 換（${left} 天後）`) : h("span", { class: "chip" }, "未設更換週期"),
+        h("label", { class: "f", style: "flex-direction:row;align-items:center;gap:4px" }, "週期", h("input", { type: "number", min: 1, style: "width:64px", value: l.intervalDays || "", onchange: e => { l.intervalDays = +e.target.value || null; autoTasks(); replan(); save(); render(); } }), "天"),
+        h("button", { class: "btn small", onclick: () => { l.inserted = today; logBed(B.bed, `${l.name} 已更換`); save(); render(); } }, "今天已更換"),
+        h("button", { class: "btn small danger", onclick: () => { l.closed = true; logBed(B.bed, `${l.name} 已移除`); save(); render(); } }, "已移除"));
+    }) : h("div", { class: "progress" }, "沒有管路紀錄。")),
+    h("div", { class: "grid2" },
+      h("label", { class: "f" }, "管路名稱", h("input", { placeholder: "Foley、NG、IV…", oninput: e => lf.name = e.target.value })),
+      h("label", { class: "f" }, "部位", h("input", { oninput: e => lf.site = e.target.value })),
+      h("label", { class: "f" }, "置放日", h("input", { type: "date", value: today, oninput: e => lf.inserted = e.target.value })),
+      h("label", { class: "f" }, "更換週期（天，依單位常規）", h("input", { type: "number", min: 1, oninput: e => lf.interval = e.target.value }))),
+    h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => { if (!lf.name.trim()) return; B.lines.push({ id: uid(), name: lf.name.trim(), site: lf.site.trim(), inserted: lf.inserted || today, intervalDays: +lf.interval || null, closed: false }); logBed(B.bed, `新增管路 ${lf.name}`); autoTasks(); replan(); save(); render(); } }, "＋ 新增管路"))));
+
+  // consults
+  const cf = { name: "", reason: "" };
+  v.append(h("div", { class: "card" }, h("h3", null, "會診"),
+    h("div", { class: "reclist" }, B.consults.filter(c => c.status !== "closed").length ? B.consults.filter(c => c.status !== "closed").map(c =>
+      h("div", { class: "recitem" }, h("span", { class: "name" }, c.name), h("span", null, c.reason),
+        h("span", { class: "chip time" }, `${md(c.requested)} 申請・第 ${daysBetween(c.requested, today) + 1} 天`),
+        h("select", { class: "input", style: "width:auto", "aria-label": "會診狀態", onchange: e => { c.status = e.target.value; logBed(B.bed, `${c.name}會診 → ${CONSULT_ST[c.status]}`); S.tasks.filter(t => t.link === "consult:" + c.id && t.status === "pending").forEach(t => { t.status = "done"; t.doneAt = Date.now(); t.doneDate = today; }); autoTasks(); replan(); save(); render(); } }, opt(CONSULT_ST, c.status))))
+      : h("div", { class: "progress" }, "沒有進行中的會診。")),
+    h("div", { class: "grid2" },
+      h("label", { class: "f" }, "科別 / 職類", h("input", { placeholder: "社工、復健科…", oninput: e => cf.name = e.target.value })),
+      h("label", { class: "f" }, "會診原因", h("input", { oninput: e => cf.reason = e.target.value }))),
+    h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => { if (!cf.name.trim()) return; B.consults.push({ id: uid(), name: cf.name.trim(), reason: cf.reason.trim(), requested: today, status: "requested" }); logBed(B.bed, `新增${cf.name}會診`); autoTasks(); replan(); save(); render(); } }, "＋ 新增會診"))));
+
+  // applications + discharge
+  const af = { kind: "form", name: "" };
+  v.append(h("div", { class: "card" }, h("h3", null, "表單、輔具、藥物補發"),
+    h("div", { class: "reclist" }, B.apps.filter(a => a.status !== "done").length ? B.apps.filter(a => a.status !== "done").map(a =>
+      h("div", { class: "recitem" }, h("span", { class: "chip" }, APP_KIND[a.kind]), h("span", { class: "name" }, a.name), h("span", { class: "chip time" }, md(a.requested)),
+        h("select", { class: "input", style: "width:auto", "aria-label": "申請狀態", onchange: e => { a.status = e.target.value; logBed(B.bed, `${a.name} → ${APP_ST[a.status]}`); S.tasks.filter(t => t.link === "app:" + a.id && t.status === "pending").forEach(t => { t.status = "done"; t.doneAt = Date.now(); t.doneDate = today; }); autoTasks(); replan(); save(); render(); } }, opt(APP_ST, a.status))))
+      : h("div", { class: "progress" }, "沒有進行中的申請。")),
+    h("div", { class: "grid2" },
+      h("label", { class: "f" }, "類別", h("select", { onchange: e => af.kind = e.target.value }, opt(APP_KIND, "form"))),
+      h("label", { class: "f" }, "項目", h("input", { placeholder: "輪椅、居家護理申請單…", oninput: e => af.name = e.target.value }))),
+    h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => { if (!af.name.trim()) return; B.apps.push({ id: uid(), kind: af.kind, name: af.name.trim(), requested: today, status: "pending" }); logBed(B.bed, `新增申請 ${af.name}`); autoTasks(); replan(); save(); render(); } }, "＋ 新增")),
+    h("h3", null, "出院準備"),
+    h("div", { class: "grid2" },
+      h("label", { class: "f" }, "預計出院日", h("input", { type: "date", value: B.discharge?.expected || "", onchange: e => { B.discharge = Object.assign(B.discharge || {}, { expected: e.target.value }); logBed(B.bed, `預計出院 ${md(e.target.value)}`); save(); renderSoft(); } })),
+      h("label", { class: "f" }, "還缺什麼", h("input", { value: B.discharge?.note || "", onchange: e => { B.discharge = Object.assign(B.discharge || {}, { note: e.target.value }); save(); } })))));
+
+  // history
+  const doneByDate = {};
+  S.tasks.filter(t => t.bed === B.bed && t.status === "done" && t.doneDate).forEach(t => (doneByDate[t.doneDate] = doneByDate[t.doneDate] || []).push("完成：" + t.content));
+  B.log.forEach(l => (doneByDate[l.date] = doneByDate[l.date] || []).push(l.text));
+  const dates = Object.keys(doneByDate).sort().reverse().slice(0, 7);
+  v.append(h("div", { class: "card" }, h("h3", null, "歷程（最近 7 天）"),
+    dates.length ? dates.map(d => h("div", null, h("div", { class: "progress mono" }, md(d)), h("ul", { style: "margin:2px 0 8px;padding-left:20px" }, doneByDate[d].map(x => h("li", null, x)))))
+      : h("div", { class: "progress" }, "還沒有紀錄。")));
+
+  let armed = false;
+  const disBtn = h("button", { class: "btn danger", onclick: () => {
+    if (!armed) { armed = true; disBtn.textContent = "再按一次確認封存（7 天後刪除）"; return; }
+    B.active = false; B.archivedAt = Date.now(); S.tasks.filter(t => t.bed === B.bed && t.status === "pending").forEach(t => { t.status = "done"; t.doneAt = Date.now(); t.doneDate = today; });
+    S.bedSel = null; save(); render();
+  } }, "病人出院／轉床：封存此床");
+  v.append(h("div", { class: "row" }, disBtn));
+}
+
+function renderRecord(v) {
+  const fresh = S.shift.date !== dstr() || !S.shift.started || S.example;
+  let st = S.shift.start, en = S.shift.end;
+  v.append(h("div", { class: "card" },
+    h("h2", null, "班別"),
+    h("div", { class: "grid2" },
+      h("label", { class: "f" }, "接班時間", h("input", { type: "time", id: "sh-start", value: st, oninput: e => st = e.target.value })),
+      h("label", { class: "f" }, "下班時間", h("input", { type: "time", id: "sh-end", value: en, oninput: e => en = e.target.value })),
+      h("label", { class: "f" }, "任務沒設定時，多久提醒一次", h("select", { id: "sh-every", onchange: e => { S.settings = Object.assign({}, S.settings, { every: +e.target.value || 30 }); save(); renderSoft(); } },
+        REMIND_OPTS.map(m => h("option", { value: m, selected: (S.settings?.every || 30) === m }, m < 60 ? `每 ${m} 分鐘` : `每 ${m / 60} 小時`))))),
+    h("div", { class: "row" },
+      h("button", { class: "btn small", onclick: () => { document.getElementById("sh-start").value = st = "08:00"; document.getElementById("sh-end").value = en = "16:00"; } }, "白班"),
+      h("button", { class: "btn small", onclick: () => { document.getElementById("sh-start").value = st = "16:00"; document.getElementById("sh-end").value = en = "00:00"; } }, "小夜"),
+      h("button", { class: "btn small", onclick: () => { document.getElementById("sh-start").value = st = "00:00"; document.getElementById("sh-end").value = en = "08:00"; } }, "大夜"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn primary", onclick: () => { if (S.example) { S = blank(); } S.tab = "today"; startShift(st, en); } }, fresh ? "開始今天的班" : "更新班別時間"))));
+  v.append(bgCard());
+
+  const rec = dictState !== "idle";
+  v.append(h("div", { class: "card" },
+    h("div", { class: "row" }, h("h2", null, "交班內容"), h("span", { class: "spacer" }),
+      dict ? h("button", { class: "btn " + (rec ? "" : "primary"), onclick: () => {
+        if (dict.active()) { dict.stop().catch(() => {}); return; }
+        dict.start().catch(() => {});
+      } }, h("span", { class: "rec" + (rec ? " on" : "") }, h("span", { class: "dot" }), rec ? "停止錄音" : "開始錄音")) : h("span", { class: "progress" }, "此畫面無法錄音，請打字或貼上")),
+    h("div", { class: "progress" }, "錄音前請告知交班的學姊學長。只說床號，不說病人姓名。錄音只轉成文字，不保存聲音。"),
+    h("div", { id: "partial", class: "partial", "aria-live": "polite" }, partial),
+    h("textarea", { class: "transcript", id: "transcript", "aria-label": "交班逐字稿", placeholder: "例：12 床 vanco 下午兩點要抽 trough…", value: S.transcript, oninput: e => { S.transcript = e.target.value; save(); } }),
+    h("div", { class: "row" },
+      h("button", { class: "btn", onclick: () => { S.transcript = ""; save(); render(); } }, "清空"),
+      h("span", { class: "spacer" }),
+      h("button", { class: "btn primary", disabled: analyzing, onclick: analyze }, analyzing ? "AI 分析中…" : "AI 分析，產生任務")),
+    aiError ? h("div", { class: "confirm-needed" }, aiError) : null));
+
+  if (imgLimits) {
+    const addFiles = files => {
+      for (const f of Array.from(files || [])) {
+        if (photos.length >= imgLimits.maxCount) { toastInfo(`一次最多 ${imgLimits.maxCount} 張照片。`); break; }
+        if (imgLimits.mediaTypes?.length && !imgLimits.mediaTypes.includes(f.type)) { toastInfo("請上傳 JPEG 或 PNG 照片。"); continue; }
+        if (f.size > imgLimits.maxInputBytes) { toastInfo("照片太大，請重拍或換一張。"); continue; }
+        photos.push({ blob: f, url: URL.createObjectURL(f) });
+      }
+      render();
+    };
+    v.append(h("div", { class: "card" },
+      h("div", { class: "row" }, h("h2", null, "拍照上傳"), h("span", { class: "spacer" }),
+        h("label", { class: "btn primary" }, "拍照或選照片", h("input", { type: "file", accept: (imgLimits.mediaTypes || ["image/jpeg", "image/png"]).join(","), capture: "environment", multiple: true, hidden: true, onchange: e => { addFiles(e.target.files); e.target.value = ""; } }))),
+      h("div", { class: "progress" }, "可拍交班單、白板或醫囑單，會和上面的交班內容一起分析。拍照前請遮住病人姓名與病歷號。照片只用來分析，不會存檔。"),
+      photos.length ? h("div", { class: "thumbs" }, photos.map((p, i) => h("div", { class: "thumb" }, h("img", { src: p.url, alt: `照片 ${i + 1}` }),
+        h("button", { type: "button", "aria-label": `移除照片 ${i + 1}`, onclick: () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); render(); } }, "移除")))) : null,
+      photos.length ? h("div", { class: "row" }, h("span", { class: "spacer" }),
+        h("button", { class: "btn primary", disabled: analyzing, onclick: analyze }, analyzing ? "AI 分析中…" : `AI 分析（${photos.length} 張照片${S.transcript.trim() ? "＋交班內容" : ""}）`)) : null));
+  }
+
+  v.append(h("div", { class: "card" }, h("h3", null, "資料備份"),
+    h("div", { class: "progress" }, mode === "cloud" ? "已登入：資料會自動存到雲端，換裝置登入同一個帳號就能接續。仍可另外匯出一份備份。" : "未登入：資料只存在這個瀏覽器。換裝置或清除瀏覽資料前，請先匯出備份。"),
+    h("div", { class: "row" },
+      h("button", { class: "btn small", disabled: !downloads, onclick: async () => {
+        try { await downloads.save({ filename: `交班小幫手備份-${dstr()}.json`, data: JSON.stringify(S) }); } catch (e) { toastInfo("沒有匯出，可再試一次。"); }
+      } }, "匯出備份"),
+      h("label", { class: "btn small" }, "匯入備份", h("input", { type: "file", accept: ".json,application/json", hidden: true, onchange: e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d.beds || !d.tasks) throw 0; S = Object.assign(blank(), d); save(); render(); toastInfo("已匯入備份。"); } catch (x) { toastInfo("這個檔案不是交班小幫手的備份。"); } };
+        r.readAsText(f);
+      } })))));
+}
+
+function renderReview(v) {
+  const D = S.drafts;
+  if (!D.tasks.length && !D.records.length && !D.unassigned.length) {
+    v.append(h("div", { class: "card empty" }, "沒有待確認的項目。錄完交班後按「AI 分析」，結果會出現在這裡。"));
+    return;
+  }
+  v.append(h("div", { class: "row" }, h("h2", null, `待確認：任務 ${D.tasks.length}、床位檔案 ${D.records.length}`), h("span", { class: "spacer" }),
+    h("button", { class: "btn", onclick: () => {
+      const ok = D.tasks.filter(t => !t.needs_confirmation && t.bed && t.content);
+      ok.forEach(acceptDraft); D.tasks = D.tasks.filter(t => !ok.includes(t));
+      const okR = D.records.filter(r => !r.needs_confirmation && r.bed); okR.forEach(applyRecord); D.records = D.records.filter(r => !okR.includes(r));
+      autoTasks(); replan();
+      save(); render(); toastInfo(`已確認 ${ok.length + okR.length} 項。標「需確認」的請逐條看過。`);
+    } }, "確認全部（不含需確認）")));
+  v.append(h("div", { class: "progress" }, "AI 可能聽錯。請對照原句，有疑問就重聽或問交班的人。確認後才會排入提醒。"));
+
+  for (const d of D.tasks) {
+    const set = (k, val) => { d[k] = val; save(); };
+    v.append(h("div", { class: "card" },
+      d.needs_confirmation ? h("div", { class: "confirm-needed" }, "需確認：" + (d.confirmation_reason || "內容不確定")) : null,
+      d.source_quote ? h("div", { class: "quote progress" }, "原句：「" + d.source_quote + "」") : null,
+      h("div", { class: "grid2" },
+        h("label", { class: "f" }, "床號", h("input", { value: d.bed, oninput: e => set("bed", e.target.value) })),
+        h("label", { class: "f" }, "類別", h("select", { onchange: e => set("category", e.target.value) }, opt(CAT, d.category))),
+        h("label", { class: "f" }, "優先", h("select", { onchange: e => set("priority", e.target.value) }, opt(PRI, d.priority))),
+        h("label", { class: "f" }, "日期（空白 = 今天）", h("input", { type: "date", value: d.dueDate || "", onchange: e => set("dueDate", e.target.value || null) }))),
+      h("label", { class: "f" }, "要做什麼", h("textarea", { rows: 2, value: d.content, oninput: e => set("content", e.target.value) })),
+      h("div", { class: "grid2" },
+        h("label", { class: "f" }, "時間類型", h("select", { onchange: e => { set("time_type", e.target.value); render(); } }, opt(TT, d.time_type))),
+        d.time_type === "fixed" ? h("label", { class: "f" }, "時間", h("input", { type: "time", value: d.time || "", onchange: e => set("time", e.target.value) })) : null,
+        d.time_type === "recurring" ? h("label", { class: "f" }, "每幾小時", h("input", { type: "number", min: 0.5, step: 0.5, value: d.interval_hours ?? "", onchange: e => set("interval_hours", +e.target.value || null) })) : null,
+        d.time_type === "recurring" ? h("label", { class: "f" }, "第一次", h("input", { type: "time", value: d.start_time || "", onchange: e => set("start_time", e.target.value || null) })) : null,
+        (d.time_type === "conditional" || d.time_type === "continuous") ? h("label", { class: "f" }, "條件", h("input", { value: d.condition || "", oninput: e => set("condition", e.target.value) })) : null,
+        d.time_type === "fixed" ? h("label", { class: "f" }, "提前提醒（分）", h("input", { type: "number", min: 0, value: d.lead_minutes, onchange: e => set("lead_minutes", +e.target.value || 0) })) : null,
+        d.time_type !== "continuous" ? h("label", { class: "f" }, "沒完成時多久提醒一次", h("select", { onchange: e => set("remindEvery", +e.target.value || null) },
+          h("option", { value: "", selected: !d.remindEvery }, `預設（每 ${S.settings?.every || 30} 分）`),
+          REMIND_OPTS.map(m => h("option", { value: m, selected: Number(d.remindEvery) === m }, m < 60 ? `每 ${m} 分` : `每 ${m / 60} 小時`)))) : null),
+      d.teaching_tip ? h("div", { class: "progress" }, "小提醒：" + d.teaching_tip) : null,
+      h("div", { class: "row" },
+        h("button", { class: "btn danger small", onclick: () => { D.tasks = D.tasks.filter(x => x !== d); save(); render(); } }, "刪除"),
+        h("span", { class: "spacer" }),
+        h("button", { class: "btn primary small", onclick: () => {
+          if (!d.bed.trim() || !d.content.trim()) { toastInfo("請填床號和內容。"); return; }
+          if (d.time_type === "fixed" && !d.time) { toastInfo("定時任務請填時間。"); return; }
+          d.needs_confirmation = false; acceptDraft(d); D.tasks = D.tasks.filter(x => x !== d); save(); render();
+        } }, d.needs_confirmation ? "我已確認內容正確" : "確認"))));
+  }
+  for (const r of D.records) {
+    const TYPE = { line: "管路", consult: "會診", application: "申請", discharge: "出院準備" };
+    const ACT = { add: "新增", update: "更新", close: "結案 / 移除" };
+    const fields = [
+      r.name && ["名稱", r.name], r.application_kind && ["類別", APP_KIND[r.application_kind]], r.site && ["部位", r.site],
+      r.inserted_date && ["置放日", r.inserted_date], r.change_interval_days && ["更換週期", r.change_interval_days + " 天"],
+      r.reason && ["原因", r.reason], r.requested_date && ["申請日", r.requested_date],
+      r.status && ["狀態", CONSULT_ST[r.status] || APP_ST[r.status] || r.status], r.expected_date && ["預計出院", r.expected_date], r.note && ["備註", r.note]
+    ].filter(Boolean);
+    v.append(h("div", { class: "card" },
+      h("div", { class: "row" }, h("span", { class: "bedno" }, (r.bed || "?") + " 床"), h("b", null, `床位檔案｜${TYPE[r.record_type] || r.record_type}｜${ACT[r.action] || r.action}`)),
+      r.needs_confirmation ? h("div", { class: "confirm-needed" }, "需確認：" + (r.confirmation_reason || "內容不確定")) : null,
+      r.source_quote ? h("div", { class: "quote progress" }, "原句：「" + r.source_quote + "」") : null,
+      h("div", { class: "chips" }, fields.map(([k, val]) => h("span", { class: "chip" }, `${k}：${val}`))),
+      h("div", { class: "row" },
+        h("button", { class: "btn danger small", onclick: () => { D.records = D.records.filter(x => x !== r); save(); render(); } }, "不要"),
+        h("span", { class: "spacer" }),
+        h("button", { class: "btn primary small", onclick: () => { if (!r.bed) { toastInfo("缺床號，請刪除後手動新增。"); return; } applyRecord(r); D.records = D.records.filter(x => x !== r); autoTasks(); replan(); save(); render(); } }, "寫入床位檔案"))));
+  }
+  if (D.unassigned.length) v.append(h("div", { class: "card" }, h("h3", null, "聽不出床號的內容"),
+    h("ul", { style: "margin:0;padding-left:20px" }, D.unassigned.map(u => h("li", null, u))),
+    h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => { D.unassigned = []; save(); render(); } }, "已看過"))));
+}
+function acceptDraft(d) {
+  const t = makeTask(d); bed(t.bed).active = true;
+  S.tasks.push(t); schedule(t);
+}
+
+function summaryText() {
+  const today = S.shift.date || dstr();
+  const out = [`交班摘要｜${md(today)} ${S.shift.start}–${S.shift.end}`, ""];
+  for (const b of activeBeds()) {
+    const B = S.beds[b];
+    const ts = S.tasks.filter(t => t.bed === b);
+    const todo = ts.filter(t => t.status === "pending" && !isFuture(t) && !t.afterShift && (t.handedOff || !["conditional", "continuous"].includes(t.time_type) && !t.cycleDone));
+    const mine = (S.makeups || []).filter(m => !m.done && m.bed === b);
+    const wait = ts.filter(t => t.status === "pending" && !isFuture(t) && !t.handedOff && t.time_type === "conditional");
+    const watch = ts.filter(t => t.status === "pending" && t.time_type === "continuous");
+    const fut = ts.filter(t => t.status === "pending" && isFuture(t));
+    const done = ts.filter(t => t.doneDate === today);
+    const recs = [];
+    B.lines.filter(l => !l.closed).forEach(l => { const nx = lineNext(l); recs.push(`${l.name}${l.site ? "（" + l.site + "）" : ""} 置放 ${md(l.inserted)}${nx ? "，" + md(nx) + " 更換" : ""}`); });
+    B.consults.filter(c => c.status !== "closed").forEach(c => recs.push(`${c.name}會診（${c.reason || "—"}）：${CONSULT_ST[c.status]}`));
+    B.apps.filter(a => a.status !== "done").forEach(a => recs.push(`${APP_KIND[a.kind]} ${a.name}：${APP_ST[a.status]}`));
+    if (B.discharge?.expected) recs.push(`預計 ${md(B.discharge.expected)} 出院${B.discharge.note ? "，待辦：" + B.discharge.note : ""}`);
+    out.push(`【${b} 床】`);
+    const line = (t) => `・${t.content}${t.time_type === "fixed" && t.time ? "（" + t.time + "）" : ""}${carryDays(t) >= 1 ? "〔延續第 " + (carryDays(t) + 1) + " 天〕" : ""}${t.handoffNote ? "｜備註：" + t.handoffNote : ""}`;
+    if (todo.length) { out.push("請接手（未完成）："); todo.forEach(t => out.push(line(t))); }
+    if (wait.length) { out.push("待追蹤："); wait.forEach(t => out.push(`・${t.content}（等：${t.condition || "結果"}）`)); }
+    if (watch.length) { out.push("持續注意："); watch.forEach(t => out.push(`・${t.content}`)); }
+    if (fut.length) { out.push("之後的日期："); fut.forEach(t => out.push(`・${md(t.dueDate)} ${t.content}`)); }
+    if (recs.length) { out.push("床位檔案："); recs.forEach(r => out.push("・" + r)); }
+    if (mine.length) { out.push("交班後由我補完："); mine.forEach(m => out.push(`・${m.text}`)); }
+    if (done.length) { out.push("本班已完成："); done.forEach(t => out.push(`・${t.content}`)); }
+    if (!todo.length && !wait.length && !watch.length && !fut.length && !recs.length && !done.length && !mine.length) out.push("・無特殊事項");
+    out.push("");
+  }
+  return out.join("\n");
+}
+const RV = { done: "已完成", cont: "還要做", hand: "交給下一班", mk: "交班後我補完" };
+function decide(t, choice) {
+  const today = S.shift.date || dstr();
+  if (choice === "done") {
+    if (t.time_type === "recurring") { t.cycleDone = true; t.nextRemind = null; t.rv = { date: today, choice }; logBed(t.bed, `本班完成（週期）：${t.content}`); save(); render(); }
+    else complete(t);
+    return;
+  }
+  t.rv = { date: today, choice };
+  if (choice === "cont") { planRemind(t); save(); render(); }
+  if (choice === "hand") handOff(t, true);
+  if (choice === "mk") { t.afterShift = true; t.nextRemind = null; addMakeup(t.bed, t.content, t.id); save(); render(); }
+}
+function renderEndReview(v) {
+  const now = Date.now();
+  const list = reviewTasks();
+  const und = list.filter(t => !(t.rv && t.rv.date === S.shift.date));
+  const dec = list.filter(t => t.rv && t.rv.date === S.shift.date);
+  const handed = S.tasks.filter(t => t.status === "pending" && t.handedOff);
+  const startAt = S.shift.date ? hm(win().e - 2 * HOUR) : "";
+  v.append(h("div", { class: "card" },
+    h("div", { class: "row" }, h("h2", null, "下班前檢查"), h("span", { class: "spacer" }),
+      h("span", { class: "progress" }, inReview(now) ? `還有 ${und.length} 件沒確認` : `${startAt} 起會自動提醒你檢查（下班前 2 小時）`)),
+    h("div", { class: "progress" }, "今天還沒完成的工作逐項確認：做完了、還要繼續做、交給下一班，或交班後由自己補完。"),
+    und.length ? h("div", null, und.map(t => h("div", { class: "rv" },
+      h("div", { class: "content" }, h("span", { class: "bedno" }, t.bed), " ", t.content),
+      h("div", { class: "chips" }, h("span", { class: "chip time" }, taskTimeText(t)), h("span", { class: "chip" }, CAT[t.category]),
+        lateMins(t, now) >= 1 ? h("span", { class: "chip warn" }, `已逾時 ${Math.round(lateMins(t, now))} 分鐘`) : null,
+        carryDays(t) >= 1 ? h("span", { class: "chip carry" }, `延續第 ${carryDays(t) + 1} 天`) : null),
+      h("div", { class: "choices" },
+        h("button", { class: "btn small primary", onclick: () => decide(t, "done") }, "已完成"),
+        h("button", { class: "btn small", onclick: () => decide(t, "cont") }, "還要做，繼續提醒"),
+        h("button", { class: "btn small", onclick: () => decide(t, "hand") }, "交給下一班"),
+        h("button", { class: "btn small", onclick: () => decide(t, "mk") }, "交班後我補完"))))) : h("div", { class: "empty" }, list.length || handed.length ? "都確認過了。" : "今天沒有未完成的工作。"),
+    dec.length ? h("details", { class: "more" }, h("summary", null, `已確認 ${dec.length} 件（還要做）`),
+      dec.map(t => h("div", { class: "rv" }, h("div", null, h("span", { class: "bedno" }, t.bed), " ", t.content, " ", h("span", { class: "tag cont" }, RV[t.rv.choice])),
+        h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => { t.rv = null; save(); render(); } }, "重新選擇"))))) : null));
+
+  // handed to next shift: note + follow-up record
+  v.append(h("div", { class: "card" },
+    h("h2", null, `已交給下一班（${handed.length}）`),
+    h("div", { class: "progress" }, "寫下交班備註。之後知道結果（下一班做完了、還缺什麼），也可以在這裡記錄。"),
+    handed.length ? handed.map(t => {
+      let fu = "";
+      return h("div", { class: "rv" },
+        h("div", { class: "content" }, h("span", { class: "bedno" }, t.bed), " ", t.content, " ", h("span", { class: "tag hand" }, "交給下一班 " + (t.handedOffAt ? hm(t.handedOffAt) : ""))),
+        h("label", { class: "f" }, "交班備註", h("input", { value: t.handoffNote || "", placeholder: "例：已抽血，等報告；家屬 3 點會來", onchange: e => { t.handoffNote = e.target.value; save(); } })),
+        (t.followups || []).length ? h("ul", { style: "margin:0;padding-left:20px;font-size:13.5px" }, t.followups.map(f => h("li", null, `${md(f.date)} ${hm(f.at)}　${f.text}`))) : null,
+        h("div", { class: "row" },
+          h("input", { class: "input", style: "flex:1;min-width:160px", placeholder: "後續紀錄，例：下一班已給藥", "aria-label": "後續紀錄", oninput: e => fu = e.target.value }),
+          h("button", { class: "btn small", onclick: () => { if (!fu.trim()) return; (t.followups = t.followups || []).push({ date: dstr(), at: Date.now(), text: fu.trim() }); logBed(t.bed, `交班後續：${t.content} → ${fu.trim()}`); save(); render(); } }, "記錄"),
+          h("button", { class: "btn small primary", onclick: () => { (t.followups = t.followups || []).push({ date: dstr(), at: Date.now(), text: "下一班已完成" + (fu.trim() ? "：" + fu.trim() : "") }); t.status = "done"; t.doneAt = Date.now(); t.doneDate = dstr(); t.doneBy = "next"; logBed(t.bed, `下一班已完成：${t.content}`); save(); render(); } }, "下一班已完成"),
+          h("button", { class: "btn small", onclick: () => handOff(t, false) }, "取消交班")));
+    }) : h("div", { class: "progress" }, "目前沒有交給下一班的工作。")));
+
+  // make-up items after handoff
+  const mks = S.makeups || [];
+  const open = mks.filter(m => !m.done), doneM = mks.filter(m => m.done).slice(0, 15);
+  let nb = S.bedSel || "", nt = "";
+  v.append(h("div", { class: "card" },
+    h("h2", null, `交班後要補完的事（${open.length}）`),
+    h("div", { class: "progress" }, "交班後還需要自己補完的內容，例如補護理紀錄、補簽名、補衛教單。補完後按「已補完」，會記錄時間並寫進該床歷程，隔天也會保留。"),
+    open.map(m => {
+      return h("div", { class: "rv" },
+        h("div", { class: "content" }, m.bed ? h("span", { class: "bedno" }, m.bed) : null, " ", m.text, " ", h("span", { class: "tag mk" }, `待補（${md(m.date)} ${hm(m.at)} 記錄）`)),
+        h("label", { class: "f" }, "補完說明（選填）", h("input", { value: m.note || "", placeholder: "例：已補護理紀錄 17:20", onchange: e => { m.note = e.target.value; save(); } })),
+        h("div", { class: "row" },
+          h("button", { class: "btn small primary", onclick: () => finishMakeup(m) }, "已補完"),
+          h("span", { class: "spacer" }),
+          h("button", { class: "btn small danger", onclick: () => { S.makeups = mks.filter(x => x !== m); if (m.taskId) { const t = S.tasks.find(x => x.id === m.taskId); if (t) { t.afterShift = false; t.rv = null; planRemind(t); } } save(); render(); } }, "刪除")));
+    }),
+    h("div", { class: "grid2" },
+      h("label", { class: "f" }, "床號", h("input", { value: nb, oninput: e => nb = e.target.value })),
+      h("label", { class: "f" }, "要補完的事", h("input", { placeholder: "例：補 12 床護理紀錄", oninput: e => nt = e.target.value }))),
+    h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => { if (!nt.trim()) { toastInfo("請寫要補完的事。"); return; } addMakeup(nb, nt); save(); render(); } }, "＋ 新增待補")),
+    doneM.length ? h("details", { class: "more" }, h("summary", null, `補完紀錄（最近 ${doneM.length} 筆）`),
+      h("ul", { style: "margin:4px 0;padding-left:20px" }, doneM.map(m => h("li", null, `${m.bed ? m.bed + " 床 " : ""}${m.text}｜${md(dstr(new Date(m.doneAt)))} ${hm(m.doneAt)} 補完${m.note ? "｜" + m.note : ""}`)))) : null));
+}
+function renderSummary(v) {
+  renderEndReview(v);
+  const txt = summaryText();
+  const pre = h("pre", { class: "summary", id: "summary" }, txt);
+  v.append(h("div", { class: "row" }, h("h2", null, "交班摘要"), h("span", { class: "spacer" }),
+    h("button", { class: "btn primary", onclick: () => {
+      navigator.clipboard.writeText(txt).then(() => toastInfo("已複製交班摘要。")).catch(() => {
+        const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toastInfo("請按複製（已幫你選取文字）。");
+      });
+    } }, "複製")),
+    h("div", { class: "progress" }, "依床號整理：交給下一班的工作與備註、待追蹤的結果、持續注意事項、管路與會診等床位檔案、交班後由我補完的事、本班已完成。交班前請再口頭確認。"),
+    pre);
+}
+
+function render() {
+  const v = view();
+  try {
+    renderBoard(); renderBanners(); renderTabs();
+    v.replaceChildren();
+    ({ today: renderToday, beds: renderBeds, record: renderRecord, review: renderReview, summary: renderSummary }[S.tab] || renderToday)(v);
+  } catch (e) {
+    console.error(e);
+    v.replaceChildren(h("div", { class: "card" },
+      h("h2", null, "這個畫面出了問題"),
+      h("div", { class: "progress" }, "你的資料沒有遺失。請先切到其他分頁，或按下面的按鈕回到今日任務。"),
+      h("div", { class: "row" }, h("button", { class: "btn primary", onclick: () => { S.tab = "today"; S.bedSel = null; render(); } }, "回到今日任務")),
+      h("details", { class: "more" }, h("summary", null, "錯誤內容（回報用）"), h("div", { class: "progress mono" }, String(e && (e.stack || e.message) || e).slice(0, 600)))));
+  }
+  document.title = "交班小幫手";
+  updateBadge();
+}
+function renderSoft() {
+  const a = document.activeElement;
+  if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT")) { renderBoard(); return; }
+  render();
+}
+
+/* ---------- boot ---------- */
+let running = false;
+function run() {
+  if (running) { purge(); render(); return; }
+  running = true; purge(); try { compact(); } catch (e) {} render(); renderFab();
+  setInterval(() => { tick(); renderBoard(); }, 20000);
+  setTimeout(tick, 1500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); renderSoft(); } });
+}
+function startLocal() { mode = "local"; S = load() || exampleState(); save(); run(); }
+(async () => {
+  if (!window.claude?.use) { startLocal(); return; }
+  view().replaceChildren(h("div", { class: "card empty" }, "正在載入你的資料…"));
+  let uid = null, db = null;
+  const within = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(null), ms))]);
+  try {
+    const [u, d] = await within(Promise.all([window.claude.use("user"), window.claude.use("db")]), 12000) || [];
+    db = d || null; uid = u ? await within(u.id(), 8000) : null;
+  } catch (e) {}
+  if (!db || !uid) { startLocal(); return; }
+  try {
+    const ok = await within(Promise.resolve((await window.claude.use("user"))?.can?.("data.write")), 4000);
+    let flag = null; try { flag = localStorage.getItem(KEY + ":nocloud"); } catch (e) {}
+    if (ok === true && flag) { try { localStorage.removeItem(KEY + ":nocloud"); } catch (e) {} }
+    else if (ok === false || flag) { cloud.localWhy = "noperm"; startLocal(); return; }
+  } catch (e) {}
+  mode = "cloud";
+  cloud.ref = db.collection("data/users/" + uid).doc("state");
+  let first = true;
+  const giveUp = setTimeout(() => { if (first) { first = false; S = exampleState(); cloud.status = "offline"; run(); } }, 10000);
+  cloud.ref.onSnapshot(snap => {
+    if (!snap.metadata?.fromCache) { clearTimeout(giveUp); if (cloud.status === "offline") cloud.status = ""; }
+    if (snap.exists) {
+      const d = snap.data() || {};
+      if (typeof d.json !== "string" || d.json === cloud.lastJson || snap.metadata?.hasPendingWrites) { if (first) { first = false; S = S || exampleState(); run(); } return; }
+      if (first || !S.updatedAt || (d.updatedAt || 0) >= S.updatedAt) {
+        if (adopt(d.json)) { cloud.status = cloud.status || "saved"; cloud.savedAt = d.updatedAt || 0; }
+        if (first) { first = false; run(); } else renderSoft();
+      }
+    } else if (first) {
+      if (snap.metadata?.fromCache) return; // wait for the server's answer before deciding there is nothing saved
+      first = false;
+      const local = load();
+      if (local && !local.example && (local.tasks?.length || Object.keys(local.beds || {}).length)) cloud.migrate = local;
+      S = exampleState();
+      run();
+    }
+  }, e => { clearTimeout(giveUp); cloud.status = "error"; if (first) { first = false; S = load() || exampleState(); mode = "local"; run(); } else renderBoard(); });
+})();
+})();
+</script>
+
+</body></html>
