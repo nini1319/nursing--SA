@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>七樓病房情境覺察</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: playful clay-toy game, clinically precise content
+   IDEA a clay-figurine diorama of a 7th-floor medical ward you walk through
+   PICTURE the walkable ward map (rooms, nurse station, prep room, meeting room) + an animated clay bedside scene per patient
+   COLOUR peach clay ground, mint ward floors, coral alarm accent, cocoa ink
+   TYPE Huninn rounded display + Noto Sans TC text
+   LAYOUT full-screen map; HUD strip top, joystick bottom-left, action button bottom-right, bottom sheet for scenes */
+:root{color-scheme:light;--bg:#f6e7d6;--ink:#3b2a20;--soft:#7a6354;--mint:#5bb8a4;--mintD:#2f8f7d;--coral:#ff5d5d;--amber:#f2a93b;--card:#fffaf4;--line:#ecd9c4;--ok:#3fae6e}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+html,body{height:100%;margin:0}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.disp{font-family:"Huninn","Noto Sans TC",sans-serif}
+#hud{position:fixed;top:0;left:0;right:0;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+.hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{background:var(--card);border-radius:999px;padding:5px 14px;font-weight:700;box-shadow:0 3px 0 var(--line);white-space:nowrap;font-family:"Huninn","Noto Sans TC",sans-serif}
+#clock{color:var(--mintD)}
+#streak{background:#fff0c9;color:#a8650a}
+#bag{display:flex;gap:6px;margin-left:auto}
+.slot{min-width:64px;height:32px;border-radius:12px;background:#fffaf4;border:2px dashed #e2c9ae;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 8px;white-space:nowrap}
+.slot.on{border:2px solid var(--mint);background:#e9f8f4;font-weight:700}
+#chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;background:var(--card);border-radius:12px;padding:3px 9px 6px;font-size:13px;font-weight:700;box-shadow:0 3px 0 var(--line);min-width:58px}
+.chip i{display:block;height:5px;border-radius:3px;background:#eadccd;margin-top:3px;overflow:hidden}
+.chip i b{display:block;height:100%;background:var(--coral);border-radius:3px}
+.chip.idle{color:#a89484}.chip.active{color:var(--coral)}.chip.rep{color:#b87309}.chip.done{color:var(--ok)}
+#joy{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffaf4,#efdcc6);box-shadow:0 6px 0 #dcc3a7,inset 0 -6px 12px rgba(150,100,60,.15);touch-action:none;z-index:5}
+#knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8fe0cf,var(--mintD));box-shadow:0 4px 0 #1f6b5c}
+#act{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));min-width:120px;min-height:64px;padding:10px 20px;border:0;border-radius:24px;background:var(--coral);color:#fff;font:700 18px "Huninn","Noto Sans TC",sans-serif;box-shadow:0 6px 0 #c23c3c;z-index:5;cursor:pointer}
+#act:active{transform:translateY(4px);box-shadow:0 2px 0 #c23c3c}
+.hide{display:none!important}
+#toasts{position:fixed;top:104px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:8}
+.toast{background:#3b2a20;color:#fff;padding:8px 16px;border-radius:16px;font-weight:700;max-width:92vw;text-align:center;animation:tin .3s ease-out}
+.toast.warn{background:var(--coral)}.toast.good{background:var(--mintD)}.toast.ring{background:#b45bd6}
+@keyframes tin{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+#sheet{position:fixed;left:0;right:0;bottom:0;margin-inline:auto;width:min(100%,620px);max-height:92%;overflow-y:auto;background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(80,50,30,.25);z-index:10;padding:16px max(16px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));animation:up .35s cubic-bezier(.2,.9,.3,1.2);user-select:text;-webkit-user-select:text}
+@keyframes up{from{transform:translateY(60%);opacity:.4}to{transform:none;opacity:1}}
+.shead{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.shead h2{margin:0;font:400 26px/1.15 "Huninn","Noto Sans TC",sans-serif}
+.shead p{margin:2px 0 0;color:var(--soft);font-size:14px}
+.x{margin-left:auto;flex:none;border:0;background:#f1e2d1;color:var(--ink);border-radius:14px;min-height:44px;padding:0 14px;font:700 15px "Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 3px 0 #dcc3a7}
+.scene{border-radius:22px;overflow:hidden;background:#fdf1e4;box-shadow:inset 0 0 0 3px #f1dcc6}
+.scene svg{display:block;width:100%;height:auto;animation:reveal .9s ease-out}
+@keyframes reveal{from{transform:scale(1.18)}to{transform:scale(1)}}
+.tbar{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:14px;font-weight:700}
+.tbar .tr{flex:1;height:10px;border-radius:6px;background:#eedfcf;overflow:hidden}
+.tbar .tr b{display:block;height:100%;background:linear-gradient(90deg,var(--coral),#ff9a6b);border-radius:6px}
+.steps{display:flex;gap:6px;margin:12px 0 6px}
+.steps span{flex:1;text-align:center;font-size:13px;padding:4px 0;border-radius:10px;background:#f1e4d6;color:#a08a78;font-weight:700}
+.steps span.on{background:var(--mintD);color:#fff}.steps span.past{background:#cdeee4;color:var(--mintD)}
+h3{margin:10px 0 8px;font:400 20px/1.25 "Huninn","Noto Sans TC",sans-serif}
+.opt{display:block;width:100%;text-align:left;margin:0 0 9px;padding:12px 14px;border:2px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:500 16px/1.45 "Noto Sans TC",sans-serif;box-shadow:0 3px 0 var(--line);cursor:pointer;min-height:48px}
+.opt.sel{border-color:var(--mint);background:#e8f7f3;box-shadow:0 3px 0 #a9dccf}
+.opt.ok{border-color:var(--ok);background:#e3f6ec}.opt.bad{border-color:var(--coral);background:#ffe9e7}.opt.miss{border:2px dashed var(--ok)}
+.opt:disabled{cursor:default}.opt.lock{opacity:.6}
+.opt small{display:block;font-size:13px;color:var(--soft);margin-top:3px}
+.opt .fb{display:block;font-size:14px;margin-top:5px;color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:8px;margin-right:6px;vertical-align:1px}
+.tag.g{background:#cfeedd;color:#1f7a49}.tag.r{background:#ffd3cf;color:#b52b2b}.tag.m{background:#fff;color:#1f7a49;border:1px dashed var(--ok)}
+.btn{display:block;width:100%;border:0;border-radius:18px;min-height:52px;background:var(--mintD);color:#fff;font:700 17px "Huninn","Noto Sans TC",sans-serif;box-shadow:0 5px 0 #1f6b5c;cursor:pointer;margin-top:6px}
+.btn:disabled{background:#c9bcae;box-shadow:0 5px 0 #a99a8a}
+.btn.alt{background:#f1e2d1;color:var(--ink);box-shadow:0 5px 0 #dcc3a7}
+.btn:focus-visible,.opt:focus-visible,.x:focus-visible,#act:focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
+.mon{background:#16302c;color:#9bf5c9;border-radius:16px;padding:12px 14px;margin:6px 0 10px;font-size:15px}
+.mon b{color:#fff;font-weight:700}.mon div{padding:3px 0;border-bottom:1px dashed rgba(155,245,201,.25)}.mon div:last-child{border:0}
+.why{background:#fff4dc;border-radius:16px;padding:10px 14px;margin:6px 0 10px;font-size:15px}
+.note{background:#e9f8f4;border-radius:16px;padding:12px 14px;margin:8px 0;font-size:15px}
+.warnb{background:#ffe2df;color:#a32121;border-radius:12px;padding:6px 12px;font-weight:700;font-size:14px;margin-top:8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.55}}
+.card{border:2px solid var(--line);border-radius:18px;padding:10px 14px;margin-bottom:10px;background:#fff}
+.card h4{margin:0 0 4px;font:400 18px "Huninn","Noto Sans TC",sans-serif}
+.card p{margin:2px 0;font-size:14px;color:var(--soft)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.item{border:2px solid var(--line);border-radius:18px;padding:10px 12px;background:#fff;text-align:left;font:500 15px "Noto Sans TC",sans-serif;color:var(--ink);cursor:pointer;min-height:64px;box-shadow:0 3px 0 var(--line)}
+.item b{display:block;font-size:16px}.item.on{border-color:var(--mint);background:#e8f7f3}
+.ovl{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(59,42,32,.35);overflow-y:auto}
+.ovbox{width:min(100%,560px);background:var(--card);border-radius:30px;padding:22px 20px;box-shadow:0 8px 0 #e2c9ae,0 20px 50px rgba(60,30,10,.3);max-height:100%;overflow-y:auto}
+.ovbox h1{margin:0 0 6px;font:400 clamp(30px,8vw,44px)/1.08 "Huninn","Noto Sans TC",sans-serif;letter-spacing:-.01em;text-wrap:balance}
+.ovbox p{margin:6px 0}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.how div{background:#fff;border-radius:16px;padding:9px 12px;font-size:14px;border:2px solid var(--line)}
+.how b{display:block;font:400 16px "Huninn","Noto Sans TC",sans-serif;color:var(--mintD)}
+.big{font:400 clamp(48px,14vw,72px)/1 "Huninn","Noto Sans TC",sans-serif;color:var(--coral)}
+.rank{display:inline-block;background:var(--mintD);color:#fff;border-radius:14px;padding:4px 14px;font:400 20px "Huninn","Noto Sans TC",sans-serif;margin:6px 0}
+.rv{border-left:5px solid var(--line);padding:6px 0 6px 12px;margin:10px 0;font-size:14px}
+.rv.ok{border-color:var(--ok)}.rv.late{border-color:var(--amber)}.rv.no{border-color:var(--coral)}
+.rv b{font-size:15px}
+.small{font-size:13px;color:var(--soft)}
+/* scene animation */
+.heave{animation:heave .7s ease-in-out infinite}
+@keyframes heave{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.breath{transform-box:fill-box;transform-origin:50% 100%;animation:breath 3.2s ease-in-out infinite}
+.breath.fast{animation-duration:1s}
+@keyframes breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.07)}}
+.shiver{animation:shiver .14s linear infinite}
+@keyframes shiver{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.3px)}75%{transform:translateX(1.3px)}}
+.drip{animation:drip 1.1s ease-in infinite}
+@keyframes drip{0%{transform:translateY(0);opacity:1}100%{transform:translateY(12px);opacity:0}}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff 1.6s ease-in-out infinite}
+@keyframes puff{0%,100%{transform:scale(1)}50%{transform:scale(1.04,1.08)}}
+.ftxt{animation:fu 1.5s ease-out infinite}.ftxt.d2{animation-delay:.75s}
+@keyframes fu{0%{transform:translate(0,0);opacity:0}25%{opacity:1}100%{transform:translate(14px,-26px);opacity:0}}
+.zz{animation:fu 2.6s ease-out infinite}.zz.d2{animation-delay:1.3s}
+.ache{animation:ache .8s ease-in-out infinite}
+@keyframes ache{0%,100%{opacity:.15}50%{opacity:1}}
+.alarm{animation:ache 1.1s ease-in-out infinite}
+.pupil{animation:look 1.3s ease-in-out infinite}
+@keyframes look{0%,100%{transform:translateX(-2.5px)}50%{transform:translateX(2.5px) translateY(-1px)}}
+.wave{transform-box:fill-box;transform-origin:0% 100%;animation:wave 1.2s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
+.slosh{animation:slosh 2.4s ease-in-out infinite}
+@keyframes slosh{0%,100%{transform:translateY(0)}50%{transform:translateY(1px)}}
+.cloud{animation:cloud 14s linear infinite}
+@keyframes cloud{from{transform:translateX(-30px)}to{transform:translateX(40px)}}
+.sweat{animation:drip 1.6s ease-in infinite}
+@media (prefers-reduced-motion:reduce){.scene *,.scene svg,#sheet,.toast,.warnb{animation:none!important}}
+@media(max-width:600px){.shead h2{font-size:22px}#toasts{top:112px}.slot{min-width:52px;font-size:12px}}
+.lvgrid{display:grid;gap:9px;margin:12px 0}
+.lvc{display:block;width:100%;text-align:left;border:2px solid var(--line);border-radius:18px;background:#fff;padding:10px 14px;color:var(--ink);font:500 14px "Noto Sans TC",sans-serif;box-shadow:0 3px 0 var(--line);cursor:pointer}
+.lvc b{display:block;font:400 19px "Huninn","Noto Sans TC",sans-serif}
+.lvc span{display:block;color:var(--soft)}
+.lvc small{display:block;margin-top:3px;font-size:13px;color:var(--mintD);font-weight:700}
+.lvc.on{border-color:var(--mintD);background:#e8f7f3;box-shadow:0 3px 0 #a9dccf}
+.lvc.lock{opacity:.55;cursor:default}.lvc.lock small{color:#a08a78}
+.linkb{background:none;border:0;color:var(--soft);text-decoration:underline;font:13px "Noto Sans TC",sans-serif;margin-top:10px;cursor:pointer;min-height:44px}
+#lvp{background:var(--mintD);color:#fff}
+.ecg{stroke-dasharray:700;animation:ecg 2.4s linear infinite}
+@keyframes ecg{from{stroke-dashoffset:700}to{stroke-dashoffset:0}}
+.breath.deep{animation-duration:1.4s}
+.breath.deep{animation-name:deepb}
+@keyframes deepb{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.16)}}
+.spin{animation:spin 1.6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sway{animation:shiver 1.4s ease-in-out infinite}
+.sweat.d2{animation-delay:.8s}
+.bug{animation:ache 2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.scene *{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="病房地圖"></canvas>
+<div id="hud">
+  <div class="hrow"><div class="pill" id="lvp">第 1 關</div><div class="pill" id="clock">08:00</div><div class="pill" id="score">0 分</div><div class="pill hide" id="streak"></div><div id="bag"></div></div>
+  <div id="chips"></div>
+</div>
+<div id="joy" aria-label="移動搖桿"><div id="knob"></div></div>
+<button id="act" class="hide" type="button"></button>
+<div id="toasts" aria-live="polite"></div>
+<div id="sheet" class="hide" role="dialog"><div id="sheetIn"></div></div>
+<div id="start" class="ovl">
+  <div class="ovbox">
+    <h1>七樓病房・情境覺察</h1>
+    <p>白班 08:00–16:00，你負責 601–611 共 11 位病人。走進病房、看見病況改變，選對<b>評估</b>與<b>初步處置</b>，再用 <b>ISBAR</b> 通報。病況會隨時間惡化，越早發現分數越高。</p>
+    <div class="lvgrid" id="lvcards"></div>
+    <div class="how">
+      <div><b>移動</b>左下搖桿，或方向鍵／WASD</div>
+      <div><b>互動</b>靠近物品按右下按鈕或空白鍵</div>
+      <div><b>護理站</b>電話通報、電腦病歷、呼叫系統</div>
+      <div><b>準備室</b>拿用物，一次最多帶 3 樣</div>
+    </div>
+    <button class="btn" id="go" type="button">開始</button>
+    <button class="linkb" id="unlockAll" type="button">教師試玩：解鎖全部關卡</button>
+  </div>
+</div>
+<div id="end" class="ovl hide"><div class="ovbox" id="endIn"></div></div>
+<script>
+{
+const L1={
+'601':{name:'王伯伯',age:78,dx:'心衰竭急性惡化・入院第 2 天',bg:'高血壓、心衰竭（EF 30%）。醫囑：0.9% NaCl 100 mL/h、Furosemide PRN、O₂ PRN。',kind:'tripod',blanket:['#ffd2b5','#f0a07e'],call:30,msg:'家屬：「護理師！我爸爸坐起來一直喘，說躺不下去！」',limit:120,
+cue:{q:'一進門，你最先注意到的危險訊號是？',o:['坐起前傾、雙手撐在桌上、肩膀隨呼吸聳動','病人沒有穿襪子','床頭桌上有沒吃完的早餐','電視音量開很大'],a:0,why:'三腳架姿勢加上輔助呼吸肌用力，代表呼吸功大增、病人正在拚命代償，是呼吸窘迫的警訊。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測 SpO₂、呼吸、心跳、血壓',ok:1,f:'SpO₂ 86%、RR 32、HR 118、BP 168/96'},
+{t:'聽診雙側肺音',ok:1,f:'雙下肺野濕囉音（crackles）'},
+{t:'看點滴速度、今日輸出入量與下肢水腫',ok:1,f:'點滴仍 100 mL/h、I/O +1,800 mL、雙下肢 2+ 凹陷性水腫'},
+{t:'請他先躺平，比較好量血壓',ok:0,f:'平躺使靜脈回流增加，肺水腫會更喘'},
+{t:'先量耳溫',ok:0,f:'體溫 36.8℃，不是現在的優先'},
+{t:'請家屬去買溫開水給他喝',ok:0,f:'體液已過多，不宜再增加攝取'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'協助端坐、雙腳垂於床緣',ok:1,f:'減少靜脈回流、幫助肺擴張'},
+{t:'以非再吸入面罩給氧，持續監測 SpO₂',ok:1,need:'nrm',f:'先矯正缺氧，再依醫囑調整給氧方式'},
+{t:'點滴調至維持管路的最低速，立即通報',ok:1,f:'停止持續加重體液負荷'},
+{t:'加快點滴補充水分',ok:0,f:'會加重肺水腫'},
+{t:'讓病人平躺並抬高下肢',ok:0,f:'這是休克的擺位，對肺水腫有害'},
+{t:'給安眠藥讓他好好休息',ok:0,f:'鎮靜會抑制呼吸並遮蔽病況'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 601 王伯伯。S：端坐呼吸、非常喘。B：心衰竭 EF 30%，點滴 100 mL/h，I/O +1,800 mL。A：SpO₂ 86%、RR 32、HR 118、BP 168/96，雙下肺濕囉音；已端坐垂腿、面罩給氧、點滴調至最低速。R：請立即來評估，考慮給利尿劑、安排胸部 X 光與動脈血氣。',
+'醫師，601 王伯伯好像有點喘，您有空可以來看一下嗎？',
+'報告 601 SpO₂ 86%，我先把點滴加快了，請問還要做什麼？'],a:0,why:'ISBAR 要有身分、狀況、背景、具體數據、已做處置與明確請求，醫師才能立刻判斷。'},
+learn:'端坐呼吸＋濕囉音＋體液正平衡 → 急性肺水腫：端坐垂腿、給氧、限制輸液、立即通報。'},
+
+'602':{name:'林阿姨',age:65,dx:'左股骨骨折術後第 1 天・留置導尿',bg:'體重 60 kg，術前 Cr 0.8。醫囑：0.9% NaCl 60 mL/h、每 8 小時記錄 I/O。',kind:'urine',blanket:['#c9ecff','#8cc8ea'],call:8,msg:'林阿姨：「護理師，我口好乾，尿袋顏色怪怪的…」',limit:150,
+cue:{q:'你最先注意到的異常是？',o:['尿袋裡的尿液呈深茶色、量很少','床欄只拉起一邊','頭髮沒有梳','點滴架有點歪'],a:0,why:'深茶色又少的尿，可能是體液不足、急性腎損傷，也可能是血紅素或肌紅素尿，要立刻量化。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'用量杯測尿量，換算每小時尿量',ok:1,need:'cup',f:'近 4 小時共 60 mL → 15 mL/h（0.25 mL/kg/h，少尿）'},
+{t:'檢查尿管有無扭折、尿袋是否低於膀胱',ok:1,f:'管路通暢、位置正確，排除機械性阻塞'},
+{t:'量生命徵象，看口唇與皮膚彈性',ok:1,f:'BP 98/60、HR 112，口唇乾裂、皮膚彈性差'},
+{t:'先把尿倒掉，等下一袋再看',ok:0,f:'失去觀察證據與尿量數據'},
+{t:'請她下床多走動',ok:0,f:'術後第 1 天、血壓偏低，有跌倒與暈厥風險'},
+{t:'用手按壓膀胱看還有沒有尿',ok:0,f:'已留置導尿，按壓無助評估且造成不適'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'改為每小時記錄尿量與輸出入量',ok:1,f:'追蹤腎灌流與治療反應'},
+{t:'留尿液檢體，查 BUN／Cr、CK 等檢驗',ok:1,f:'Cr 1.8（術前 0.8），需釐清原因'},
+{t:'立即通報少尿與腎功能變化，依醫囑調整輸液',ok:1,f:'及早處理可避免急性腎損傷惡化'},
+{t:'換一個新尿袋，讓顏色看起來正常',ok:0,f:'掩蓋問題，沒處理病因'},
+{t:'拔除尿管讓她自己解尿',ok:0,f:'失去精確尿量監測'},
+{t:'限制喝水，避免水腫',ok:0,f:'已呈脫水，限水會加重腎損傷'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 602 林阿姨。S：尿液深茶色且少尿。B：左股骨骨折術後第 1 天，體重 60 kg，術前 Cr 0.8。A：近 4 小時尿量 60 mL（0.25 mL/kg/h）、BP 98/60、HR 112，口唇乾、皮膚彈性差，尿管通暢，Cr 1.8。R：請評估是否調整輸液，並開立尿液與 CK 檢驗。',
+'醫師，602 尿的顏色有點深，要不要叫她多喝水？',
+'602 林阿姨尿很少，我已經先把尿管拔掉讓她自己解，跟您報備。'],a:0,why:'把尿量換算成 mL/kg/h，再加上腎功能變化，醫師才能判斷是否為急性腎損傷。'},
+learn:'尿量 < 0.5 mL/kg/h 持續 6 小時以上即符合急性腎損傷；先排除管路問題，再量化、找原因、通報。'},
+
+'603':{name:'陳先生',age:55,dx:'社區型肺炎・右手周邊靜脈注射',bg:'醫囑：0.9% NaCl 80 mL/h 維持點滴（非起泡性）。',kind:'swollen',blanket:['#d7f0c8','#9fd18a'],call:60,msg:'陳先生：「我的手好緊、好痛，點滴是不是怪怪的？」',limit:120,
+cue:{q:'你最先注意到的異常是？',o:['打點滴的右手從前臂到上臂整個腫起、皮膚緊繃發亮','點滴標籤字有點小','病人在滑手機','窗簾沒有拉'],a:0,why:'注射肢體腫脹、緊繃、冰涼是點滴滲漏的典型表現，越晚發現範圍越大。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'比較兩側手臂的腫脹範圍與周徑',ok:1,f:'右上肢周徑比左側多 4 cm，延伸到上臂'},
+{t:'摸皮膚溫度、看顏色、問疼痛',ok:1,f:'皮膚冰涼蒼白、緊繃，疼痛 4 分'},
+{t:'評估遠端脈搏、微血管充填與感覺',ok:1,f:'橈動脈可觸及、CRT 2 秒、感覺正常，暫無腔室症候群徵象'},
+{t:'用空針沖管，看通不通',ok:0,f:'沖管會把更多液體推進組織'},
+{t:'把滴速加快，看會不會比較順',ok:0,f:'滲漏範圍會擴大'},
+{t:'幫他按摩腫脹的地方',ok:0,f:'按摩會擴散滲漏液、傷害組織'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即停止輸注',ok:1,f:'第一步：先止住液體持續進入組織'},
+{t:'移除留置針，在另一側肢體重新注射',ok:1,need:'iv',f:'不在已滲漏的肢體再打針'},
+{t:'抬高患肢、標示腫脹範圍並定時追蹤',ok:1,f:'促進回流，可客觀比較變化'},
+{t:'保留原針頭，只是滴慢一點',ok:0,f:'滲漏仍持續'},
+{t:'用彈性繃帶緊緊纏住手臂',ok:0,f:'壓迫循環，增加腔室症候群風險'},
+{t:'不用處理，腫會自己消',ok:0,f:'延誤處置且沒有紀錄'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 603 陳先生。S：右上肢點滴滲漏。B：肺炎，輸注 0.9% NaCl 80 mL/h（非起泡性）。A：右上肢周徑多 4 cm、皮膚冰涼緊繃、疼痛 4 分，遠端脈搏與感覺正常；已停止輸注、拔針、左手重新注射、抬高並標示範圍。R：請來評估患肢，我會依規範完成滲漏事件通報。',
+'603 的點滴不太順，我再沖沖看就好。',
+'603 手有點腫，應該沒事，明天再看看。'],a:0,why:'說清楚藥物性質、範圍數據、神經血管狀態與已做處置，才能判斷是否需要進一步處理。'},
+learn:'點滴滲漏：停、拔、抬、標、記、報；起泡性藥物則依藥物外滲規範處理。'},
+
+'604':{name:'張奶奶',age:72,dx:'泌尿道感染・入院第 1 天',bg:'糖尿病。醫囑：Ceftriaxone 待給、0.9% NaCl 80 mL/h。',kind:'mottled',blanket:['#f6d5ff','#d6a3ea'],call:95,msg:'家屬：「我媽媽一直發抖，手腳冰冰的，叫她都愛睏。」',limit:100,
+cue:{q:'你最先注意到的危險訊號是？',o:['膝蓋與小腿皮膚出現紫色網狀大理石斑','被子顏色太暗','假牙放在桌上','拖鞋擺錯邊'],a:0,why:'大理石斑代表末梢灌流不足，常見於休克，需要立即處理。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'量血壓、心跳、呼吸、體溫',ok:1,f:'BP 82/48（MAP 59）、HR 124、RR 26、T 38.9℃'},
+{t:'按壓指甲測微血管充填時間',ok:1,f:'CRT 4 秒（> 2 秒），末梢灌流不足'},
+{t:'評估意識與近時尿量',ok:1,f:'嗜睡、叫得醒；近 2 小時尿量 20 mL'},
+{t:'幫她量體重',ok:0,f:'不是急迫的評估'},
+{t:'一小時後再量一次血壓',ok:0,f:'敗血性休克每延誤一小時死亡率都上升'},
+{t:'問她想吃什麼',ok:0,f:'灌流不足、意識改變時，進食不是優先'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即啟動快速反應小組／通報醫師',ok:1,f:'qSOFA ≥ 2，需要團隊立即介入'},
+{t:'依醫囑先抽血液培養，再給抗生素',ok:1,need:'bc',f:'先培養再給藥，但不可延誤抗生素'},
+{t:'給氧、確保管路，依醫囑快速輸液',ok:1,f:'改善組織灌流'},
+{t:'加蓋棉被保暖，觀察就好',ok:0,f:'只處理表象，延誤休克治療'},
+{t:'按摩雙腿改善循環',ok:0,f:'無法改善全身灌流'},
+{t:'先給退燒藥，一小時後再評估',ok:0,f:'延誤處置'}]},
+report:{q:'用電話通報並啟動快速反應小組，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 604 張奶奶，啟動快速反應小組。S：疑似敗血性休克。B：72 歲糖尿病，泌尿道感染入院。A：BP 82/48（MAP 59）、HR 124、RR 26、T 38.9℃、CRT 4 秒、下肢大理石斑、嗜睡、2 小時尿量 20 mL；已給氧、確保管路、抽血液培養。R：請立即到床邊，開立輸液與抗生素並評估是否轉加護病房。',
+'604 奶奶發燒到 38.9℃，我先給她冰枕，再觀察看看。',
+'604 血壓有點低，可能剛睡醒，等一下再量。'],a:0,why:'休克要強調低血壓、灌流不足的證據與時間壓力，並提出明確的到床請求。'},
+learn:'發燒＋低血壓＋心跳快＋大理石斑＋意識改變 → 敗血性休克：1 小時內完成培養、抗生素與輸液。'},
+
+'605':{name:'李爺爺',age:80,dx:'COPD 急性惡化・鼻導管給氧',bg:'醫囑：鼻導管 O₂ 2 L/min，SpO₂ 目標 88–92%。家屬陪伴。',kind:'confused',blanket:['#ffe9a8','#f3c35a'],call:125,msg:'家屬：「他好像比較喘，我剛把氧氣開大一點，結果他一直亂講話…」',limit:110,
+cue:{q:'你最先注意到的危險訊號是？',o:['戴著鼻導管，卻開始胡言亂語、眼神飄移','床旁有一袋水果','今天沒刮鬍子','呼叫鈴線纏在床欄'],a:0,why:'意識改變常是缺氧、二氧化碳滯留或低血糖等嚴重問題的早期表現。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'檢查氧氣流量計與鼻導管',ok:1,f:'流量被調到 5 L/min（醫囑 2 L/min）'},
+{t:'測 SpO₂、呼吸速率，評估意識（GCS）',ok:1,f:'SpO₂ 99%、RR 10 且淺、GCS E3V4M6'},
+{t:'測指尖血糖，排除低血糖',ok:1,need:'bg',f:'血糖 132 mg/dL，排除低血糖'},
+{t:'先約束四肢，避免拔管',ok:0,f:'未找原因就約束，延誤處理且不符約束規範'},
+{t:'請他冷靜，然後先去忙別的',ok:0,f:'錯失處理二氧化碳滯留的時機'},
+{t:'請家屬先回家休息',ok:0,f:'家屬是重要的訊息來源'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'氧氣調回醫囑 2 L/min，維持 SpO₂ 88–92%',ok:1,f:'COPD 病人高流量給氧可能抑制呼吸驅力，造成 CO₂ 滯留'},
+{t:'立即通報，依醫囑抽動脈血氣（ABG）',ok:1,f:'ABG：pH 7.24、PaCO₂ 78 mmHg，證實 CO₂ 滯留'},
+{t:'床欄拉起、維持呼吸道，請家屬勿自行調氧',ok:1,f:'確保安全並預防再發生'},
+{t:'把氧氣再開大，意識才會變好',ok:0,f:'會加重 CO₂ 滯留'},
+{t:'給鎮靜劑讓他安靜',ok:0,f:'進一步抑制呼吸'},
+{t:'拿掉鼻導管讓他舒服一點',ok:0,f:'可能造成嚴重缺氧'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 605 李爺爺。S：意識改變、胡言亂語。B：COPD 急性惡化，醫囑鼻導管 2 L/min，家屬自行調到 5 L/min。A：SpO₂ 99%、RR 10 且淺、GCS E3V4M6、血糖 132；已調回 2 L/min。R：懷疑二氧化碳滯留，請立即評估、開立 ABG，必要時考慮非侵襲性呼吸器。',
+'605 爺爺一直亂講話，可以開鎮靜劑給他嗎？',
+'605 SpO₂ 99%，氧合很好，只是有點混亂而已。'],a:0,why:'SpO₂ 高不代表沒事；要點出 COPD、給氧流量與呼吸變慢，醫師才會想到 CO₂ 滯留。'},
+learn:'COPD＋高流量氧氣＋嗜睡亂語＋呼吸變慢 → 想到 CO₂ 麻醉；SpO₂ 正常甚至偏高也不能放心。'},
+
+'606':{name:'黃先生',age:68,dx:'肺炎・全急救（無 DNR）',bg:'10:30 例行巡房給藥。生命徵象早上穩定。',kind:'arrest',blanket:['#ffd6d6','#f29c9c'],arrest:150,limit:60,
+cue:{q:'黃先生突然沒有反應！你看到了什麼？',o:['沒有呼吸、嘴唇發紫、叫不醒','點滴快滴完了','被子沒有蓋好','床頭燈沒開'],a:0,why:'無反應、無呼吸或只有濒死式呼吸、發紺 → 立刻當作心跳停止處理。'},
+assess:{q:'選出 3 項立即動作（叫叫 C）',o:[
+{t:'拍肩大聲呼喚，確認意識',ok:1,f:'無反應'},
+{t:'在床邊大聲呼救、按急救鈴啟動急救小組',ok:1,f:'同事推急救車與 AED 趕來'},
+{t:'10 秒內看胸部起伏並摸頸動脈',ok:1,f:'無呼吸、無脈搏'},
+{t:'先跑回護理站打電話',ok:0,f:'離開病人延誤急救，應在床邊呼救'},
+{t:'先量血壓',ok:0,f:'浪費黃金時間'},
+{t:'先測血糖',ok:0,f:'不是心跳停止的第一步'}]},
+act:{q:'選出 3 項急救處置',o:[
+{t:'立即胸外按壓：每分鐘 100–120 下、深度 5–6 cm',ok:1,f:'高品質 CPR 是存活關鍵'},
+{t:'急救車到後立即貼 AED 分析心律',ok:1,f:'可電擊心律越早電擊越好'},
+{t:'甦醒球給氧，按壓與通氣 30:2',ok:1,f:'未建立進階呼吸道前依 30:2 配合'},
+{t:'等醫師到了再開始處理',ok:0,f:'每延遲 1 分鐘，存活率明顯下降'},
+{t:'搖晃病人叫醒他',ok:0,f:'無效且可能造成傷害'},
+{t:'先抽血送檢',ok:0,f:'不是優先處置'}]},
+report:{q:'急救小組抵達，你要怎麼交班？',o:[
+'606 黃先生，68 歲肺炎，剛剛巡房發現無反應、無呼吸無脈搏，已按壓約 2 分鐘、AED 分析 1 次並電擊 1 次、甦醒球給氧，目前持續 CPR。',
+'他突然就這樣了，我也不知道發生什麼事。',
+'我先回去寫紀錄，你們處理。'],a:0,why:'急救交班要有發現時間、已做的處置與次數，讓團隊無縫接手。'},
+learn:'叫叫 CABD：確認無反應 → 呼救 → 10 秒內檢查呼吸脈搏 → 立即按壓、儘早電擊。'}
+};
+
+const L23={
+'601':[
+{name:'周小姐',age:45,dx:'子宮切除術後第 3 天・多半臥床',bg:'BMI 32，長期服用口服避孕藥。醫囑：下床活動 TID，尚未使用預防性抗凝劑。',kind:'pe',msg:'周小姐：「我剛起來上廁所，突然胸口刺痛、喘不過氣…」',
+cue:{q:'一進門，最需要警覺的是？',o:['突然呼吸困難、手按胸口、冒冷汗，術後多半臥床','傷口紗布有少量淡紅色滲液','早餐還沒吃','床旁尿壺沒倒'],a:0,why:'術後臥床、肥胖、使用荷爾蒙，加上突發胸痛與呼吸困難，要立即懷疑肺栓塞。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測 SpO₂、呼吸、心跳、血壓',ok:1,f:'SpO₂ 88%、RR 30、HR 124、BP 108/70'},
+{t:'聽診雙側肺音',ok:1,f:'雙側肺音清楚、沒有濕囉音（和肺水腫不同）'},
+{t:'檢查雙下肢有無單側腫脹、壓痛',ok:1,f:'左小腿比右側粗 3 cm，紅、熱、壓痛'},
+{t:'按摩小腿，看會不會比較不痛',ok:0,f:'可能讓血栓再脫落，絕對禁止'},
+{t:'先扶她下床走一走，活動一下',ok:0,f:'活動可能使血栓再脫落並加重缺氧'},
+{t:'先給止痛藥，半小時後再評估',ok:0,f:'掩蓋症狀、延誤診斷'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'半坐臥、絕對臥床，以非再吸入面罩給氧',ok:1,need:'nrm',f:'改善缺氧並避免血栓再移動'},
+{t:'立即通報，準備電腦斷層肺血管攝影與 D-dimer',ok:1,f:'儘快確診'},
+{t:'確保靜脈管路，依醫囑準備抗凝劑',ok:1,f:'抗凝是主要治療'},
+{t:'熱敷左小腿促進循環',ok:0,f:'無法處理栓塞，還可能促使血栓移動'},
+{t:'給利尿劑減輕水腫',ok:0,f:'肺栓塞不是體液過多，利尿會讓血壓下降'},
+{t:'請她深呼吸、咳嗽，再觀察一小時',ok:0,f:'延誤處置'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 601 周小姐。S：突發胸痛、呼吸困難。B：子宮切除術後第 3 天，BMI 32，長期服用口服避孕藥，未用預防性抗凝劑。A：SpO₂ 88%、RR 30、HR 124、BP 108/70，肺音清楚，左小腿腫脹壓痛；已臥床、面罩給氧、確保管路。R：懷疑肺栓塞，請立即評估並安排電腦斷層肺血管攝影與抗凝治療。',
+'601 周小姐傷口痛又喘，可以多給一劑止痛藥嗎？',
+'601 周小姐有點焦慮、過度換氣，我會請她慢慢呼吸。'],a:0,why:'要點出靜脈栓塞的危險因子、肺音清楚與單側小腿腫，醫師才會立刻想到肺栓塞。'},
+learn:'術後臥床＋突發胸痛呼吸困難＋肺音清楚＋單側小腿腫 → 想到肺栓塞：禁止按摩、臥床給氧、快速通報。'},
+{name:'吳先生',age:38,dx:'蜂窩性組織炎・第一次使用抗生素',bg:'醫囑：Cefazolin 1 g IV q8h（剛開始第一劑）。過敏史：家屬不確定。單位備有過敏性休克標準流程。',kind:'ana',msg:'吳先生：「喉嚨好緊、全身好癢…」',
+cue:{q:'一進門，最危險的訊號是？',o:['抗生素滴注中，坐起喘、嘴唇眼皮腫、皮膚大片蕁麻疹','點滴滴速好像有點快','手機快沒電了','床邊垃圾桶滿了'],a:0,why:'用藥後幾分鐘內出現皮膚加呼吸道症狀，要立即想到過敏性休克。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'聽呼吸聲，有沒有喘鳴、聲音沙啞',ok:1,f:'吸氣喘鳴、聲音沙啞，上呼吸道水腫'},
+{t:'測血壓、心跳、SpO₂',ok:1,f:'BP 78/40、HR 132、SpO₂ 89%'},
+{t:'確認正在輸注的藥物與開始時間',ok:1,f:'Cefazolin 開始約 5 分鐘'},
+{t:'先拍照記錄皮疹，等醫師查房',ok:0,f:'延誤致命的過敏反應'},
+{t:'幫他擦止癢藥膏',ok:0,f:'只處理表面症狀'},
+{t:'請他喝溫水潤喉',ok:0,f:'呼吸道水腫時可能嗆入'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即停止抗生素，保留管路改接生理食鹽水',ok:1,f:'移除過敏原、保留給藥途徑'},
+{t:'依標準流程在大腿前外側肌肉注射 Epinephrine 0.5 mg（1 mg/mL）',ok:1,need:'epi',f:'腎上腺素是第一線藥物，延遲給予死亡率上升'},
+{t:'呼叫快速反應小組，高流量給氧並快速輸液',ok:1,f:'支持呼吸與循環'},
+{t:'只給口服抗組織胺，再觀察',ok:0,f:'抗組織胺無法逆轉休克與呼吸道水腫'},
+{t:'先拔掉點滴，避免藥物繼續進去',ok:0,f:'會失去急救用的靜脈管路'},
+{t:'先打電話問醫師要不要給腎上腺素',ok:0,f:'有標準流程時應立即給予，不可延誤'}]},
+report:{q:'通報並啟動快速反應小組，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 601 吳先生，啟動快速反應小組。S：疑似過敏性休克。B：蜂窩性組織炎，第一次使用 Cefazolin，開始約 5 分鐘發生。A：吸氣喘鳴、聲音沙啞、全身蕁麻疹、BP 78/40、HR 132、SpO₂ 89%；已停藥、依流程肌注 Epinephrine 0.5 mg、給氧並快速輸液。R：請立即到床邊評估呼吸道，5–15 分鐘未改善需再給一劑。',
+'601 起了一些疹子，可以開抗組織胺給他嗎？',
+'601 好像對抗生素有點過敏，我已經先把點滴拔掉了。'],a:0,why:'要清楚講出呼吸道、循環數據與已給的腎上腺素劑量，團隊才能接手決定後續。'},
+learn:'用藥後皮膚＋呼吸道＋低血壓 → 過敏性休克：停藥、肌注腎上腺素、呼救、給氧輸液，未改善 5–15 分鐘可重複。'}],
+
+'602':[
+{name:'鄭伯伯',age:76,dx:'居家跌倒・倒地約 20 小時才被發現',bg:'服用 Statin。醫囑：0.9% NaCl 150 mL/h、留置導尿。',kind:'rhabdo',msg:'鄭伯伯：「大腿好痛好痠，尿怎麼像可樂？」',
+cue:{q:'你最先注意到的異常是？',o:['尿袋裡的尿是可樂色，大腿肌肉腫脹疼痛','床頭的水杯空了','頭髮有點亂','病人服釦子扣錯'],a:0,why:'長時間倒地＋肌肉痛＋可樂色尿 → 想到橫紋肌溶解，肌紅素會堵塞腎小管。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'用量杯測每小時尿量',ok:1,need:'cup',f:'近 2 小時 70 mL（35 mL/h），還沒少尿但要密切追蹤'},
+{t:'查看 CK、鉀離子、Cr 與尿液潛血',ok:1,f:'CK 28,000 U/L、K⁺ 6.0 mmol/L、Cr 1.6；尿潛血強陽性但鏡檢沒有紅血球'},
+{t:'評估肌肉腫痛與肢體循環',ok:1,f:'雙大腿腫脹壓痛，足背脈搏可觸及'},
+{t:'請他抬腿運動，避免肌肉萎縮',ok:0,f:'運動會加重肌肉破壞'},
+{t:'尿色深就是脫水，請他喝運動飲料',ok:0,f:'運動飲料含鉀，高血鉀時危險'},
+{t:'先補充含鉀點滴',ok:0,f:'K⁺ 已 6.0，補鉀可能致命'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即通報高血鉀與 CK，依醫囑接心電圖監測',ok:1,f:'高血鉀可能引起致命心律不整'},
+{t:'依醫囑積極輸液，讓尿量維持約 200–300 mL/h',ok:1,f:'沖刷肌紅素、保護腎臟'},
+{t:'每小時記錄尿量、尿色與輸出入量',ok:1,f:'評估治療反應'},
+{t:'限制水分，避免水腫',ok:0,f:'會加重急性腎損傷'},
+{t:'給 NSAID 止痛',ok:0,f:'NSAID 有腎毒性'},
+{t:'鼓勵吃香蕉補體力',ok:0,f:'高鉀食物會加重高血鉀'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 602 鄭伯伯。S：可樂色尿、雙大腿腫痛。B：居家跌倒倒地約 20 小時，服用 Statin。A：CK 28,000、K⁺ 6.0、Cr 1.6，尿潛血強陽性但無紅血球，尿量 35 mL/h；已接心電圖監測、每小時記錄尿量。R：懷疑橫紋肌溶解併高血鉀，請立即評估高血鉀處置並調整輸液目標。',
+'602 尿色很深，要不要叫他多喝水？',
+'602 伯伯肌肉很痛，可以開止痛藥嗎？'],a:0,why:'CK、鉀離子與尿量是決定處置的關鍵數字，高血鉀要優先講。'},
+learn:'可樂色尿＋CK 大升＋高血鉀 → 橫紋肌溶解：積極輸液、監測尿量與心電圖，避免腎毒性藥物與補鉀。'},
+{name:'劉阿姨',age:60,dx:'上消化道出血・輸注紅血球中',bg:'醫囑：輸注濃縮紅血球 1 U（剛開始約 15 分鐘）。輸血前雙人核對紀錄已簽。',kind:'transf',msg:'劉阿姨：「我好冷、腰好痛…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['輸血開始後發抖、腰痛，尿袋出現紅褐色尿','血袋快滴完了','點滴架輪子沒有鎖','床欄上掛著外套'],a:0,why:'輸血 15 分鐘內出現寒顫、腰背痛、血紅素尿，要立即懷疑急性溶血性輸血反應。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'立即測體溫、血壓、心跳',ok:1,f:'T 39.2℃（輸血前 36.9℃）、BP 86/50、HR 128'},
+{t:'在床邊再次核對病人身分與血袋標籤',ok:1,f:'血袋上的床號是 612，發現血給錯人！'},
+{t:'觀察尿液顏色與量',ok:1,f:'紅褐色血紅素尿，30 分鐘只有 15 mL'},
+{t:'先給退燒藥，輸完這袋再說',ok:0,f:'繼續輸注會讓溶血更嚴重'},
+{t:'把滴速調慢一點觀察',ok:0,f:'應立即停止，不是調慢'},
+{t:'加蓋被子保暖就好',ok:0,f:'忽略致命的輸血反應'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即停止輸血，換新管路以生理食鹽水維持靜脈通路',ok:1,f:'不可用原輸血管路，否則會把殘血推進去'},
+{t:'立即通報醫師與血庫，保留血袋與輸血管路送驗',ok:1,f:'血庫需要重新配對並調查原因'},
+{t:'依醫囑抽血檢驗溶血與直接抗球蛋白試驗，留尿液檢體',ok:1,need:'lab',f:'確認溶血並追蹤腎功能'},
+{t:'把剩下的血倒掉，避免再輸錯',ok:0,f:'血袋是調查證據，必須保留'},
+{t:'用原管路快速推生理食鹽水',ok:0,f:'會把管路內的錯誤血液一起推入'},
+{t:'給利尿劑後繼續把血輸完',ok:0,f:'錯誤的血不能再輸'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 602 劉阿姨。S：疑似急性溶血性輸血反應。B：上消化道出血，輸濃縮紅血球約 15 分鐘，床邊核對發現血袋床號為 612。A：T 39.2℃、BP 86/50、HR 128，寒顫、腰痛、紅褐色尿 30 分鐘 15 mL；已停止輸血、換新管路以生理食鹽水維持、保留血袋。R：請立即到床邊處置，並請血庫重新配血、啟動異常事件調查。',
+'602 輸血後有點發燒，我先給退燒藥，繼續輸完。',
+'602 好像對血有點過敏，等這袋輸完我再觀察。'],a:0,why:'要明確講出「血給錯人」與停輸、保留證據的狀態，才能同時啟動治療和調查。'},
+learn:'輸血中寒顫、發燒、腰痛、低血壓、紅褐色尿 → 立即停輸、換管保留通路、保留血袋、通報醫師與血庫並通報異常事件。'}],
+
+'603':[
+{name:'蔡女士',age:52,dx:'乳癌・周邊靜脈化學治療中',bg:'醫囑：Doxorubicin（小紅莓，起泡性藥物）IV push。單位有化療外滲處理包與解毒劑流程。',kind:'vesicant',msg:'蔡女士：「打藥的地方好燙、好刺痛…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['注射處周圍紅腫、灼熱刺痛，正在推的是紅色化療藥','點滴架上貼著舊標籤','她戴著毛帽','桌上有一杯冷掉的茶'],a:0,why:'起泡性化療藥外滲會造成組織壞死，處理方式和一般點滴滲漏不同。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'確認藥物種類與已推入的量',ok:1,f:'Doxorubicin，屬起泡性藥物，推約 2 mL 時發生'},
+{t:'評估範圍、顏色、疼痛並拍照記錄',ok:1,f:'紅腫約 3×4 cm、灼熱刺痛 6 分'},
+{t:'檢查有無回血與注射部位',ok:1,f:'沒有回血，針頭周圍腫脹'},
+{t:'用生理食鹽水沖一下管路再繼續推',ok:0,f:'沖管會把更多藥物推入組織'},
+{t:'直接拔針並用力加壓',ok:0,f:'應先回抽殘藥；加壓會讓藥物擴散'},
+{t:'熱敷讓藥物快點吸收',ok:0,f:'Doxorubicin 外滲應冷敷，熱敷會擴大傷害'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即停止注射，保留針頭用空針盡量回抽殘藥後再拔除',ok:1,f:'先回抽、再拔針'},
+{t:'冷敷（每次 15–20 分鐘、每天數次）並抬高患肢',ok:1,need:'ice',f:'Doxorubicin 外滲建議冷敷'},
+{t:'立即通報醫師，依外滲流程評估解毒劑，標示範圍並追蹤',ok:1,f:'例如 Dexrazoxane 需在時限內給予'},
+{t:'局部按摩減輕腫脹',ok:0,f:'會把藥物推散'},
+{t:'在同一手臂遠端重新打針，完成今天的化療',ok:0,f:'外滲肢體不宜再注射'},
+{t:'用彈性繃帶加壓包紮',ok:0,f:'加壓會擴大組織傷害'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 603 蔡女士。S：疑似起泡性化療藥外滲。B：乳癌，周邊靜脈推注 Doxorubicin 約 2 mL 時發生。A：注射處紅腫 3×4 cm、灼熱刺痛 6 分、無回血；已停止注射、回抽殘藥後拔針、冷敷抬高並標示範圍。R：請立即評估是否使用解毒劑，並討論後續改由中心靜脈導管給藥。',
+'603 打藥的地方有點紅，我熱敷一下就好。',
+'603 針好像跑掉了，我換一隻手繼續推完。'],a:0,why:'藥物名稱、外滲量與時間決定是否使用解毒劑，一定要講清楚。'},
+learn:'起泡性藥物外滲：停止 → 回抽 → 拔針 → 依藥物冷敷或熱敷 → 抬高、標示、通報追蹤；不沖管、不加壓、不按摩。'},
+{name:'許先生',age:34,dx:'外傷性脾臟破裂術後・輸液幫浦輸注',bg:'醫囑：Lactated Ringer’s 250 mL/h（輸液幫浦，經左前臂）、Morphine PRN。',kind:'compart',msg:'許先生：「手痛到受不了，打了止痛針也沒用，手指好麻…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['整隻左手臂腫到發硬、手指蒼白，止痛藥也壓不住劇痛','輸液幫浦螢幕有點髒','他一直看時鐘','點滴標籤貼歪了'],a:0,why:'疼痛和檢查不成比例、腫到發硬，要想到腔室症候群，這是外科急症。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'被動伸直手指，觀察疼痛是否加劇',ok:1,f:'被動伸指時劇痛加劇（早期最敏感的徵象）'},
+{t:'評估感覺、脈搏、微血管充填與手指活動',ok:1,f:'指尖麻木、CRT 3 秒，橈動脈仍可觸及'},
+{t:'觸診前臂張力並和對側比較',ok:1,f:'前臂硬得像木頭，周徑多 6 cm'},
+{t:'脈搏摸得到，就排除腔室症候群',ok:0,f:'脈搏消失是晚期表現，摸得到不能排除'},
+{t:'再追加一劑嗎啡，止痛後再看',ok:0,f:'會掩蓋疼痛、延誤診斷'},
+{t:'看輸液幫浦有沒有響，沒響就是正常',ok:0,f:'幫浦會持續加壓推入，滲漏時不一定警示'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即停止輸液、拔除留置針，移除膠布與所有束縛物',ok:1,f:'去除壓迫來源'},
+{t:'患肢維持與心臟同高，每小時評估神經血管',ok:1,f:'過度抬高會降低動脈灌流'},
+{t:'立即通報醫師，準備測腔室壓力與緊急筋膜切開',ok:1,f:'通常 6 小時內減壓才能保住功能'},
+{t:'把手抬得越高越好並冰敷',ok:0,f:'腔室症候群不宜高於心臟，也不宜冰敷'},
+{t:'用彈性繃帶包紮消腫',ok:0,f:'會讓腔室壓力更高'},
+{t:'在同一手臂換一條血管重新打針',ok:0,f:'受傷肢體不可再注射'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 603 許先生。S：左前臂疑似腔室症候群。B：脾臟破裂術後，輸液幫浦 LR 250 mL/h 經左前臂輸注，發生大量滲漏。A：疼痛與檢查不成比例、被動伸指劇痛、指尖麻木、CRT 3 秒、前臂堅硬周徑多 6 cm，橈動脈仍可觸及；已停輸拔針、移除束縛、患肢平心臟高度。R：請骨科立即評估，測腔室壓力並考慮緊急筋膜切開。',
+'603 手腫痛，可以再加一劑嗎啡嗎？',
+'603 脈搏還摸得到，應該沒關係，明天早上再看。'],a:0,why:'要強調「疼痛不成比例、被動伸展痛、感覺異常」這些早期徵象，不要等脈搏消失。'},
+learn:'腔室症候群：疼痛不成比例最早出現、脈搏消失最晚；去除束縛、患肢平心臟高度、立即通報減壓。'}],
+
+'604':[
+{name:'何先生',age:58,dx:'肝部分切除術後當天・腹部引流管',bg:'術後返室 3 小時。醫囑：LR 100 mL/h、Hb q6h。術前 Hb 13.2。',kind:'bleed',msg:'家屬：「他臉色好白、一直說口渴，引流管好像都是血…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['膝蓋出現大理石斑，引流球裡是鮮紅色血液','止痛藥按鈕掉到床下','家屬帶了一束花','術後衣服有點皺'],a:0,why:'術後引流出鮮血加上末梢灌流不足，要想到出血性休克。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測血壓、心跳與意識',ok:1,f:'BP 84/52、HR 132、躁動不安'},
+{t:'評估引流量與性質、傷口敷料',ok:1,f:'過去 1 小時引流鮮紅血 350 mL，敷料滲血'},
+{t:'查看最新血紅素並評估腹部',ok:1,f:'Hb 8.1（術前 13.2），腹部越來越脹'},
+{t:'給口渴的他喝水',ok:0,f:'可能需要緊急手術，應禁食'},
+{t:'給止痛藥讓他安靜下來',ok:0,f:'躁動是灌流不足，不是單純疼痛'},
+{t:'等下一次 q6h 抽血再看 Hb',ok:0,f:'延誤處置'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即通報外科醫師，評估緊急手術止血',ok:1,f:'控制出血來源最重要'},
+{t:'平躺、抬高下肢、給氧，再建立一條大口徑靜脈管路',ok:1,need:'iv',f:'兩條大口徑管路以利快速輸液輸血'},
+{t:'依醫囑抽血做血型交叉試驗，快速輸液與輸血',ok:1,need:'lab',f:'恢復循環血量'},
+{t:'改半坐臥，減輕腹部張力',ok:0,f:'休克應平躺'},
+{t:'把引流管夾住，讓血不要再流出來',ok:0,f:'只是把出血藏在腹腔'},
+{t:'繼續觀察下一小時引流量',ok:0,f:'延誤處置'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 604 何先生。S：疑似術後出血性休克。B：肝部分切除術後返室 3 小時，術前 Hb 13.2。A：BP 84/52、HR 132、躁動、下肢大理石斑，1 小時引流鮮紅血 350 mL、Hb 8.1、腹部漸脹；已平躺抬腿、給氧、建立第二條大口徑管路、送血型交叉試驗。R：請立即到床邊評估緊急手術，並開立輸血醫囑。',
+'604 引流量有點多，明天早上再抽血追蹤就好。',
+'604 血壓有點低，我先把點滴調快觀察看看。'],a:0,why:'術後出血要講「每小時引流量、性質、Hb 變化」，外科醫師才能決定是否回開刀房。'},
+learn:'術後引流鮮紅血 > 100 mL/h、心跳快、血壓降、大理石斑 → 出血性休克：平躺、雙大口徑管路、備血輸血、立即通報外科。'},
+{name:'江先生',age:66,dx:'急性前壁心肌梗塞・心導管術後 6 小時',bg:'經右橈動脈。醫囑：心電圖監測、Aspirin、Clopidogrel、NS 20 mL/h。',kind:'cardio',msg:'江先生：「胸口又好悶，好想吐…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['下肢大理石斑、冒冷汗、手按胸口，監視器 ST 段上升','右手腕穿刺處貼著壓迫帶','床邊放著拖鞋','他的眼鏡放在桌上'],a:0,why:'心肌梗塞後又胸悶、灌流不足，要想到心因性休克，處置和敗血性休克不同。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測血壓、心跳、SpO₂，做 12 導程心電圖',ok:1,f:'BP 78/50、HR 118、SpO₂ 90%，V1–V4 ST 段再度上升'},
+{t:'聽診肺音、看頸靜脈',ok:1,f:'雙下肺濕囉音、頸靜脈怒張'},
+{t:'評估意識、末梢溫度與尿量',ok:1,f:'意識淡漠、四肢濕冷，2 小時尿量 25 mL'},
+{t:'先抽血液培養',ok:0,f:'沒有感染徵象，不是優先'},
+{t:'請他下床走一走，看會不會舒服一點',ok:0,f:'增加心臟負荷'},
+{t:'先量體溫',ok:0,f:'不是現在的優先'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即通報心臟科並啟動快速反應小組，準備再次心導管',ok:1,f:'再灌流是根本治療'},
+{t:'半坐臥、給氧維持 SpO₂ ≥ 90%，持續心電圖監測',ok:1,f:'減輕肺水腫、改善氧合'},
+{t:'依醫囑準備升壓劑或強心劑，推來急救車與電擊器',ok:1,f:'支持心輸出量並預防致命心律不整'},
+{t:'平躺抬高下肢，快速大量輸液',ok:0,f:'已有肺濕囉音，大量輸液會加重肺水腫'},
+{t:'舌下給 Nitroglycerin 止胸痛',ok:0,f:'收縮壓 < 90 mmHg 禁用硝化甘油'},
+{t:'加蓋被子保暖、觀察就好',ok:0,f:'延誤處置'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 604 江先生，啟動快速反應小組。S：疑似心因性休克。B：急性前壁心肌梗塞，心導管術後 6 小時。A：BP 78/50、HR 118、SpO₂ 90%，V1–V4 ST 段再上升，雙下肺濕囉音、頸靜脈怒張、四肢濕冷、2 小時尿量 25 mL；已半坐臥給氧、備好急救車。R：請心臟科立即評估再次心導管，並開立升壓或強心藥物。',
+'604 胸口悶，我先給他舌下硝化甘油再看看。',
+'604 血壓低，我先打 500 mL 生理食鹽水，等一下再報。'],a:0,why:'ST 段變化、肺濕囉音與低血壓同時存在，代表不能輸液、不能用 NTG，要講清楚。'},
+learn:'休克不都是補水：肺濕囉音＋頸靜脈怒張＋ST 上升 → 心因性休克：限制輸液、強心、再灌流；收縮壓 < 90 禁用 NTG。'}],
+
+'605':[
+{name:'楊阿公',age:74,dx:'肺炎・鼻導管 O₂ 3 L/min・第 2 型糖尿病',bg:'醫囑：Insulin glargine 20 U HS、RI sliding scale。今晨抽血，禁食到 11:00。',kind:'hypo',msg:'家屬：「他一直冒冷汗、手在抖，講話怪怪的。」',
+cue:{q:'你最先注意到的危險訊號是？',o:['戴著鼻導管，冒冷汗、手抖、胡言亂語','早餐托盤還放在桌上','床頭燈是開著的','家屬在講電話'],a:0,why:'糖尿病人意識改變＋冒冷汗＋顫抖，先想到低血糖，要立刻測。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'立即測指尖血糖',ok:1,need:'bg',f:'血糖 42 mg/dL'},
+{t:'測 SpO₂、呼吸與生命徵象',ok:1,f:'SpO₂ 95%、RR 20、HR 108，氧合正常'},
+{t:'評估意識程度與能否安全吞嚥',ok:1,f:'GCS E4V3M6，無法安全吞嚥'},
+{t:'把氧氣開大一點',ok:0,f:'SpO₂ 95%，不是缺氧'},
+{t:'先給睡前長效胰島素',ok:0,f:'會讓低血糖更嚴重'},
+{t:'先約束四肢，避免跌倒',ok:0,f:'沒找原因就約束，延誤處理'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'依低血糖標準流程靜脈推注 50% 葡萄糖',ok:1,f:'無法安全吞嚥時不可口服'},
+{t:'15 分鐘後再測，直到 ≥ 70 mg/dL 且意識恢復，再給正餐或點心',ok:1,f:'預防再次低血糖'},
+{t:'暫停胰島素、通報醫師，檢討禁食與用藥時間',ok:1,f:'找出原因並調整醫囑'},
+{t:'餵他喝果汁',ok:0,f:'意識不清時口服可能嗆入'},
+{t:'給鎮靜劑讓他安靜',ok:0,f:'掩蓋意識變化'},
+{t:'等醫師查房再處理',ok:0,f:'低血糖延誤可能造成腦損傷'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 605 楊阿公。S：低血糖合併意識改變。B：第 2 型糖尿病、肺炎，昨晚 glargine 20 U，今晨禁食抽血到 11:00。A：血糖 42 mg/dL、冒冷汗、顫抖、GCS E4V3M6、SpO₂ 95%；已依流程靜脈推注 50% 葡萄糖，15 分鐘後復測。R：請評估調整胰島素劑量與禁食期間的點滴。',
+'605 阿公一直亂講話，可以開鎮靜劑嗎？',
+'605 冒冷汗，我把氧氣開大了，請您來看一下。'],a:0,why:'通報要包含血糖值、已給的處置，以及可能的原因（禁食＋長效胰島素）。'},
+learn:'糖尿病人意識改變先測血糖；意識不清不可口服，依流程靜脈給葡萄糖，15 分鐘後復測並找出原因。'},
+{name:'謝奶奶',age:79,dx:'心房顫動・肺炎鼻導管 O₂ 2 L/min',bg:'服用抗凝劑 Apixaban。前一次巡房時意識清楚、對答正常。院內有急性中風小組。',kind:'stroke',msg:'家屬：「她突然講話含糊、亂講，右手拿不起杯子！」',
+cue:{q:'你最先注意到的危險訊號是？',o:['講話含糊、嘴角歪斜、右手無力垂下','鼻導管的管子有點長','床頭櫃上有一盒餅乾','老花眼鏡掉在床上'],a:0,why:'突發言語障礙、臉歪、單側無力 → BE-FAST 陽性，要立即當作急性中風處理，時間就是大腦。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'用 BE-FAST 評估平衡、眼睛、臉、手臂、言語',ok:1,f:'右側臉部下垂、右上肢無力、表達性失語'},
+{t:'確認最後正常時間（Last Known Well）',ok:1,f:'約 50 分鐘前巡房時仍正常'},
+{t:'立即測指尖血糖，排除低血糖',ok:1,need:'bg',f:'血糖 128 mg/dL，排除低血糖'},
+{t:'先讓她吃早餐、配藥喝水',ok:0,f:'吞嚥篩檢前要禁食，避免嗆入'},
+{t:'等 30 分鐘看會不會自己好',ok:0,f:'錯過治療時間窗'},
+{t:'先量體溫',ok:0,f:'不是現在的優先'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即啟動院內急性中風小組（Stroke code）',ok:1,f:'溶栓、取栓都有時間窗'},
+{t:'禁食禁水，床頭抬高 30 度，維持 SpO₂ ≥ 94%',ok:1,f:'避免嗆入並維持腦部氧合'},
+{t:'準備緊急腦部電腦斷層，提供最後正常時間與抗凝劑用藥',ok:1,f:'抗凝劑會影響溶栓治療的決策'},
+{t:'立即給降壓藥，把血壓降到 120 以下',ok:0,f:'急性缺血性中風不宜驟降血壓'},
+{t:'先餵她口服阿斯匹靈',ok:0,f:'還沒排除出血性中風，也還沒做吞嚥篩檢'},
+{t:'給安眠藥讓她休息',ok:0,f:'會掩蓋神經學變化'}]},
+report:{q:'啟動中風小組，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 605 謝奶奶，啟動中風小組。S：疑似急性中風。B：心房顫動，服用 Apixaban，肺炎鼻導管 O₂ 2 L/min。A：右側臉部下垂、右上肢無力、表達性失語，最後正常時間約 50 分鐘前，血糖 128 mg/dL、SpO₂ 95%；已禁食、床頭抬高 30 度。R：請立即評估並安排緊急腦部電腦斷層，評估再灌流治療。',
+'605 奶奶講話怪怪的，可能太累了，我讓她先睡一下。',
+'605 血壓有點高，我先給降壓藥再跟您說。'],a:0,why:'最後正常時間與抗凝劑用藥是中風團隊最需要的兩個資訊。'},
+learn:'BE-FAST 陽性 → 啟動中風小組、記錄最後正常時間、測血糖、禁食、緊急影像；溶栓與取栓都有時間窗。'}],
+
+'606':[
+{name:'林先生',age:62,dx:'全膝關節置換術後第 1 天・自控式止痛（PCA）',bg:'PCA Morphine bolus 1 mg、鎖定 10 分鐘。睡眠呼吸中止症病史。家屬說「他一喊痛我就幫他按」。',kind:'opioid',task:'疼痛評估',pre:'林先生剛睡著，打呼聲很大。家屬說「他一喊痛我就幫他按 PCA」。{T} 要做疼痛評估，記得回來看他。',
+cue:{q:'林先生叫不醒！你看到了什麼？',o:['叫不醒、幾乎沒有呼吸、嘴唇發紫，瞳孔縮得很小','PCA 螢幕顯示剩餘藥量','膝蓋冰敷袋已經不冰','家屬在旁邊滑手機'],a:0,why:'意識抑制、呼吸抑制、針狀瞳孔 → 典型鴉片類藥物過量。'},
+assess:{q:'選出 3 項立即動作',o:[
+{t:'拍肩大聲呼喚，同時呼救',ok:1,f:'只對疼痛刺激有微弱反應'},
+{t:'10 秒內檢查呼吸與頸動脈',ok:1,f:'呼吸 4 次／分、頸動脈可觸及（HR 52）'},
+{t:'看 PCA 紀錄與瞳孔',ok:1,f:'1 小時按了 12 次（家屬代按），瞳孔 1 mm'},
+{t:'立刻開始胸外按壓',ok:0,f:'有脈搏時不需按壓，要給人工呼吸'},
+{t:'先測血糖',ok:0,f:'不是優先'},
+{t:'把 PCA 劑量加大，可能是太痛',ok:0,f:'會致命'}]},
+act:{q:'選出 3 項急救處置',o:[
+{t:'以甦醒球給氧，每 6 秒 1 次（每分鐘 10 次）',ok:1,f:'有脈搏、沒有有效呼吸 → 人工呼吸'},
+{t:'立即停止 PCA',ok:1,f:'移除原因'},
+{t:'依醫囑靜脈小劑量逐步給 Naloxone，呼叫快速反應小組',ok:1,f:'Naloxone 作用比 Morphine 短，要持續監測'},
+{t:'開始 CPR 30:2',ok:0,f:'有脈搏，不需胸外按壓'},
+{t:'接上鼻導管 2 L/min 後離開',ok:0,f:'每分鐘 4 次呼吸，單純給氧無法改善通氣'},
+{t:'告訴家屬可以繼續幫他按 PCA',ok:0,f:'PCA 只能由病人自己按'}]},
+report:{q:'快速反應小組抵達，你要怎麼交班？',o:[
+'606 林先生，62 歲全膝置換術後第 1 天，PCA Morphine 1 小時內被家屬代按 12 次，有睡眠呼吸中止症。發現叫不醒、呼吸 4 次／分、瞳孔 1 mm、有脈搏 HR 52；已停 PCA、甦醒球每 6 秒 1 次、給 Naloxone 一劑。',
+'他好像睡得太熟了，叫不太起來。',
+'他突然沒呼吸，我們有做 CPR 了。'],a:0,why:'交班要說明原因（PCA 次數）、呼吸脈搏狀態與已給的 Naloxone。'},
+learn:'鴉片類過量：有脈搏、無有效呼吸 → 甦醒球每 6 秒 1 次、停 PCA、Naloxone；PCA 只能病人自己按。'},
+{name:'陳伯伯',age:71,dx:'急性心肌梗塞・等待心導管',bg:'持續心電圖監測，Full code。早上 K⁺ 3.1 mmol/L，補鉀中。',kind:'vf',task:'抽血追蹤',pre:'陳伯伯在睡覺。監視器竇性心律，偶爾出現心室早期收縮（PVC）。{T} 要抽血追蹤鉀離子，記得回來。',
+cue:{q:'監視器警報大響！你先確認什麼？',o:['病人無反應、無呼吸，監視器是心室顫動波形','只是電極片脫落造成的雜訊','點滴快滴完了','床頭燈閃爍'],a:0,why:'先看病人、再看監視器：無反應無脈搏＋VF → 可電擊心律，立即 CPR 並準備電擊。'},
+assess:{q:'選出 3 項立即動作',o:[
+{t:'10 秒內確認無反應、無呼吸、無脈搏',ok:1,f:'無脈搏'},
+{t:'呼救並按急救鈴，請同事推急救車',ok:1,f:'團隊抵達'},
+{t:'立即開始高品質胸外按壓',ok:1,f:'每分鐘 100–120 下、深 5–6 cm'},
+{t:'先重貼電極片確認波形',ok:0,f:'病人無反應時不可為確認波形延誤 CPR'},
+{t:'先給 Amiodarone',ok:0,f:'第一步是 CPR 與電擊'},
+{t:'先做 12 導程心電圖',ok:0,f:'延誤急救'}]},
+act:{q:'急救車到了，選出 3 項正確的急救處置',o:[
+{t:'VF 以雙相電擊（依廠商建議能量，常用 120–200 J），電擊後立即恢復按壓 2 分鐘',ok:1,f:'電擊後不檢查脈搏，直接按壓'},
+{t:'第二次電擊後給 Epinephrine 1 mg IV，每 3–5 分鐘重複',ok:1,f:'可電擊心律於第二次電擊後給予'},
+{t:'第三次電擊後仍為 VF，給 Amiodarone 300 mg IV push',ok:1,f:'頑固性 VF 的抗心律不整藥'},
+{t:'電擊後先檢查脈搏，再決定要不要按壓',ok:0,f:'應立即按壓，2 分鐘後才檢查心律'},
+{t:'每 30 秒換人按壓，避免疲勞',ok:0,f:'每 2 分鐘換人，換手時間 < 5 秒'},
+{t:'給 Atropine 1 mg',ok:0,f:'VF 不使用 Atropine'}]},
+report:{q:'急救小組長到達，你要怎麼交班？',o:[
+'606 陳伯伯，71 歲急性心肌梗塞等待心導管，早上 K⁺ 3.1。監視器 VF 時發現無反應無脈搏，已 CPR 約 6 分鐘、電擊 3 次、Epinephrine 1 mg 一次、Amiodarone 300 mg 一次，目前仍為 VF，持續 CPR 中。',
+'他心跳亂掉了，我們電了好幾次。',
+'我先去聯絡心導管室，你們繼續。'],a:0,why:'交班要包含時間、電擊次數、藥物劑量與可能原因（低血鉀、心肌梗塞）。'},
+learn:'VF：CPR → 電擊 → 立即按壓 2 分鐘；Epinephrine 每 3–5 分鐘、第 3 次電擊後 Amiodarone 300 mg；換手 < 5 秒，記得找可逆原因。'}]
+};
+
+const X604={name:'邱先生',age:63,dx:'肝硬化・上消化道出血入院觀察',bg:'食道靜脈曲張病史。醫囑：NPO、Pantoprazole IV、Hb q6h（上次 10.2）。',kind:'gibleed',msg:'邱先生：「我剛剛吐了一堆咖啡色的東西，頭好暈…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['臉色蒼白、膝蓋大理石斑，嘔吐盆裡是咖啡渣樣嘔吐物','床旁櫃抽屜沒關好','他的手機一直響','點滴標籤寫得很潦草'],a:0,why:'咖啡渣樣嘔吐物加上灌流不足 → 上消化道出血合併低血容積性休克。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測血壓、心跳與意識',ok:1,f:'BP 86/54、HR 128，躁動'},
+{t:'評估嘔吐物與糞便的量和性質',ok:1,f:'咖啡渣樣嘔吐物約 400 mL，解黑色柏油便'},
+{t:'查看血紅素與凝血功能',ok:1,f:'Hb 7.2（6 小時前 10.2）、INR 1.8'},
+{t:'扶他下床去廁所解便',ok:0,f:'可能暈厥跌倒'},
+{t:'給他喝溫水漱口後吞下',ok:0,f:'應禁食'},
+{t:'先給止吐藥，一小時後再評估',ok:0,f:'延誤處置'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'平躺、頭側向一邊防嗆入，給氧',ok:1,f:'保護呼吸道'},
+{t:'建立第二條大口徑靜脈管路，依醫囑抽血備血',ok:1,need:'iv',f:'快速輸液輸血'},
+{t:'立即通報醫師，準備緊急內視鏡與輸血',ok:1,f:'止血是根本'},
+{t:'自行放鼻胃管灌冰水止血',ok:0,f:'冰水灌洗已不建議，且須依醫囑'},
+{t:'給口服鐵劑補血',ok:0,f:'無法處理急性出血'},
+{t:'半坐臥看電視分散注意力',ok:0,f:'休克應平躺'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 604 邱先生。S：上消化道出血合併休克徵象。B：肝硬化、食道靜脈曲張病史。A：咖啡渣樣嘔吐物約 400 mL、黑便，BP 86/54、HR 128、躁動、下肢大理石斑，Hb 7.2（6 小時前 10.2）、INR 1.8；已平躺側頭、給氧、建立第二條大口徑管路並送備血。R：請立即評估輸血與緊急內視鏡。',
+'604 吐了一些咖啡色的東西，我給他止吐藥了。',
+'604 解黑便，可能是吃了鐵劑，明天再看。'],a:0,why:'Hb 下降速度、出血量與肝硬化背景，決定輸血與內視鏡的急迫性。'},
+learn:'嘔咖啡渣、黑便＋心跳快、血壓降 → 上消化道出血休克：防嗆入、雙大口徑管路、備血、緊急內視鏡。'};
+
+const X605={name:'葛先生',age:52,dx:'急性胰臟炎・入院第 3 天・鼻導管 O₂ 2 L/min',bg:'入院前每天喝約 1 瓶米酒，入院後沒有再喝。醫囑：Lorazepam PRN（依 CIWA-Ar 分數）、Thiamine。',kind:'withdraw',msg:'葛先生：「牆上有蟲在爬！快幫我抓掉！」',
+cue:{q:'你最先注意到的危險訊號是？',o:['全身發抖、冒汗，指著牆壁說看到蟲','床頭有一本雜誌','他的拖鞋放在門口','桌上有吃剩的稀飯'],a:0,why:'戒酒 48–72 小時後出現顫抖、冒汗、幻覺、躁動 → 酒精戒斷，可能進展為震顫性譫妄。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'用 CIWA-Ar 量表評估戒斷嚴重度',ok:1,f:'CIWA-Ar 24 分（≥ 20 屬重度）'},
+{t:'測生命徵象與 SpO₂',ok:1,f:'T 38.1℃、HR 126、BP 168/100、SpO₂ 96%'},
+{t:'測血糖並查電解質',ok:1,need:'bg',f:'血糖 68 mg/dL、Mg 1.4 mg/dL 偏低'},
+{t:'告訴他牆上真的沒有蟲，請他別亂講',ok:0,f:'爭辯無效，會增加躁動'},
+{t:'給他喝一點酒緩解',ok:0,f:'不可作為治療'},
+{t:'先上約束帶再說',ok:0,f:'未評估與藥物處理前約束，會增加躁動與傷害'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'依醫囑與 CIWA-Ar 分數給 Lorazepam，定時再評估',ok:1,f:'苯二氮平類是第一線治療'},
+{t:'先給 Thiamine，再補充葡萄糖',ok:1,f:'預防 Wernicke 腦病變'},
+{t:'床欄拉起、柔和照明降低刺激，專人看視並通報醫師',ok:1,f:'安全與低刺激環境'},
+{t:'只推 50% 葡萄糖，不用其他藥',ok:0,f:'缺 Thiamine 時給糖可能誘發 Wernicke 腦病變'},
+{t:'把燈全部關掉讓他好睡',ok:0,f:'太暗會加重錯覺與幻覺'},
+{t:'只給 Haloperidol 當唯一治療',ok:0,f:'會降低癲癇閾值，不能取代苯二氮平類'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 605 葛先生。S：疑似重度酒精戒斷。B：急性胰臟炎入院第 3 天，平日每天約 1 瓶米酒。A：顫抖、冒汗、視幻覺，CIWA-Ar 24 分，T 38.1℃、HR 126、BP 168/100，血糖 68、Mg 1.4；已依醫囑給 Lorazepam、Thiamine，專人看視。R：請評估是否需要加重鎮靜劑量、補充鎂，並考慮轉加護病房。',
+'605 一直亂講話，請問可以開約束醫囑嗎？',
+'605 說看到蟲，應該是做夢，我讓他繼續睡。'],a:0,why:'CIWA-Ar 分數與生命徵象決定用藥劑量和照護層級。'},
+learn:'戒酒 2–3 天出現顫抖、冒汗、幻覺 → 酒精戒斷：CIWA-Ar 評估、苯二氮平類、先 Thiamine 再給糖、低刺激的安全環境。'};
+
+const NEW={
+'607':[
+{name:'蘇小姐',age:41,dx:'膽結石・今天腹腔鏡膽囊切除術',bg:'醫囑：午夜起禁食禁水（NPO）。點滴已打上，手術同意書已簽。',kind:'npo',msg:'開刀房來電：「607 蘇小姐 15 分鐘後來接！」',
+cue:{q:'走進病房，你最先注意到的問題是？',o:['她正在吃肉包、喝豆漿，床頭掛著「禁食」牌','頭髮綁成馬尾','家屬帶了一束花','電視開著'],a:0,why:'禁食中進食會增加麻醉時吸入性肺炎的風險，必須立刻停止並通報。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'問清楚吃了什麼、吃多少、什麼時間吃',ok:1,f:'約 10 分鐘前吃一個肉包、半杯含奶豆漿'},
+{t:'確認病人與家屬是否了解禁食的原因',ok:1,f:'家屬以為「吃一點點沒關係」'},
+{t:'完成術前核對：身分、部位、同意書、過敏、假牙飾品',ok:1,f:'其餘術前項目都已完成'},
+{t:'吃一點點沒關係，照常送刀',ok:0,f:'有吸入性肺炎的危險'},
+{t:'請她去催吐，就當作沒吃',ok:0,f:'催吐有嗆入危險，也不能保證胃排空'},
+{t:'先打止吐針再送刀',ok:0,f:'無法降低吸入風險'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'立即停止進食，收走食物',ok:1,f:'避免攝入更多'},
+{t:'立即通報麻醉科與主刀醫師，由醫師決定是否延後手術',ok:1,f:'固體食物一般需禁食約 6–8 小時'},
+{t:'向病人與家屬說明禁食原因，床頭再次標示並交班',ok:1,f:'預防再發生'},
+{t:'不要說，照常送開刀房',ok:0,f:'隱匿會造成嚴重吸入風險，違反病人安全'},
+{t:'叫她喝大量的水把食物沖下去',ok:0,f:'增加胃內容物'},
+{t:'自己幫她取消手術',ok:0,f:'延期與否由醫療團隊決定'}]},
+report:{q:'用電話通報麻醉科，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 607 蘇小姐。S：術前禁食期間進食。B：今天腹腔鏡膽囊切除術，醫囑午夜起 NPO。A：約 10 分鐘前吃一個肉包、半杯含奶豆漿，生命徵象穩定，其餘術前核對完成。R：請麻醉科評估是否延後手術，並告知新的禁食時間。',
+'607 吃了一點東西，應該沒差，我們照常送。',
+'607 不能開刀了，我已經先幫她取消。'],a:0,why:'清楚說出「吃了什麼、多少、幾點」，麻醉科才能算出安全的手術時間。'},
+learn:'術前發現進食：立即停止、確認內容與時間、通報麻醉科與主刀醫師決定是否延後，並加強衛教；絕不隱匿。'},
+{name:'何先生',age:58,dx:'肝部分切除術後返室 3 小時・腹部引流管',bg:'醫囑：LR 100 mL/h、Hb q6h。術前 Hb 13.2。',kind:'bleed',msg:'家屬：「他臉色好白、一直說口渴，引流球裡都是血…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['臉色蒼白、膝蓋大理石斑，引流球裡滿滿都是鮮紅血水','止痛藥按鈕掉到床下','家屬帶了水果','術後衣服有點皺'],a:0,why:'術後引流出大量鮮血加上灌流不足，要想到出血性休克。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測血壓、心跳與意識',ok:1,f:'BP 84/52、HR 132、躁動不安'},
+{t:'評估引流量、性質與傷口敷料',ok:1,f:'過去 1 小時引流鮮紅血 350 mL，敷料滲血'},
+{t:'查看最新血紅素並評估腹部',ok:1,f:'Hb 8.1（術前 13.2），腹部越來越脹'},
+{t:'給口渴的他喝水',ok:0,f:'可能需要緊急手術，應禁食'},
+{t:'給止痛藥讓他安靜',ok:0,f:'躁動是灌流不足，不是單純疼痛'},
+{t:'等下一次 q6h 抽血再看 Hb',ok:0,f:'延誤處置'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即通報外科醫師，評估緊急手術止血',ok:1,f:'控制出血來源最重要'},
+{t:'平躺抬高下肢、給氧，再建立一條大口徑靜脈管路',ok:1,need:'iv',f:'兩條大口徑管路以利快速輸液輸血'},
+{t:'依醫囑抽血做血型交叉試驗，快速輸液與輸血',ok:1,need:'lab',f:'恢復循環血量'},
+{t:'改半坐臥，減輕腹部張力',ok:0,f:'休克應平躺'},
+{t:'把引流管夾住，讓血不要流出來',ok:0,f:'只是把出血藏在腹腔'},
+{t:'繼續觀察下一小時引流量',ok:0,f:'延誤處置'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 607 何先生。S：疑似術後出血性休克。B：肝部分切除術後返室 3 小時，術前 Hb 13.2。A：BP 84/52、HR 132、躁動、下肢大理石斑，1 小時引流鮮紅血 350 mL、Hb 8.1、腹部漸脹；已平躺抬腿、給氧、建立第二條大口徑管路、送血型交叉試驗。R：請立即到床邊評估緊急手術，並開立輸血醫囑。',
+'607 引流量有點多，明天早上再抽血追蹤就好。',
+'607 血壓有點低，我先把點滴調快觀察看看。'],a:0,why:'術後出血要講「每小時引流量、顏色、Hb 變化」，外科醫師才能決定是否回開刀房。'},
+learn:'術後引流鮮紅血 > 100 mL/h、心跳快、血壓降、臉色蒼白 → 出血性休克：平躺、雙大口徑管路、備血輸血、立即通報外科。'},
+{name:'柯女士',age:47,dx:'甲狀腺全切除術後 4 小時・頸部引流管',bg:'醫囑：頸部引流、床旁備拆線包（依單位術後流程）。',kind:'neck',msg:'柯女士：「脖子越來越緊，吸不到氣…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['頸部傷口快速腫脹、聲音沙啞、吸氣有喘鳴聲','床頭抬高 30 度','引流管用別針固定在衣服上','她在用手機傳訊息'],a:0,why:'甲狀腺術後頸部血腫會壓迫氣管，可能幾分鐘內窒息。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'評估呼吸道：喘鳴、呼吸型態、SpO₂',ok:1,f:'RR 30、吸氣喘鳴、SpO₂ 90%'},
+{t:'觀察頸部腫脹範圍與引流量',ok:1,f:'頸部明顯腫脹緊繃，引流管幾乎沒有引流（可能阻塞）'},
+{t:'測血壓、心跳',ok:1,f:'BP 172/96、HR 118'},
+{t:'冰敷脖子，一小時後再看',ok:0,f:'延誤處置'},
+{t:'給止咳藥',ok:0,f:'不是咳嗽問題'},
+{t:'讓她平躺休息',ok:0,f:'平躺會加重呼吸困難'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即呼救，通知外科醫師與麻醉科（困難呼吸道）',ok:1,f:'需要團隊立即處理呼吸道'},
+{t:'半坐臥，以非再吸入面罩高濃度給氧',ok:1,need:'nrm',f:'維持氧合'},
+{t:'備妥床旁拆線包與急救設備，依醫師指示床邊打開傷口減壓',ok:1,f:'解除氣管壓迫是第一優先'},
+{t:'用力壓住頸部止血',ok:0,f:'加壓會更壓迫氣管'},
+{t:'擠壓引流管後再觀察',ok:0,f:'不能取代立即呼救'},
+{t:'等 SpO₂ 掉到 85% 再通報',ok:0,f:'呼吸道阻塞會急速惡化'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 607 柯女士。S：甲狀腺術後頸部血腫壓迫呼吸道。B：甲狀腺全切除術後 4 小時。A：頸部快速腫脹緊繃、聲音沙啞、吸氣喘鳴、RR 30、SpO₂ 90%、BP 172/96，引流幾乎沒有；已半坐臥、面罩給氧、備妥拆線包與急救設備。R：請外科與麻醉科立即到床邊，評估床邊減壓與插管。',
+'607 脖子有點腫，我先冰敷，明天再請醫師看。',
+'607 說喉嚨不舒服，可以開止咳藥嗎？'],a:0,why:'要強調「呼吸道受壓」與惡化速度，讓外科與麻醉科同時趕到。'},
+learn:'甲狀腺術後頸部腫脹＋喘鳴 → 血腫壓迫呼吸道：呼救、半坐臥給氧、備拆線包，依醫師指示床邊開傷口減壓。'}],
+
+'608':[
+{name:'馮爺爺',age:82,dx:'肺炎・跌倒高危險（Morse 55 分）',bg:'使用利尿劑，夜尿多。家屬昨天帶來新的長睡褲。醫囑：下床需協助。',kind:'fall',msg:'608 呼叫：「我要上廁所…」',
+cue:{q:'走進病房，你最先注意到的危險是？',o:['他自己下床，睡褲太長拖在地上，還穿著拖鞋','窗簾只拉一半','桌上有一杯水','床頭燈沒開'],a:0,why:'高跌倒風險病人單獨下床、褲管拖地、穿拖鞋 → 立即的跌倒危險。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'先上前扶住他，評估站立平衡與頭暈',ok:1,f:'站立時有點晃，說頭有點暈'},
+{t:'檢查衣著與鞋子',ok:1,f:'褲管長過腳跟、穿無後跟拖鞋'},
+{t:'評估環境：床高、床欄、地面、照明、呼叫鈴',ok:1,f:'床沒有降到最低，呼叫鈴放在拿不到的地方'},
+{t:'在門口大聲叫他坐回去',ok:0,f:'病人可能受驚而跌倒，應上前扶持'},
+{t:'請他自己慢慢走過去就好',ok:0,f:'沒有消除跌倒危險'},
+{t:'先回護理站拿約束帶',ok:0,f:'離開病人且約束不能預防跌倒'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'陪同如廁，協助坐下並在旁等待',ok:1,f:'如廁是最常見的跌倒時機'},
+{t:'把褲管反摺或換合身褲，改穿防滑包鞋',ok:1,f:'去除絆倒原因'},
+{t:'床降到最低、呼叫鈴放手邊，加強跌倒衛教並交班',ok:1,f:'改善環境並讓全團隊知道'},
+{t:'把四個床欄全部拉起防他下床',ok:0,f:'會翻越床欄，跌落傷害更大'},
+{t:'給安眠藥讓他晚上不要起來',ok:0,f:'鎮靜會增加跌倒風險'},
+{t:'請家屬把他綁在床上',ok:0,f:'不當約束，可能造成傷害'}]},
+report:{q:'用電話向組長交班，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 608 馮爺爺。S：自行下床有跌倒危險，未跌倒。B：82 歲肺炎，Morse 55 分，使用利尿劑、夜尿多。A：站立不穩、頭暈，睡褲過長、穿拖鞋、呼叫鈴拿不到；已陪同如廁、反摺褲管、換防滑鞋、床降低。R：請各班加強如廁巡視，並與醫師討論利尿劑給藥時間。',
+'608 爺爺很愛亂下床，我把四個床欄都拉起來了。',
+'608 沒有跌倒，所以不用特別交班。'],a:0,why:'「差點跌倒」也要交班，並提出具體的預防措施與用藥檢討。'},
+learn:'跌倒預防：先扶持，再找原因（衣著、鞋子、環境、藥物、頭暈）；床降低、呼叫鈴放手邊、定時如廁，不靠四欄全上或約束。'},
+{name:'宋奶奶',age:77,dx:'高血壓・心衰竭',bg:'今早剛給 Furosemide 40 mg IV 與降壓藥。醫囑：下床需協助。',kind:'ortho',msg:'宋奶奶：「我想起來走一走…」',
+cue:{q:'你最先注意到的危險是？',o:['剛從床上站起來，臉色發白、扶著床說頭暈','她的頭髮剛洗過','床頭有一盆小植物','電視遙控器掉在地上'],a:0,why:'剛用利尿劑和降壓藥、起身就頭暈 → 姿位性低血壓，隨時可能暈倒。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'先扶她坐下，再測臥、坐、站的血壓心跳',ok:1,f:'臥 138/78 → 站 104/64、HR 88 → 112，符合姿位性低血壓'},
+{t:'詢問頭暈、眼前發黑、胸悶',ok:1,f:'眼前發黑、頭暈，沒有胸痛'},
+{t:'查看今天用藥與輸出入量',ok:1,f:'Furosemide 40 mg、降壓藥，3 小時尿量 900 mL'},
+{t:'讓她繼續站著量血壓',ok:0,f:'可能當場暈倒'},
+{t:'鼓勵她快步走促進循環',ok:0,f:'增加跌倒風險'},
+{t:'先給她吃止暈藥',ok:0,f:'沒有處理原因，還會增加跌倒風險'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'教她起床三部曲：躺 30 秒、坐 30 秒、站 30 秒再走',ok:1,f:'讓血壓有時間調整'},
+{t:'通報醫師，檢討利尿劑與降壓藥的時間與劑量',ok:1,f:'找出藥物原因'},
+{t:'下床時有人陪同，床邊放便盆椅',ok:1,need:'pan',f:'減少夜間走去廁所的距離'},
+{t:'限制喝水，避免尿太多',ok:0,f:'會加重低血容積'},
+{t:'四個床欄都拉起來',ok:0,f:'可能翻越床欄造成更嚴重的傷害'},
+{t:'給安眠藥讓她多躺',ok:0,f:'增加跌倒風險'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 608 宋奶奶。S：姿位性低血壓，起身頭暈、眼前發黑，未跌倒。B：高血壓、心衰竭，今早 Furosemide 40 mg IV 與降壓藥。A：臥 138/78 → 站 104/64、HR 88 → 112，3 小時尿量 900 mL；已扶坐、教起床三部曲、陪同下床。R：請評估調整利尿劑與降壓藥的劑量或給藥時間。',
+'608 奶奶頭暈，可以開止暈藥嗎？',
+'608 想下床，我已經請她都躺在床上不要動。'],a:0,why:'提供臥站血壓差與用藥時間，醫師才能判斷是否調整藥物。'},
+learn:'用利尿劑或降壓藥後起身頭暈 → 測姿位血壓；起床三部曲、陪同下床、檢討給藥時間。'},
+{name:'錢伯伯',age:80,dx:'心房顫動（服用 Warfarin）・攝護腺肥大',bg:'今早 INR 3.2。夜間頻尿。',kind:'headinj',msg:'隔壁床家屬：「608 的伯伯好像跌倒了！」',
+cue:{q:'你最先注意到的危險訊號是？',o:['坐在床邊地上，額頭腫一個包，說「我沒事」卻一直打哈欠','床邊有一張衛生紙','他的眼鏡還戴著','手錶停了'],a:0,why:'服抗凝劑的病人跌倒撞頭，就算看起來沒事，也可能有顱內出血；嗜睡是警訊。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'先不要扶起，評估意識（GCS）與瞳孔',ok:1,f:'GCS E3V5M6，瞳孔左 3 mm／右 4 mm，右側反應稍慢'},
+{t:'檢查頭部、頸椎與四肢有無受傷',ok:1,f:'額頭血腫 3 cm，頸部無壓痛，右髖部疼痛'},
+{t:'測生命徵象，確認抗凝劑與 INR',ok:1,f:'BP 178/92、HR 64，Warfarin、INR 3.2'},
+{t:'他說沒事，扶他回床上睡就好',ok:0,f:'忽略顱內出血風險'},
+{t:'馬上兩個人把他拉起來',ok:0,f:'未評估脊椎與骨折前不可貿然移動'},
+{t:'冰敷額頭後就不用再追蹤',ok:0,f:'需要持續神經學監測'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'立即通報醫師，安排緊急腦部電腦斷層',ok:1,f:'服抗凝劑頭部外傷須排除顱內出血'},
+{t:'依跌倒後流程多人協助回床，每 15–30 分鐘評估神經學徵象',ok:1,f:'及早發現惡化'},
+{t:'依醫囑準備反轉抗凝劑，並填寫異常事件通報',ok:1,f:'如 Vitamin K、凝血因子'},
+{t:'給安眠藥讓他好好休息',ok:0,f:'掩蓋意識變化'},
+{t:'先讓他自己走回床上看看',ok:0,f:'可能再跌倒、加重骨折'},
+{t:'等明天早上查房再說',ok:0,f:'顱內出血可能快速惡化'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 608 錢伯伯。S：跌倒撞頭，意識變差。B：心房顫動服用 Warfarin，今早 INR 3.2。A：額頭血腫 3 cm、嗜睡 GCS E3V5M6、瞳孔左 3 mm／右 4 mm 右側反應慢、BP 178/92、HR 64，右髖痛；已多人協助回床、神經學監測。R：請立即評估並安排緊急腦部電腦斷層與髖部 X 光，考慮反轉抗凝劑。',
+'608 跌倒了但他說沒事，我扶他回床上了。',
+'608 頭上有個包，我冰敷了，明天再請您看。'],a:0,why:'抗凝劑、INR、意識與瞳孔變化是判斷顱內出血急迫性的關鍵。'},
+learn:'服抗凝劑跌倒撞頭：先評估再移動、密集神經學監測、緊急 CT、準備反轉抗凝；嗜睡與瞳孔不等是顱內出血警訊。'}],
+
+'609':[
+{name:'范先生',age:45,dx:'大腸癌復發・疼痛控制中',bg:'近兩天少說話、拒絕進食。家屬說他常說「我拖累大家」。',kind:'window',msg:'家屬：「他這兩天都不講話，飯也不吃…」',
+cue:{q:'走進病房，你最先注意到什麼？',o:['他坐在床邊低頭不語，窗戶的限位鐵鍊斷了、窗戶整個打開','床頭貼著過敏標籤','他沒有穿襪子','桌上的花有點枯了'],a:0,why:'情緒低落，加上環境中窗戶可以大開，兩者同時存在要立即處理。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'溫和直接地問他有沒有想傷害自己',ok:1,f:'他說「有時候覺得不如消失算了」，目前沒有具體計畫'},
+{t:'評估情緒、睡眠、食慾與疼痛',ok:1,f:'情緒低落、失眠、兩天沒吃，疼痛 6 分'},
+{t:'檢查環境中的危險設施與物品',ok:1,f:'窗戶限位鍊斷裂可完全打開，床邊有水果刀'},
+{t:'不要問自殺，怕他會因此產生念頭',ok:0,f:'直接詢問不會增加自殺風險，反而能及早辨識'},
+{t:'叫他想開一點、要堅強',ok:0,f:'否定感受，會讓他更不想說'},
+{t:'先離開，讓他自己靜一靜',ok:0,f:'有風險時不能讓病人獨處'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'立即關窗並通報工務修復，移除尖銳物，必要時換到安全病室',ok:1,f:'先排除環境危險'},
+{t:'安排家屬或專人陪伴不離開視線，通報醫師與身心科會診',ok:1,f:'確保安全並取得專業評估'},
+{t:'同理傾聽、積極控制疼痛，提供 1925 安心專線等資源',ok:1,f:'疼痛與無望感互相加重'},
+{t:'答應他不告訴任何人',ok:0,f:'安全優先，必須讓團隊知道'},
+{t:'貼一張「請勿開窗」告示就好',ok:0,f:'沒有真正移除危險'},
+{t:'給他安眠藥讓他好好睡',ok:0,f:'沒有處理風險，還可能被囤積'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 609 范先生。S：情緒低落，表達「不如消失」的想法，病室窗戶限位鍊斷裂。B：大腸癌復發，疼痛控制中，近兩天少語拒食。A：無具體計畫，疼痛 6 分、失眠；已關窗並通報工務、移除水果刀、家屬陪伴。R：請評估並會診身心科，同時調整止痛藥。',
+'609 心情不好，應該是想家，我請家屬多陪他就好。',
+'609 窗戶壞了，明天再請工務來修。'],a:0,why:'要同時說出「風險訊號」和「環境危險」，並提出會診與止痛的具體請求。'},
+learn:'情緒低落時要直接詢問自殺想法，同時檢查環境（窗戶、尖銳物、繩帶），移除危險、專人陪伴、會診身心科。'},
+{name:'方小姐',age:33,dx:'紅斑性狼瘡併腎衰竭・長期住院',bg:'剛被告知需要長期洗腎。醫囑：Zolpidem 10 mg HS。',kind:'hoard',msg:'室友：「她這幾天都很晚睡，一直在整理東西…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['枕頭下藏著一包包沒吃的藥，她說「活著好累」','床頭有一本小說','她把頭髮剪短了','她在聽音樂'],a:0,why:'囤積藥物加上無望感 → 高自殺風險，要立即評估與保護。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'直接、溫和地詢問自殺想法與計畫',ok:1,f:'承認想過「把藥一次吃掉」'},
+{t:'清點藏起來的藥，核對給藥紀錄',ok:1,f:'枕頭下有 7 顆 Zolpidem，這一週都沒有吃'},
+{t:'了解近期壓力與支持系統',ok:1,f:'剛得知要長期洗腎，男友也提分手'},
+{t:'假裝沒看到，以免她覺得被監視',ok:0,f:'錯失介入時機'},
+{t:'把藥丟掉，不用告訴別人',ok:0,f:'沒有處理風險，團隊也不知道'},
+{t:'說「你還年輕，未來很長」就離開',ok:0,f:'否定感受且讓她獨處'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'移除囤積的藥，之後給藥要看著服下並確認口腔',ok:1,f:'避免再次囤藥'},
+{t:'安排專人一對一看護，通報醫師與身心科緊急會診',ok:1,f:'高風險需持續觀察'},
+{t:'依自殺防治流程擬定安全計畫，聯絡家屬並轉介關懷資源',ok:1,f:'建立支持網絡'},
+{t:'答應幫她保密',ok:0,f:'安全優先'},
+{t:'病歷只寫「情緒不佳」',ok:0,f:'沒有傳達風險'},
+{t:'多給一些安眠藥讓她好睡',ok:0,f:'增加風險'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 609 方小姐。S：高自殺風險，發現囤積藥物。B：紅斑性狼瘡併腎衰竭，剛被告知需長期洗腎，男友提分手。A：枕頭下囤積 Zolpidem 7 顆，承認想過一次吃掉；已移除藥物、安排專人陪伴。R：請立即評估並緊急會診身心科，調整安眠藥醫囑。',
+'609 心情不好，我請她早點睡就好。',
+'609 有幾顆藥沒吃，我已經丟掉了。'],a:0,why:'囤藥數量、藥名與自述的計畫，是判斷風險等級的關鍵。'},
+learn:'囤藥＋無望感 → 高自殺風險：直接詢問、移除藥物、看服到口、專人陪伴、緊急會診與安全計畫。'},
+{name:'杜先生',age:58,dx:'肺癌第四期・重度憂鬱症病史',bg:'上週曾說「想結束一切」，身心科追蹤中。今天預計出院。',kind:'calm',msg:'家屬：「他今天心情突然變好了，還把手錶送給我。」',
+cue:{q:'你最該警覺的是？',o:['一直很低落的他突然很平靜、面帶微笑，把手錶和信交給家屬','他今天有刮鬍子','出院單已經印好','他說想吃牛肉麵'],a:0,why:'長期憂鬱的人突然平靜、交代事情、送出物品，可能是已經下定決心的警訊。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'溫和直接地問：「你是不是又想到要結束生命？」',ok:1,f:'沉默後承認：「已經想好了，出院後就不會再麻煩大家」'},
+{t:'了解有沒有具體計畫，家中有沒有危險物品',ok:1,f:'提到家裡存放了很多藥'},
+{t:'和家屬核對最近的言行變化',ok:1,f:'家屬說他這兩天在寫信、整理銀行資料'},
+{t:'他心情變好了，照常辦出院',ok:0,f:'突然平靜可能是危險訊號'},
+{t:'偷偷拆開信來看，不告訴他',ok:0,f:'破壞信任'},
+{t:'只稱讚他心情變好',ok:0,f:'錯失評估時機'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'暫緩出院，立即通報主治醫師與身心科緊急評估',ok:1,f:'安全優先'},
+{t:'安排專人陪伴，檢查並移除危險物品',ok:1,f:'持續保護'},
+{t:'與病人和家屬擬定安全計畫，清除家中囤藥，連結出院後追蹤與 1925 安心專線',ok:1,f:'延續到出院後的保護網'},
+{t:'尊重他的決定，不多問',ok:0,f:'錯失介入'},
+{t:'告訴家屬不用擔心，回家就好',ok:0,f:'忽略高危險訊號'},
+{t:'請他簽切結書後出院',ok:0,f:'不能降低風險'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 609 杜先生。S：高自殺風險，建議暫緩出院。B：肺癌第四期、重度憂鬱症，上週曾說想結束一切，今天預計出院。A：今天突然平靜、把手錶和信交給家屬、整理銀行資料，承認已有想法，家中存放大量藥物；已安排專人陪伴。R：請暫停出院醫囑，並請身心科緊急評估。',
+'609 心情變好了，可以照常出院。',
+'609 把東西送給家人，應該是想開了。'],a:0,why:'「突然平靜＋交代後事＋家中有方法」要明確說出，醫師才會暫停出院。'},
+learn:'憂鬱病人突然平靜、交代後事、送出物品 → 高危險警訊：直接詢問、暫緩出院、專人陪伴、身心科評估與安全計畫。'}],
+
+'610':[
+{name:'黎先生',age:29,dx:'肉瘤・Ifosfamide 化學治療第 2 天',bg:'醫囑：Ifosfamide 持續輸注、Mesna。Cr 1.4。',kind:'chemoconf',msg:'家屬：「他打化療打一打，開始講話怪怪的，認不得我…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['化療滴注中，眼神飄移、胡言亂語、認不出家人','頭上戴著毛帽','床邊有嘔吐袋','手機在充電'],a:0,why:'化療中出現急性意識混亂，要想到藥物神經毒性，同時排除低血糖、缺氧、電解質異常。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'評估意識（GCS）與定向感',ok:1,f:'GCS E4V3M6，人、時、地定向感都喪失'},
+{t:'測血糖、生命徵象與 SpO₂',ok:1,need:'bg',f:'血糖 110、T 36.8℃、SpO₂ 97%，排除低血糖與缺氧'},
+{t:'查看電解質、腎功能與正在輸注的藥物',ok:1,f:'Na 134、Cr 1.4，正在輸注 Ifosfamide'},
+{t:'先給安眠藥讓他睡一覺',ok:0,f:'掩蓋意識變化'},
+{t:'加快化療滴速，早點打完',ok:0,f:'加重神經毒性'},
+{t:'先約束四肢',ok:0,f:'未找原因就約束'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'立即暫停 Ifosfamide 輸注，保留管路',ok:1,f:'停止致病藥物'},
+{t:'立即通報醫師，依醫囑準備 Methylene blue 等處置',ok:1,f:'Ifosfamide 腦病變的治療選項'},
+{t:'床欄拉起、維持呼吸道、預防跌倒與癲癇，每小時評估意識',ok:1,f:'保護安全'},
+{t:'繼續輸注，觀察到打完',ok:0,f:'神經毒性可能惡化為昏迷'},
+{t:'給 Haloperidol 讓他安靜',ok:0,f:'掩蓋意識變化，並可能降低癲癇閾值'},
+{t:'請家屬帶他去走廊散步透氣',ok:0,f:'跌倒危險'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 610 黎先生。S：化療中急性意識混亂。B：肉瘤，Ifosfamide 化療第 2 天，Cr 1.4。A：GCS E4V3M6、定向感喪失，血糖 110、SpO₂ 97%、Na 134；已暫停 Ifosfamide、保留管路、拉起床欄。R：懷疑 Ifosfamide 腦病變，請立即評估並開立 Methylene blue 等處置。',
+'610 一直亂講話，可以開安眠藥嗎？',
+'610 有點混亂，應該是太累，我讓化療繼續打完。'],a:0,why:'先說已排除的原因（血糖、氧氣、鈉），再指出可疑藥物，醫師判斷更快。'},
+learn:'化療中急性意識混亂：先排除低血糖、缺氧、電解質，想到藥物神經毒性（如 Ifosfamide），暫停藥物、通報、保護安全。'},
+{name:'葉女士',age:56,dx:'卵巢癌・第 1 次 Paclitaxel 化療',bg:'已依醫囑給前驅用藥（類固醇、抗組織胺）。單位有化療輸注反應流程。',kind:'chemoreact',msg:'葉女士：「臉好熱、胸口好緊，背也好痛…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['化療開始約 10 分鐘，臉部潮紅、手按胸口、呼吸急促','她戴著毛線帽','點滴架掛著兩袋藥','家屬在削蘋果'],a:0,why:'Paclitaxel 輸注反應常發生在第 1、2 次化療、開始後幾分鐘內，要立刻停藥。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測血壓、心跳、SpO₂、呼吸',ok:1,f:'BP 92/58、HR 120、SpO₂ 92%、RR 26'},
+{t:'聽呼吸聲，看有沒有喘鳴、蕁麻疹',ok:1,f:'輕微喘鳴、頸胸潮紅，沒有蕁麻疹'},
+{t:'確認藥物、開始時間與已輸入量',ok:1,f:'Paclitaxel 開始 10 分鐘，約輸入 30 mL'},
+{t:'把滴速調慢，繼續打',ok:0,f:'應立即停止'},
+{t:'先給止痛藥處理背痛',ok:0,f:'背痛是輸注反應的症狀'},
+{t:'等打完再量血壓',ok:0,f:'延誤處置'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'立即停止化療，保留管路改接生理食鹽水',ok:1,f:'停止過敏原、保留給藥途徑'},
+{t:'依輸注反應流程給氧並通報醫師，給予醫囑藥物（嚴重時腎上腺素）',ok:1,f:'依嚴重度處理'},
+{t:'每 5–15 分鐘監測生命徵象，由醫師評估是否重新挑戰或改藥',ok:1,f:'密切監測'},
+{t:'把整袋化療丟掉，不用記錄',ok:0,f:'需保留並記錄'},
+{t:'跟她說下次就不用前驅用藥了',ok:0,f:'錯誤衛教'},
+{t:'給她喝熱水放鬆',ok:0,f:'沒有處理過敏反應'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 610 葉女士。S：化療輸注反應。B：卵巢癌，第 1 次 Paclitaxel，已給前驅用藥。A：開始 10 分鐘出現臉部潮紅、胸悶、背痛、輕微喘鳴，BP 92/58、HR 120、SpO₂ 92%，約輸入 30 mL；已停藥、改接生理食鹽水、給氧。R：請立即評估並開立處置藥物，決定是否重新挑戰。',
+'610 臉有點紅，應該是太熱，我開冷氣了。',
+'610 背痛，我先把滴速調慢再觀察。'],a:0,why:'開始時間、已輸入量與生命徵象，是判斷反應嚴重度與能否重新挑戰的依據。'},
+learn:'化療輸注反應：立即停藥、保留管路、依流程給氧與藥物、密切監測，由醫師決定是否重新挑戰。'},
+{name:'簡先生',age:64,dx:'急性骨髓性白血病・誘導化療第 2 天',bg:'白血球 98,000/μL。醫囑：Allopurinol、水化 150 mL/h、電解質 q6h、心電圖監測。',kind:'tls',msg:'簡先生：「手腳一直抽筋…尿好少。」',
+cue:{q:'你最先注意到的危險訊號是？',o:['手腳抽筋、尿袋裡的尿很少，監視器 T 波高尖','他把口罩拉到下巴','床邊放著家屬帶的雞湯','電視在播新聞'],a:0,why:'化療後大量腫瘤細胞破壞 → 腫瘤溶解症候群：高鉀、高磷、高尿酸、低鈣與急性腎損傷。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'查看電解質與腎功能',ok:1,f:'K⁺ 6.8、P 7.2、尿酸 13、Ca 6.8 mg/dL、Cr 2.6'},
+{t:'測每小時尿量',ok:1,need:'cup',f:'近 3 小時 45 mL（15 mL/h）'},
+{t:'做 12 導程心電圖，評估低血鈣徵象',ok:1,f:'T 波高尖、QRS 變寬；Chvostek 徵象陽性'},
+{t:'給他吃香蕉補體力',ok:0,f:'高鉀食物'},
+{t:'把水化停掉，避免水腫',ok:0,f:'會加重腎損傷'},
+{t:'抽筋就按摩熱敷就好',ok:0,f:'忽略低血鈣與高血鉀'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'立即通報高血鉀與心電圖變化，推急救車與電擊器待命',ok:1,f:'預防致命心律不整'},
+{t:'依醫囑給降鉀治療（如葡萄糖酸鈣、胰島素加葡萄糖）並持續監測',ok:1,f:'鈣穩定心肌，胰島素把鉀推入細胞'},
+{t:'維持水化、每小時記錄尿量，請腎臟科評估緊急透析',ok:1,f:'少尿時可能需要透析'},
+{t:'補充含鉀點滴',ok:0,f:'可能致命'},
+{t:'給 NSAID 止痛',ok:0,f:'腎毒性'},
+{t:'等 6 小時後的例行抽血再看',ok:0,f:'延誤處置'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 610 簡先生。S：疑似腫瘤溶解症候群合併高血鉀。B：急性骨髓性白血病，誘導化療第 2 天，白血球 98,000。A：K⁺ 6.8、P 7.2、尿酸 13、Ca 6.8、Cr 2.6，尿量 15 mL/h，心電圖 T 波高尖、QRS 變寬，手腳抽筋；急救車與電擊器已待命。R：請立即開立降鉀治療，並會診腎臟科評估緊急透析。',
+'610 一直抽筋，可以開肌肉鬆弛劑嗎？',
+'610 尿有點少，我先把水化停掉了。'],a:0,why:'高血鉀合併心電圖變化是最急迫的，要放在最前面講。'},
+learn:'化療後高鉀、高磷、高尿酸、低鈣＋少尿 → 腫瘤溶解症候群：心電圖監測、降鉀、水化、準備透析。'}],
+
+'611':[
+{name:'何阿姨',age:68,dx:'第 2 型糖尿病・足部蜂窩性組織炎',bg:'醫囑：餐前 Insulin aspart 8 U。07:30 已打胰島素，早餐說沒胃口沒吃。',kind:'hypo',msg:'家屬：「她一直冒冷汗、發抖，講話亂七八糟…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['冒冷汗、發抖、意識混亂，早餐原封不動放在桌上','腳上的紗布有點鬆','床頭有一副老花眼鏡','她的手機掉在地上'],a:0,why:'打了胰島素卻沒吃飯，加上冒冷汗、顫抖、意識改變 → 低血糖。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'立即測指尖血糖',ok:1,need:'bg',f:'血糖 38 mg/dL'},
+{t:'確認胰島素施打時間、劑量與進食情形',ok:1,f:'07:30 打 aspart 8 U，早餐完全沒吃'},
+{t:'評估意識與能否安全吞嚥',ok:1,f:'叫得醒但答非所問，無法安全吞嚥'},
+{t:'讓她睡一覺再看看',ok:0,f:'低血糖可能造成腦損傷'},
+{t:'先把冷氣調強，她只是太熱',ok:0,f:'冒冷汗是交感神經反應，不是太熱'},
+{t:'先約束避免跌倒',ok:0,f:'沒有處理原因'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'依低血糖流程靜脈推注 50% 葡萄糖',ok:1,f:'無法安全吞嚥時不可口服'},
+{t:'15 分鐘後復測，≥ 70 mg/dL 且清醒後給點心或正餐',ok:1,f:'預防再次低血糖'},
+{t:'通報醫師，檢討「打了胰島素就要進食」的流程並衛教',ok:1,f:'找出原因、預防再發'},
+{t:'餵她喝果汁',ok:0,f:'意識不清時口服可能嗆入'},
+{t:'照常打下一餐的胰島素',ok:0,f:'會再次低血糖'},
+{t:'等她自己醒過來',ok:0,f:'延誤處置'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 611 何阿姨。S：低血糖合併意識改變。B：第 2 型糖尿病，07:30 打 Insulin aspart 8 U，早餐沒吃。A：血糖 38 mg/dL、冒冷汗、顫抖、答非所問、無法安全吞嚥；已依流程靜脈推注 50% 葡萄糖，15 分鐘後復測。R：請評估調整胰島素醫囑，以及沒吃飯時的給藥規則。',
+'611 阿姨一直發抖，可以開鎮靜劑嗎？',
+'611 冒冷汗，我把冷氣開大了，請您有空來看。'],a:0,why:'說出血糖值、胰島素與進食時間，原因一目了然。'},
+learn:'打胰島素後沒進食 → 低血糖：立即測血糖、依意識選口服或靜脈給糖、15 分鐘復測，並檢討給藥與進餐的配合。'},
+{name:'鍾先生',age:24,dx:'第 1 型糖尿病・急性腸胃炎',bg:'這兩天一直吐、吃不下，自己把胰島素停掉。',kind:'dka',msg:'家屬：「他睡得好沉，叫不太醒，呼吸好大聲…」',
+cue:{q:'你最先注意到的危險訊號是？',o:['深沉昏睡、呼吸又快又深，嘴唇乾裂','床邊有一包洋芋片','耳機還戴著','被子掉了一半'],a:0,why:'又深又快的 Kussmaul 呼吸＋意識改變，在糖尿病人身上要想到糖尿病酮酸中毒（DKA）。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測血糖與血酮',ok:1,need:'bg',f:'血糖 486 mg/dL、血酮 5.2 mmol/L'},
+{t:'評估呼吸型態、呼氣氣味與意識',ok:1,f:'RR 32 深大呼吸、呼氣有水果味、GCS E2V4M6'},
+{t:'評估脫水：血壓、心跳、皮膚、尿量',ok:1,f:'BP 96/58、HR 124、口唇乾、皮膚彈性差'},
+{t:'讓他繼續睡，等他自然醒',ok:0,f:'DKA 會進展到昏迷'},
+{t:'教他把呼吸放慢',ok:0,f:'深快呼吸是在代償酸中毒'},
+{t:'先量體重',ok:0,f:'不是優先'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'立即通報醫師，依醫囑先大量輸注生理食鹽水',ok:1,f:'補充體液是第一步'},
+{t:'確認血鉀後，依醫囑以靜脈連續滴注胰島素',ok:1,f:'K⁺ < 3.3 時要先補鉀再給胰島素'},
+{t:'每小時測血糖，每 2–4 小時測電解質與血酮，記錄輸出入量',ok:1,f:'避免血糖或鉀變化太快'},
+{t:'皮下打大劑量胰島素就好',ok:0,f:'脫水時皮下吸收不可靠'},
+{t:'先給碳酸氫鈉矯正酸中毒',ok:0,f:'一般不建議常規使用'},
+{t:'限制水分',ok:0,f:'會加重脫水'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 611 鍾先生。S：疑似糖尿病酮酸中毒。B：第 1 型糖尿病，腸胃炎兩天，自行停用胰島素。A：血糖 486、血酮 5.2，Kussmaul 呼吸 RR 32、呼氣有水果味、GCS E2V4M6、BP 96/58、HR 124；已建立管路、抽血驗電解質與血液氣體。R：請立即開立輸液與靜脈胰島素醫囑，並評估轉加護病房。',
+'611 睡很熟，呼吸比較大聲，應該是累了。',
+'611 血糖很高，我先皮下打了 20 U 胰島素。'],a:0,why:'要點出停用胰島素、血酮與酸中毒呼吸，醫師才會走 DKA 流程。'},
+learn:'Kussmaul 呼吸＋高血糖＋血酮 → DKA：先補液、確認鉀再給靜脈胰島素，每小時監測血糖與電解質。'},
+{name:'白奶奶',age:86,dx:'第 2 型糖尿病・失智症・肺炎',bg:'這三天喝水很少。醫囑：NS 60 mL/h。',kind:'hhs',msg:'看護：「奶奶今天都叫不太醒，嘴巴好乾。」',
+cue:{q:'你最先注意到的危險訊號是？',o:['叫不太醒、眼窩凹陷、嘴唇乾裂，尿袋裡的尿又少又濃','她的假牙放在杯子裡','床頭有一張全家福','被子是粉紅色的'],a:0,why:'老人高血糖＋嚴重脫水＋意識改變，要想到高血糖高滲透壓狀態（HHS）。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測血糖，查血液滲透壓與血酮',ok:1,need:'bg',f:'血糖 912 mg/dL、滲透壓 352 mOsm/kg、血酮陰性'},
+{t:'評估意識與神經學徵象',ok:1,f:'GCS E2V2M5，沒有局部神經學缺損'},
+{t:'評估脫水程度與尿量',ok:1,f:'BP 92/50、HR 118、4 小時尿量 80 mL'},
+{t:'她失智本來就這樣，不用特別處理',ok:0,f:'意識變化是警訊'},
+{t:'餵她喝水補充',ok:0,f:'意識不清時不可口服'},
+{t:'先量體溫就好',ok:0,f:'不是優先'}]},
+act:{q:'選出 3 項處置',o:[
+{t:'立即通報醫師，依醫囑積極補充生理食鹽水',ok:1,f:'HHS 脫水比 DKA 更嚴重'},
+{t:'依醫囑以低劑量靜脈胰島素，讓血糖緩慢下降',ok:1,f:'血糖或滲透壓降太快可能造成腦水腫'},
+{t:'密切監測意識、電解質、尿量，預防壓傷與嗆入',ok:1,f:'長時間臥床的併發症'},
+{t:'血糖越快降到正常越好',ok:0,f:'可能造成腦水腫'},
+{t:'給她吃東西提振精神',ok:0,f:'意識不清會嗆入'},
+{t:'限制水分避免心衰竭',ok:0,f:'會加重脫水'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 611 白奶奶。S：疑似高血糖高滲透壓狀態。B：86 歲第 2 型糖尿病、失智症、肺炎，近三天喝水很少。A：血糖 912、滲透壓 352、血酮陰性，GCS E2V2M5、BP 92/50、HR 118、4 小時尿量 80 mL。R：請立即開立積極補液與靜脈胰島素醫囑，並評估轉加護病房。',
+'611 奶奶本來就失智，今天比較愛睏而已。',
+'611 血糖很高，我先餵她喝水了。'],a:0,why:'要點出血酮陰性與高滲透壓，醫師才會分辨是 HHS 而不是 DKA。'},
+learn:'老人高血糖＋嚴重脫水＋意識改變、血酮陰性 → HHS：積極補液、低劑量胰島素，讓血糖與滲透壓緩慢下降。'}]
+};
+
+
+const IDS=['601','602','603','604','605','606','607','608','609','610','611'];
+const ST={'601':{call:50,limit:120,blanket:['#ffd2b5','#f0a07e']},'602':{call:10,limit:150,blanket:['#c9ecff','#8cc8ea']},'603':{call:120,limit:120,blanket:['#d7f0c8','#9fd18a']},'604':{call:180,limit:110,blanket:['#f6d5ff','#d6a3ea']},'605':{call:250,limit:110,blanket:['#ffe9a8','#f3c35a']},'606':{arrest:290,limit:60,blanket:['#ffd6d6','#f29c9c']},
+'607':{call:70,limit:100,blanket:['#d6e4ff','#9db6f0']},'608':{call:95,limit:100,blanket:['#ffe0c2','#f5b27c']},'609':{call:150,limit:150,blanket:['#e2e7ee','#b3bfcc']},'610':{call:215,limit:120,blanket:['#ffd9ec','#f3a3c9']},'611':{call:25,limit:120,blanket:['#d4f5ee','#8fd9c8']}};
+L1['606'].task='給藥';L1['606'].pre='黃先生睡得很熟，胸部起伏規律、呼吸平順，膚色正常。{T} 要給他例行藥物，記得回來巡房。';
+const BANK={};
+for(const id of IDS){BANK[id]=NEW[id]||[L1[id],...L23[id]]}
+BANK['604'][1]=X604;BANK['605'][1]=X605;
+const LVS=[
+{n:'第 1 關・基礎',s:'單一明顯線索、時間寬裕、呼叫鈴會提醒你',limitK:1,callK:1,silent:[],mult:1,penK:1,need:4000},
+{n:'第 2 關・進階',s:'線索較隱微、倒數縮短，3 床不按鈴要靠巡房',limitK:.85,callK:.8,silent:['603','609','610'],mult:1.2,penK:1.2,need:4800},
+{n:'第 3 關・專家',s:'危急複雜病例、節奏最快，5 床不按鈴、扣分加重',limitK:.7,callK:.65,silent:['602','605','608','609','611'],mult:1.5,penK:1.5,need:0}];
+let LV=0,LVC=LVS[0],CASES={};
+function buildCases(lv){CASES={};for(const id of IDS){const m=ST[id],d=Object.assign({},BANK[id][lv]);d.blanket=m.blanket;d.limit=Math.round(m.limit*LVS[lv].limitK);if(m.call)d.call=Math.round(m.call*LVS[lv].callK);if(m.arrest)d.arrest=Math.round(m.arrest*LVS[lv].callK);d.silent=LVS[lv].silent.includes(id);CASES[id]=d}}
+const STAGES=['發現線索','評估','初步處置','通報'];
+const ITEMS={nrm:['非再吸入面罩','高濃度給氧'],cup:['量杯','測量尿量'],iv:['靜脈注射組','建立靜脈管路'],bc:['血液培養組','抽血液培養'],lab:['抽血試管組','檢驗、備血'],bg:['血糖機','測指尖血糖'],epi:['腎上腺素','1 mg/mL 安瓿'],ice:['冰敷袋','冷敷'],pan:['便盆椅','床邊如廁'],belt:['約束帶','保護性約束']};
+let SAVE={u:1,b:[0,0,0]};
+try{const s=JSON.parse(localStorage.getItem('ward7v2')||'null');if(s&&s.b)SAVE=s}catch(e){}
+function saveIt(){try{localStorage.setItem('ward7v2',JSON.stringify(SAVE))}catch(e){}}
+
+/* ---------- map ---------- */
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const WW=2500,WH=900,T=16,SHIFT=600,BAGMAX=3;
+let W=0,H=0,dpr=1,zoom=1,camX=0,camY=0;
+const FONT='"Huninn","Noto Sans TC",sans-serif';
+const rooms=[];
+['601','602','603','604','605','606'].forEach((id,i)=>rooms.push({id,x:i*300,y:0,w:300,h:330,d:'b'}));
+rooms.push({id:'meet',x:1800,y:0,w:400,h:330,d:'b',name:'會議室'},{id:'prep',x:2200,y:0,w:300,h:330,d:'b',name:'準備室'});
+rooms.push({id:'607',x:0,y:570,w:300,h:330,d:'t'},{id:'608',x:300,y:570,w:300,h:330,d:'t'},{id:'station',x:600,y:570,w:700,h:330,d:'o',name:'護理站'});
+['609','610','611'].forEach((id,i)=>rooms.push({id,x:1300+i*300,y:570,w:300,h:330,d:'t'}));
+rooms.push({id:'lounge',x:2200,y:570,w:300,h:330,d:'o',name:'交誼廳'});
+const walls=[],solids=[];
+for(const r of rooms){
+  if(r.d==='o')continue;const cx=r.x+r.w/2,g=52;
+  if(r.d==='t')walls.push({x:r.x,y:r.y,w:cx-g-r.x,h:T},{x:cx+g,y:r.y,w:r.x+r.w-cx-g,h:T});else walls.push({x:r.x,y:r.y,w:r.w,h:T});
+  if(r.d==='b')walls.push({x:r.x,y:r.y+r.h-T,w:cx-g-r.x,h:T},{x:cx+g,y:r.y+r.h-T,w:r.x+r.w-cx-g,h:T});else walls.push({x:r.x,y:r.y+r.h-T,w:r.w,h:T});
+  walls.push({x:r.x,y:r.y,w:T,h:r.h},{x:r.x+r.w-T,y:r.y,w:T,h:r.h});
+}
+walls.push({x:600,y:WH-T,w:700,h:T},{x:2200,y:WH-T,w:300,h:T},{x:WW-T,y:570,w:T,h:330});
+solids.push(...walls);
+const beds={};
+for(const r of rooms){if(!ST[r.id])continue;const b=r.d==='b'?{x:r.x+40,y:r.y+40,w:110,h:170,head:'t'}:{x:r.x+40,y:r.y+140,w:110,h:170,head:'b'};beds[r.id]=b;solids.push(b)}
+const counter={x:690,y:690,w:570,h:40};solids.push(counter);
+const mtable={x:1900,y:90,w:200,h:110};solids.push(mtable);
+const shelf={x:2220,y:22,w:264,h:48};solids.push(shelf);
+const cart={x:2420,y:120,w:56,h:90};solids.push(cart);
+const sofa={x:2260,y:800,w:180,h:60};solids.push(sofa);
+const spots=[];
+for(const id of IDS){const r=rooms.find(q=>q.id===id);spots.push({x:r.x+200,y:r.d==='b'?r.y+130:r.y+210,label:'查看 '+id,fn:()=>bedClick(id)})}
+spots.push({x:780,y:660,label:'電話通報',fn:openPhone},{x:960,y:660,label:'電腦病歷',fn:openPC},{x:1140,y:660,label:'呼叫系統',fn:openCall},{x:2350,y:110,label:'拿取用物',fn:openPrep},{x:2000,y:250,label:'交班看板',fn:openMeet});
+
+/* ---------- state ---------- */
+let S,CS,P,npcs;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rng=n=>[...Array(n).keys()];
+function init(lv){
+  LV=lv;LVC=LVS[lv];buildCases(lv);
+  S={t:0,run:false,score:0,streak:0,bag:[],open:null,ui:null,end:false,room:'meet',phoneSel:null,phoneUI:null};
+  CS={};for(const id of IDS){CS[id]={st:'idle',stage:0,left:CASES[id].limit,late:false,seen:false,ring:false,rang:false,pro:false,ord:{cue:shuffle(rng(4)),assess:shuffle(rng(6)),act:shuffle(rng(6)),report:shuffle(rng(3))}}}
+  P={x:2000,y:268,fx:1,back:false,ph:0,mv:false};
+  npcs=[{x:200,y:440,pts:[[200,440],[2300,440]],i:1,sp:75,body:['#a8dcff','#6cb6e8'],hair:'#3d2b22',cap:1,fx:1,ph:0},
+        {x:1700,y:500,pts:[[1700,500],[300,500]],i:1,sp:52,body:['#ffffff','#dfe6ee'],hair:'#2b2b2b',cap:0,fx:-1,ph:0,doc:1}];
+  $('#lvp').textContent=LVC.n;renderBag();renderChips();
+}
+
+/* ---------- audio ---------- */
+let AC=null;
+function tone(f,d,type,v,when){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;o.connect(g);g.connect(AC.destination);const t0=AC.currentTime+(when||0);g.gain.setValueAtTime(v||.08,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.start(t0);o.stop(t0+d)}catch(e){}}
+const sfx={ring(){tone(880,.35,'sine',.09);tone(660,.5,'sine',.09,.32)},alarm(){for(let i=0;i<4;i++)tone(980,.12,'square',.05,i*.16)},good(){tone(740,.12,'triangle',.08);tone(1100,.18,'triangle',.07,.1)},bad(){tone(220,.3,'sawtooth',.05)},soft(){tone(600,.2,'sine',.05)}};
+
+/* ---------- ui helpers ---------- */
+function toast(m,k){const d=document.createElement('div');d.className='toast '+(k||'');d.textContent=m;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),3200);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+function add(n){n=n>0?Math.round(n*LVC.mult):Math.round(n*LVC.penK);S.score=Math.max(0,S.score+n)}
+const clockStr=t=>{const m=480+Math.floor(t*.8);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function renderBag(){$('#bag').innerHTML=rng(BAGMAX).map(i=>S.bag[i]?`<div class="slot on">${ITEMS[S.bag[i]][0]}</div>`:'<div class="slot">空</div>').join('')}
+const hidden=c=>c.st==='active'&&!c.seen&&!c.ring&&!c.late;
+function renderChips(){$('#chips').innerHTML=IDS.map(id=>{const c=CS[id],d=CASES[id];const hid=c.st==='idle'||hidden(c);const cls=c.st==='done'?'done':c.st==='toReport'?'rep':hid?'idle':'active';const lab=c.st==='done'?'完成':c.st==='toReport'?'待通報':hid?'—':(c.late?'惡化':(c.seen?'處置中':'呼叫'));const pct=!hid&&c.st==='active'&&c.stage<3?Math.max(0,c.left/d.limit*100):0;return `<div class="chip ${cls}">${id} ${lab}<i><b style="width:${pct}%"></b></i></div>`}).join('')}
+const sheet=$('#sheet'),sin=$('#sheetIn');
+function openSheet(kind,id){S.open={kind,id};sheet.classList.remove('hide');sheet.scrollTop=0}
+function closeSheet(){S.open=null;S.ui=null;sheet.classList.add('hide');sin.innerHTML='';curTalk=null}
+
+/* ---------- svg scenes ---------- */
+const DEFS=`<defs>
+<linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf1e4"/><stop offset="1" stop-color="#f5ddc4"/></linearGradient>
+<linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6cfb6"/><stop offset="1" stop-color="#d3b394"/></linearGradient>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9dfff"/><stop offset="1" stop-color="#e8f7ff"/></linearGradient>
+<radialGradient id="gSkin" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffeadc"/><stop offset="1" stop-color="#eeb090"/></radialGradient>
+<radialGradient id="gPale" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#f6efec"/><stop offset="1" stop-color="#c9bcc2"/></radialGradient>
+<radialGradient id="gBlue" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#dfe0f2"/><stop offset="1" stop-color="#8d93c6"/></radialGradient>
+<radialGradient id="gTight" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#fbeeea"/><stop offset="1" stop-color="#d9b2b8"/></radialGradient>
+<linearGradient id="gGown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8e8f4"/><stop offset="1" stop-color="#76b9d4"/></linearGradient>
+<linearGradient id="gSheet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe3ec"/></linearGradient>
+<linearGradient id="gFrame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3d2ee"/><stop offset="1" stop-color="#6d9bc8"/></linearGradient>
+<linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3f6f9"/><stop offset="1" stop-color="#a5b4c3"/></linearGradient>
+<linearGradient id="gTea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f4c1c"/><stop offset="1" stop-color="#46200a"/></linearGradient>
+<linearGradient id="gCola" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a1d08"/><stop offset="1" stop-color="#1e0802"/></linearGradient>
+<linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a2a1a"/><stop offset="1" stop-color="#4d0f08"/></linearGradient>
+<linearGradient id="gBlood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0394a"/><stop offset="1" stop-color="#9c1424"/></linearGradient>
+<linearGradient id="gYel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d77a"/><stop offset="1" stop-color="#d9a93a"/></linearGradient>
+<radialGradient id="gVig" cx=".5" cy=".5" r=".72"><stop offset=".55" stop-color="#ff3b3b" stop-opacity="0"/><stop offset="1" stop-color="#ff2a2a" stop-opacity=".85"/></radialGradient>
+<pattern id="pMot" width="18" height="12" patternUnits="userSpaceOnUse"><rect width="18" height="12" fill="#ecd0cd"/><path d="M0 6 q4.5 -7 9 0 t9 0 M-3 12 q4 -5 8 0 M10 0 q3 5 7 1" stroke="#8e5a92" stroke-width="2.2" fill="none" opacity=".75"/></pattern>
+</defs>`;
+const SKIN='#eeb090';
+function face(cx,cy,o){
+  const skin=o.skin||'gSkin';let s=`<circle cx="${cx}" cy="${cy}" r="19" fill="url(#${skin})"/>`;
+  if(o.flush)s+=`<circle cx="${cx}" cy="${cy+2}" r="17" fill="#ff5a5a" opacity=".32"/>`;
+  s+=o.cap?`<path d="M${cx-20} ${cy-2} q0 -22 20 -22 q20 0 20 22z" fill="#c9b8e8"/><path d="M${cx-20} ${cy-3} h40" stroke="#ab97d6" stroke-width="3"/>`:`<path d="M${cx-19} ${cy-1} q1 -21 19 -21 q18 0 19 19 q-8 -10 -19 -10 q-12 0 -19 12z" fill="${o.hair||'#bdb6b0'}"/>`;
+  const e=o.eyes||'open',ey=cy+1;
+  if(o.sunken)s+=`<ellipse cx="${cx-7}" cy="${ey}" rx="5" ry="4.5" fill="#b9a2a8" opacity=".55"/><ellipse cx="${cx+7}" cy="${ey}" rx="5" ry="4.5" fill="#b9a2a8" opacity=".55"/>`;
+  if(e==='closed')s+=`<path d="M${cx-11} ${ey} q4 3 8 0 M${cx+3} ${ey} q4 3 8 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  else if(e==='tired')s+=`<path d="M${cx-11} ${ey-4} l8 -3 M${cx+11} ${ey-4} l-8 -3" stroke="#3b2a20" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="${cx-7}" cy="${ey+1}" rx="2.2" ry="2.6" fill="#3b2a20"/><ellipse cx="${cx+7}" cy="${ey+1}" rx="2.2" ry="2.6" fill="#3b2a20"/>`;
+  else if(e==='sad')s+=`<path d="M${cx-11} ${ey-5} l8 -3 M${cx+11} ${ey-5} l-8 -3" stroke="#3b2a20" stroke-width="1.6" stroke-linecap="round"/><path d="M${cx-10} ${ey+1} q3 2 6 0 M${cx+4} ${ey+1} q3 2 6 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  else if(e==='wander')s+=`<ellipse cx="${cx-7}" cy="${ey}" rx="4" ry="4.5" fill="#fff"/><ellipse cx="${cx+7}" cy="${ey}" rx="4" ry="4.5" fill="#fff"/><g class="pupil"><circle cx="${cx-7}" cy="${ey}" r="2.2" fill="#3b2a20"/><circle cx="${cx+7}" cy="${ey}" r="2.2" fill="#3b2a20"/></g>`;
+  else if(e==='happy')s+=`<path d="M${cx-10} ${ey+1} q3 -4 6 0 M${cx+4} ${ey+1} q3 -4 6 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  else s+=`<ellipse cx="${cx-7}" cy="${ey}" rx="2.4" ry="3" fill="#3b2a20"/><ellipse cx="${cx+7}" cy="${ey}" rx="2.4" ry="3" fill="#3b2a20"/>`;
+  if(skin==='gSkin'&&!o.flush)s+=`<circle cx="${cx-12}" cy="${cy+8}" r="3.6" fill="#ff8f8f" opacity=".45"/><circle cx="${cx+12}" cy="${cy+8}" r="3.6" fill="#ff8f8f" opacity=".45"/>`;
+  if(o.spots)s+=[[-12,-6],[10,-8],[-4,6],[12,6],[-14,4],[4,-12]].map(([x,y])=>`<ellipse cx="${cx+x}" cy="${cy+y}" rx="3.4" ry="2.6" fill="#ff6b7a" opacity=".7"/>`).join('');
+  if(o.bruise)s+=`<ellipse cx="${cx+4}" cy="${cy-10}" rx="7" ry="5" fill="#8e5aa8" opacity=".8"/><ellipse cx="${cx+2}" cy="${cy-12}" rx="2.5" ry="1.5" fill="#fff" opacity=".4"/>`;
+  const m=o.mouth||'flat',my=cy+11;
+  if(m==='o')s+=`<ellipse cx="${cx}" cy="${my}" rx="3.4" ry="4.2" fill="#8a3b3b"/>`;
+  else if(m==='dry')s+=`<path d="M${cx-5} ${my} q5 -2 10 0" stroke="#b9746a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M${cx-2} ${my-2} v3 M${cx+2} ${my-2} v3" stroke="#fff" stroke-width="1"/>`;
+  else if(m==='purple')s+=`<ellipse cx="${cx}" cy="${my}" rx="5.5" ry="2.8" fill="#5d3f8f"/>`;
+  else if(m==='talk')s+=`<ellipse cx="${cx}" cy="${my}" rx="4" ry="3" fill="#8a3b3b"><animate attributeName="ry" values="1;4;1.5;3.5;1" dur=".7s" repeatCount="indefinite"/></ellipse>`;
+  else if(m==='chew')s+=`<ellipse cx="${cx}" cy="${my}" rx="5" ry="3" fill="#8a3b3b"><animate attributeName="ry" values="1;3;1" dur=".5s" repeatCount="indefinite"/></ellipse>`;
+  else if(m==='pale')s+=`<path d="M${cx-4} ${my} h8" stroke="#9a8fae" stroke-width="2.4" stroke-linecap="round"/>`;
+  else if(m==='swollen')s+=`<ellipse cx="${cx}" cy="${my}" rx="7" ry="4.5" fill="#e0687a"/>`;
+  else if(m==='droop')s+=`<path d="M${cx-6} ${my-2} q5 1 11 5" stroke="#8a3b3b" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  else if(m==='smile')s+=`<path d="M${cx-5} ${my-1} q5 5 10 0" stroke="#8a3b3b" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  else if(m==='sad')s+=`<path d="M${cx-5} ${my+2} q5 -4 10 0" stroke="#8a3b3b" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  else s+=`<path d="M${cx-4} ${my} h8" stroke="#8a3b3b" stroke-width="2.2" stroke-linecap="round"/>`;
+  if(o.sweat)s+=`<path class="sweat" d="M${cx+14} ${cy-16} q3 5 0 7 q-3 -2 0 -7z" fill="#7cc8ff"/><path class="sweat d2" d="M${cx-15} ${cy-10} q3 5 0 7 q-3 -2 0 -7z" fill="#7cc8ff"/>`;
+  return s;
+}
+function bed(raised){return `<ellipse cx="212" cy="224" rx="140" ry="9" fill="#b08a68" opacity=".3"/><rect x="104" y="184" width="8" height="36" rx="3" fill="url(#gMetal)"/><rect x="310" y="184" width="8" height="36" rx="3" fill="url(#gMetal)"/><circle cx="108" cy="221" r="5" fill="#7d8c9a"/><circle cx="314" cy="221" r="5" fill="#7d8c9a"/><rect x="72" y="108" width="22" height="86" rx="10" fill="url(#gFrame)"/><rect x="85" y="166" width="252" height="24" rx="11" fill="url(#gFrame)"/><rect x="90" y="150" width="242" height="24" rx="12" fill="url(#gSheet)"/>${raised?'<path d="M92 154 L150 154 L118 92 Q110 84 100 90 L92 96Z" fill="url(#gSheet)" stroke="#dbe3ec"/>':''}<rect x="100" y="153" width="120" height="4" rx="2" fill="#fff" opacity=".7"/>`}
+function wall(sc){let s=`<rect width="400" height="240" fill="url(#gW)"/>`;
+  if(sc.win)s+=`<rect x="236" y="20" width="124" height="74" rx="14" fill="#fff"/><rect x="243" y="27" width="110" height="60" rx="10" fill="url(#gSky)"/><g class="cloud"><ellipse cx="280" cy="52" rx="16" ry="7" fill="#fff"/><ellipse cx="292" cy="47" rx="11" ry="8" fill="#fff"/></g><path d="M298 27 v60" stroke="#fff" stroke-width="4"/>`;
+  if(sc.winOpen)s+=`<rect x="236" y="20" width="124" height="74" rx="14" fill="#fff"/><rect x="243" y="27" width="110" height="60" rx="10" fill="url(#gSky)"/><g class="cloud"><ellipse cx="300" cy="50" rx="16" ry="7" fill="#fff"/></g><path d="M243 27 L216 18 L216 96 L243 87Z" fill="#e8f4fb" stroke="#c6dbe8" stroke-width="2"/><path d="M243 56 l-8 6 l6 6 l-7 6 l5 6" stroke="#6b707a" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M224 60 l-6 7 l5 6 l-5 6" stroke="#6b707a" stroke-width="3.4" fill="none" stroke-linecap="round"/><circle cx="233" cy="68" r="4" fill="#ff5d5d"/>`;
+  if(sc.monitor){const pts=ecg(sc.monitor);s+=`<rect x="236" y="18" width="128" height="80" rx="12" fill="#26323b"/><rect x="243" y="25" width="114" height="54" rx="6" fill="#0d1a17"/><polyline class="ecg" points="${pts}" fill="none" stroke="${sc.monitor==='vf'?'#ff6b6b':'#5cff9d'}" stroke-width="2" stroke-linejoin="round"/><text x="300" y="92" text-anchor="middle" font-size="10" fill="#cfe" font-family="Noto Sans TC">${{st:'HR 118・ST↑',vf:'VF！',sinus:'HR 72',peakT:'HR 96・T 波高尖'}[sc.monitor]}</text>`}
+  if(sc.sign)s+=`<rect x="160" y="64" width="58" height="24" rx="6" fill="#ff5d5d"/><text x="189" y="81" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="Noto Sans TC">${sc.sign}</text>`;
+  if(sc.bugs)s+=[[262,100],[300,112],[340,90],[215,104]].map(([x,y])=>`<g class="bug" opacity=".55"><ellipse cx="${x}" cy="${y}" rx="5" ry="3.4" fill="#3b2a20"/><path d="M${x-4} ${y-3} l-4 -3 M${x} ${y-3} l0 -4 M${x+4} ${y-3} l4 -3 M${x-4} ${y+3} l-4 3 M${x+4} ${y+3} l4 3" stroke="#3b2a20" stroke-width="1.2"/></g>`).join('');
+  return s+`<rect y="192" width="400" height="48" fill="url(#gF)"/><rect y="188" width="400" height="6" fill="#ead3bb"/>`}
+function ecg(k){const p=[];for(let x=0;x<=110;x+=1){let y=52;
+  if(k==='vf')y=52+Math.sin(x*.55)*9+Math.sin(x*1.3+1)*6+Math.sin(x*.21)*4;
+  else{const ph=x%37;if(ph>8&&ph<11)y=55;else if(ph===12)y=30;else if(ph===13)y=60;
+    if(k==='st'&&ph>13&&ph<22)y=44;
+    if(k==='peakT'&&ph>16&&ph<24)y=52-(4-Math.abs(ph-20))*5;else if(k!=='peakT'&&ph>20&&ph<26)y=48}
+  p.push((245+x)+','+y.toFixed(1))}return p.join(' ')}
+function pole(o){let s=`<rect x="356" y="22" width="5" height="196" fill="url(#gMetal)"/><path d="M344 26 h28" stroke="#a8b6c4" stroke-width="4" stroke-linecap="round"/><rect x="344" y="30" width="30" height="42" rx="7" fill="${o.bag}" stroke="#9cc9e8" stroke-width="2"/>`;
+  if(o.label)s+=`<rect x="347" y="36" width="24" height="13" rx="3" fill="#fff" opacity=".9"/><text x="359" y="46" text-anchor="middle" font-size="9" font-weight="700" fill="#3b2a20" font-family="Noto Sans TC">${o.label}</text>`;
+  if(o.pump)s+=`<rect x="338" y="104" width="40" height="30" rx="6" fill="#f4f7fa" stroke="#a8b6c4" stroke-width="2"/><rect x="344" y="110" width="20" height="10" rx="2" fill="#5cc8a8"/><circle cx="370" cy="124" r="3" fill="#ff8a7a"/>`;
+  return s+`<rect x="354" y="78" width="10" height="16" rx="3" fill="#fff" stroke="#9cc9e8"/><circle class="drip" cx="359" cy="81" r="2.3" fill="${o.drop||'#5ab8ff'}"/><path d="M359 ${o.pump?134:94} Q352 150 ${o.tx||274} ${o.ty||161}" stroke="#cfe8f7" stroke-width="2.6" fill="none"/>`}
+const ubag=f=>`<path d="M238 170 v12" stroke="#9fb0c0" stroke-width="3"/><path d="M214 158 q10 22 22 26" stroke="#e8d9a8" stroke-width="3" fill="none"/><rect x="218" y="182" width="44" height="40" rx="9" fill="#fbfdff" stroke="#b7c6d4" stroke-width="2"/><g class="slosh"><rect x="221" y="${f==='low'?210:198}" width="38" height="${f==='low'?9:21}" rx="6" fill="url(#${f==='low'?'gTea':f})"/></g><path d="M224 190 h8 M224 196 h6 M224 202 h8 M224 208 h6" stroke="#9cb0c2" stroke-width="1.4"/>`;
+const HEAD={lie:[120,133],sit:[122,90],tripod:[300,84],edge:[262,86],stand:[362,72],floor:[352,140]};
+function patient(sc,d){
+  const o=sc.pt||{},pose=sc.pose,bl=d.blanket;let s='';
+  const hx=HEAD[pose][0],hy=HEAD[pose][1]+(o.slump?10:0);
+  const fo=Object.assign({},o);
+  if(pose==='lie'){
+    const len=o.short?'34 0 52 6 l0 22':'70 0 124 14 l0 14';
+    s+=`<ellipse cx="118" cy="150" rx="34" ry="11" fill="#fff" stroke="#e3e9ef"/>${o.pills?'<g><ellipse cx="100" cy="148" rx="7" ry="4" fill="#ffd27a"/><ellipse cx="108" cy="151" rx="6" ry="3.5" fill="#fff" stroke="#ccc"/><ellipse cx="94" cy="152" rx="5" ry="3" fill="#ff9fb2"/></g>':''}<ellipse cx="148" cy="146" rx="13" ry="8" fill="url(#gGown)"/>${face(hx,hy,fo)}`;
+    s+=`<g class="${o.still?'':o.deep?'breath deep':'breath'+(o.fast?' fast':'')}"><path d="M142 154 q6 -28 60 -28 q${len} z" fill="${bl[0]}"/><path d="M142 154 q6 -28 60 -28 q${len} z" fill="${bl[1]}" opacity=".35" transform="translate(0 6)"/><path d="M156 136 q30 -8 64 -6" stroke="#fff" stroke-opacity=".55" stroke-width="4" fill="none" stroke-linecap="round"/></g>`;
+    if(o.mot)s+=`<path d="M248 134 q42 -3 80 4 q7 1 7 8 q0 9 -7 9 l-80 0z" fill="url(#pMot)" stroke="#b58aa0" stroke-width="1.5"/><ellipse cx="333" cy="146" rx="7" ry="9" fill="#b6b0d8"/>`;
+    if(o.arm==='swollen')s+=`<g class="puff"><ellipse cx="205" cy="161" rx="64" ry="16" fill="url(#gSkin)"/><ellipse cx="190" cy="154" rx="36" ry="4" fill="#fff" opacity=".6"/></g><circle cx="274" cy="162" r="9" fill="url(#gSkin)"/><rect x="263" y="155" width="13" height="9" rx="2" fill="#fff" opacity=".92"/>`;
+    if(o.arm==='pale')s+=`<g class="puff"><ellipse cx="205" cy="161" rx="68" ry="20" fill="url(#gTight)"/><ellipse cx="188" cy="152" rx="38" ry="4" fill="#fff" opacity=".7"/></g><circle cx="276" cy="162" r="9" fill="#c7c3e6"/><path d="M282 156 l5 -4 M284 162 l6 0 M282 168 l5 4" stroke="#8d93c6" stroke-width="2" stroke-linecap="round"/>`;
+    if(o.arm==='red')s+=`<ellipse cx="218" cy="161" rx="52" ry="10" fill="url(#gSkin)"/><ellipse cx="258" cy="161" rx="15" ry="10" fill="#ff6b6b" opacity=".55" class="ache"/><circle cx="274" cy="162" r="8" fill="url(#gSkin)"/><rect x="263" y="156" width="12" height="8" rx="2" fill="#fff" opacity=".92"/>`;
+    if(o.arm==='line')s+=`<ellipse cx="228" cy="161" rx="44" ry="9" fill="url(#gSkin)"/><circle cx="274" cy="162" r="8" fill="url(#gSkin)"/><rect x="263" y="156" width="12" height="8" rx="2" fill="#fff" opacity=".92"/>`;
+    if(o.ache||o.arm==='swollen'||o.arm==='pale')s+=`<g class="ache" stroke="#ff5d5d" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M${o.ache?246:176} ${o.ache?118:132} l4 -8 l4 8 l4 -8"/><path d="M${o.ache?286:226} ${o.ache?120:134} l4 -8 l4 8"/></g>`;
+    if(o.drain)s+=`<path d="M222 150 q10 20 18 34" stroke="#f3c2c2" stroke-width="3" fill="none"/><ellipse cx="242" cy="200" rx="14" ry="18" fill="url(#gBlood)" stroke="#b7c6d4" stroke-width="2"/><ellipse cx="237" cy="193" rx="4" ry="6" fill="#fff" opacity=".35"/>`;
+    if(o.basin)s+=`<path d="M176 136 q16 14 34 0z" fill="#e8eef4" stroke="#b7c6d4" stroke-width="2"/><ellipse cx="193" cy="137" rx="13" ry="3" fill="#6b3c1c"/>`;
+  } else if(pose==='sit'){
+    s+=`<g class="${o.heave?'heave':''}"><ellipse cx="130" cy="126" rx="24" ry="31" fill="url(#gGown)" transform="rotate(-18 130 126)"/>`;
+    if(o.neck)s+=`<ellipse cx="124" cy="110" rx="17" ry="9" fill="#b04a6a" opacity=".85" class="puff"/><rect x="114" y="106" width="20" height="6" rx="2" fill="#fff"/>`;
+    s+=face(hx,hy,fo);
+    if(o.chest)s+=`<path d="M150 112 Q158 124 140 126" stroke="${SKIN}" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="139" cy="126" r="6" fill="${SKIN}"/>`;
+    if(o.spots)s+=`<ellipse cx="140" cy="132" rx="3" ry="2.4" fill="#ff6b7a" opacity=".7"/><ellipse cx="128" cy="140" rx="3.4" ry="2.6" fill="#ff6b7a" opacity=".7"/>`;
+    s+=`</g><path d="M142 154 q20 -18 70 -16 q60 2 116 8 l0 12 l-186 0z" fill="${bl[0]}"/><path d="M160 140 q30 -6 60 -4" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    if(o.mot)s+=`<ellipse cx="330" cy="146" rx="9" ry="8" fill="url(#pMot)" stroke="#b58aa0"/>`;
+    if(o.wave)s+=`<g class="wave"><path d="M148 120 Q166 98 176 80" stroke="${SKIN}" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="177" cy="77" r="6" fill="${SKIN}"/></g>`;
+    if(o.limp)s+=`<path d="M112 116 Q98 140 102 168" stroke="${SKIN}" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="102" cy="171" r="6" fill="${SKIN}"/>`;
+  } else if(pose==='tripod'){
+    s+=`<rect x="286" y="130" width="94" height="10" rx="5" fill="#e0ae80"/><rect x="352" y="140" width="8" height="70" fill="url(#gMetal)"/><rect x="330" y="208" width="54" height="8" rx="4" fill="#9fb0c0"/><rect x="244" y="156" width="14" height="50" rx="7" fill="#6aa9c4"/><rect x="259" y="156" width="14" height="50" rx="7" fill="#76b9d4"/><ellipse cx="254" cy="208" rx="11" ry="5" fill="${SKIN}"/><ellipse cx="269" cy="208" rx="11" ry="5" fill="${SKIN}"/><g class="heave"><ellipse cx="262" cy="122" rx="24" ry="34" fill="url(#gGown)" transform="rotate(34 262 122)"/><path d="M278 104 Q302 118 320 131" stroke="${SKIN}" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M270 112 Q292 126 304 132" stroke="#e3a080" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M284 96 l6 -8 M290 100 l7 -7" stroke="#d48a6c" stroke-width="2" stroke-linecap="round"/>${face(hx,hy,fo)}</g>`;
+  } else if(pose==='edge'){
+    s+=`<rect x="246" y="156" width="14" height="50" rx="7" fill="#6aa9c4"/><rect x="261" y="156" width="14" height="50" rx="7" fill="#76b9d4"/><ellipse cx="256" cy="208" rx="11" ry="5" fill="${SKIN}"/><ellipse cx="271" cy="208" rx="11" ry="5" fill="${SKIN}"/><ellipse cx="260" cy="${o.slump?128:122}" rx="22" ry="32" fill="url(#gGown)" ${o.slump?'transform="rotate(14 260 128)"':''}/><path d="M250 120 Q246 146 262 156 M272 118 Q280 146 268 156" stroke="${SKIN}" stroke-width="8" stroke-linecap="round" fill="none"/>${face(hx,hy,fo)}`;
+  } else if(pose==='stand'){
+    s+=`<g transform="translate(-44 0)"><g class="${o.dizzy?'sway':''}"><rect x="350" y="138" width="11" height="68" rx="5" fill="#5f8fc9"/><rect x="363" y="138" width="11" height="68" rx="5" fill="#5f8fc9"/>${o.pants?'<path d="M340 196 q12 -4 20 2 q6 12 -2 18 l-30 0 q-6 -10 12 -20z M362 196 q12 -4 20 2 q10 12 0 18 l-28 0 q-4 -10 8 -20z" fill="#5f8fc9"/><path d="M326 214 h70" stroke="#4a76ad" stroke-width="2.4"/><path d="M332 208 q6 -3 10 0 M372 208 q6 -3 10 0" stroke="#4a76ad" stroke-width="1.6" fill="none"/><ellipse cx="354" cy="216" rx="9" ry="3" fill="#ff9f9f"/>':'<ellipse cx="356" cy="210" rx="9" ry="4" fill="#ff9f9f"/><ellipse cx="370" cy="210" rx="9" ry="4" fill="#ff9f9f"/>'}<rect x="346" y="90" width="32" height="54" rx="14" fill="url(#gGown)"/><path d="M348 104 Q330 128 330 148" stroke="${SKIN}" stroke-width="8" stroke-linecap="round" fill="none"/><circle cx="330" cy="150" r="5" fill="${SKIN}"/>${face(hx,hy,fo)}${o.dizzy?`<g class="spin" style="transform-origin:${hx}px ${hy-26}px"><circle cx="${hx-14}" cy="${hy-26}" r="3" fill="#f2c94c"/><circle cx="${hx+14}" cy="${hy-26}" r="3" fill="#f2c94c"/><circle cx="${hx}" cy="${hy-32}" r="2.6" fill="#f2c94c"/></g>`:''}</g></g>`;
+  } else if(pose==='floor'){
+    s+=`<g transform="translate(-52 0)"><path d="M340 206 L396 210" stroke="#6aa9c4" stroke-width="13" stroke-linecap="round"/><ellipse cx="350" cy="182" rx="20" ry="28" fill="url(#gGown)" transform="rotate(-10 350 182)"/><path d="M338 170 Q330 192 334 204" stroke="${SKIN}" stroke-width="8" stroke-linecap="round" fill="none"/>${face(hx,hy,fo)}</g>`;
+  }
+  if(sc.table==='bowl')s+=`<rect x="186" y="128" width="96" height="9" rx="4" fill="#e0ae80"/><rect x="270" y="137" width="7" height="72" fill="url(#gMetal)"/><path d="M204 128 q14 12 28 0z" fill="#fff" stroke="#e3c9a8"/><ellipse cx="248" cy="124" rx="11" ry="8" fill="#fff6e8" stroke="#e8d3b4"/><rect x="258" y="112" width="10" height="16" rx="3" fill="#f6ecd6" stroke="#d8c3a1"/><path d="M210 120 l24 -10 M212 124 l24 -8" stroke="#8a5a3a" stroke-width="2"/>`;
+  if(sc.table==='tray')s+=`<rect x="186" y="128" width="96" height="9" rx="4" fill="#e0ae80"/><rect x="270" y="137" width="7" height="72" fill="url(#gMetal)"/><rect x="192" y="118" width="80" height="11" rx="3" fill="#f3e2c6"/><ellipse cx="212" cy="118" rx="12" ry="5" fill="#fff"/><ellipse cx="240" cy="118" rx="10" ry="5" fill="#a7d98a"/><rect x="256" y="104" width="7" height="16" rx="2" fill="#7cb8ff"/><text x="232" y="148" text-anchor="middle" font-size="9" fill="#7a6354" font-family="Noto Sans TC">早餐沒動</text>`;
+  if(sc.table==='gift')s+=`<rect x="186" y="128" width="96" height="9" rx="4" fill="#e0ae80"/><rect x="270" y="137" width="7" height="72" fill="url(#gMetal)"/><rect x="198" y="108" width="24" height="20" rx="3" fill="#ff8fa3"/><path d="M210 108 v20 M198 118 h24" stroke="#ffe08a" stroke-width="3"/><rect x="232" y="114" width="26" height="14" rx="2" fill="#fff" stroke="#d8c3a1"/><path d="M232 114 l13 8 l13 -8" stroke="#d8c3a1" fill="none"/><circle cx="268" cy="122" r="6" fill="none" stroke="#8a8f99" stroke-width="2"/>`;
+  return s;
+}
+function cannula(flow){const [hx,hy]=HEAD.sit;return `<path d="M${hx-8} ${hy+8} q8 5 16 0 M${hx-8} ${hy+8} q-10 -2 -14 -12 M${hx+8} ${hy+8} q10 -2 12 -12" stroke="#5fc895" stroke-width="2.2" fill="none"/><path d="M${hx-22} ${hy-4} Q72 66 48 100" stroke="#5fc895" stroke-width="2.2" fill="none"/><rect x="28" y="34" width="30" height="66" rx="9" fill="#eef8f2" stroke="#6cbf8f" stroke-width="2"/><rect x="39" y="42" width="8" height="46" rx="4" fill="#fff" stroke="#b9e0c9"/><circle cx="43" cy="${flow.startsWith('5')?50:70}" r="4.4" fill="#ff7a59"/><rect x="16" y="104" width="56" height="20" rx="8" fill="#fff"/><text x="44" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="${flow.startsWith('5')?'#c0392b':'#2f8f7d'}" font-family="Noto Sans TC">${flow}</text>`}
+function bubble(x,y,w,txt,id){return `<g><rect x="${x}" y="${y}" width="${w}" height="30" rx="15" fill="#fff" stroke="#ecd9c4" stroke-width="2"/><text ${id?'id="'+id+'"':''} x="${x+w/2}" y="${y+20}" text-anchor="middle" font-size="13" fill="#3b2a20" font-family="Noto Sans TC">${txt}</text></g>`}
+const SC={
+tripod:{win:1,pose:'tripod',pt:{hair:'#cfc8c2',eyes:'tired',mouth:'o',sweat:1},puff:1},
+urine:{win:1,pose:'lie',ubag:'gTea',pt:{hair:'#8a6a55',eyes:'tired',mouth:'dry'},say:'口好乾…'},
+swollen:{win:1,pose:'lie',pole:{bag:'#eaf7ff',label:'N/S'},pt:{hair:'#3d2b22',eyes:'tired',arm:'swollen'},say:'手好緊好痛'},
+mottled:{win:1,pose:'lie',pt:{skin:'gPale',hair:'#e1dbd5',eyes:'tired',mouth:'pale',shiver:1,fast:1,short:1,mot:1},say:'好冷…'},
+confused:{pose:'sit',cannula:'5 L/min',pt:{hair:'#ddd7d1',eyes:'wander',mouth:'talk',wave:1},talk:['我要趕火車了…','那邊有小孩在跳舞','你是誰？我媽媽呢？','快把門關起來！']},
+arrest:{win:1,pose:'lie',pt:{skin:'gBlue',hair:'#4a3a30',eyes:'closed',mouth:'purple',still:1},alarm:1},
+pe:{win:1,pose:'sit',pt:{hair:'#3d2b22',eyes:'tired',mouth:'o',heave:1,chest:1,sweat:1},say:'胸口好痛…好喘'},
+ana:{win:1,pose:'sit',pole:{bag:'#fff7d6',label:'抗生素',tx:240,ty:150},pt:{hair:'#2b2b2b',eyes:'tired',mouth:'swollen',heave:1,spots:1},say:'喉嚨好緊…好癢'},
+rhabdo:{win:1,pose:'lie',ubag:'gCola',pt:{hair:'#cfc8c2',eyes:'tired',ache:1},say:'大腿好痛…'},
+transf:{win:1,pose:'lie',pole:{bag:'url(#gBlood)',label:'血',drop:'#d03040'},ubag:'gRed',pt:{hair:'#6a4e3c',eyes:'tired',mouth:'pale',shiver:1,fast:1,arm:'line'},say:'好冷…腰好痛'},
+vesicant:{win:1,pose:'lie',pole:{bag:'#ff8a5c',label:'化療',drop:'#ff6b3a'},pt:{cap:1,eyes:'tired',mouth:'o',arm:'red'},say:'好燙好刺痛'},
+compart:{win:1,pose:'lie',pole:{bag:'#eaf7ff',label:'LR',pump:1},pt:{hair:'#3d2b22',eyes:'tired',mouth:'o',arm:'pale'},say:'手指好麻…'},
+gibleed:{win:1,pose:'lie',pt:{skin:'gPale',hair:'#9a9a9a',eyes:'tired',mouth:'pale',fast:1,short:1,mot:1,basin:1},say:'頭好暈…'},
+cardio:{monitor:'st',pose:'sit',pt:{skin:'gPale',hair:'#9a9a9a',eyes:'tired',mouth:'pale',chest:1,sweat:1,mot:1},say:'胸口好悶…'},
+withdraw:{bugs:1,pose:'sit',cannula:'2 L/min',pt:{hair:'#3d2b22',eyes:'wander',mouth:'talk',sweat:1,shiver:1,wave:1},talk:['牆上有蟲在爬！','快幫我抓掉！','誰在那邊？','好多蟲…']},
+stroke:{pose:'sit',cannula:'2 L/min',pt:{hair:'#e8e2dc',mouth:'droop',limp:1},talk:['我…要…那…個…','杯…杯…不…','嗯…啊…那個…']},
+opioid:{win:1,pose:'lie',pole:{bag:'#ffffff',label:'PCA',pump:1},pt:{skin:'gBlue',hair:'#4a3a30',eyes:'closed',mouth:'purple',still:1},alarm:1},
+vf:{monitor:'vf',pose:'lie',pt:{skin:'gBlue',hair:'#9a9a9a',eyes:'closed',mouth:'purple',still:1},alarm:1},
+npo:{win:1,sign:'禁食',pose:'sit',table:'bowl',pt:{hair:'#3d2b22',eyes:'happy',mouth:'chew'},say:'吃一點點應該沒關係吧',sx:220},
+bleed:{win:1,pose:'lie',pt:{skin:'gPale',hair:'#6a4e3c',eyes:'tired',mouth:'pale',fast:1,short:1,mot:1,drain:1},say:'好渴…'},
+neck:{win:1,pose:'sit',pt:{hair:'#3d2b22',eyes:'tired',mouth:'o',heave:1,neck:1,sweat:1},say:'脖子好緊…吸不到氣'},
+fall:{win:1,pose:'stand',pt:{hair:'#cfc8c2',mouth:'flat',pants:1},say:'我自己去廁所就好',sx:200},
+ortho:{win:1,pose:'stand',pt:{skin:'gPale',hair:'#bdb6b0',eyes:'tired',mouth:'pale',pants:0,dizzy:1},say:'頭好暈…眼前發黑',sx:190},
+headinj:{win:1,pose:'floor',pt:{hair:'#bdb6b0',eyes:'tired',bruise:1},say:'我沒事啦…好想睡',sx:200},
+window:{winOpen:1,pose:'edge',pt:{hair:'#3d2b22',eyes:'sad',mouth:'sad',slump:1},say:'……'},
+hoard:{win:1,pose:'lie',pt:{hair:'#3d2b22',eyes:'sad',mouth:'sad',pills:1},say:'活著好累…'},
+calm:{win:1,pose:'sit',table:'gift',pt:{hair:'#9a9a9a',eyes:'happy',mouth:'smile'},say:'謝謝你們，以後不用擔心我了',sx:150},
+chemoconf:{pose:'sit',pole:{bag:'#d9f3ff',label:'化療',tx:240,ty:150},pt:{cap:1,eyes:'wander',mouth:'talk'},talk:['這裡是哪裡？','媽，你怎麼在這？','牆在動…','我要回家上班']},
+chemoreact:{win:1,pose:'sit',pole:{bag:'#f4fbff',label:'化療',tx:240,ty:150},pt:{cap:1,eyes:'tired',mouth:'o',flush:1,chest:1,heave:1},say:'胸口好緊、背好痛'},
+tls:{monitor:'peakT',pose:'lie',ubag:'low',pt:{hair:'#9a9a9a',eyes:'tired',mouth:'o',ache:1},say:'手腳一直抽筋…'},
+hypo:{pose:'sit',table:'tray',pt:{hair:'#5b4636',eyes:'wander',mouth:'talk',sweat:1,shiver:1},talk:['我…好冷…','這是我家嗎？','手…一直抖…']},
+dka:{win:1,pose:'lie',pt:{hair:'#2b2b2b',eyes:'closed',mouth:'dry',deep:1},puffL:1},
+hhs:{win:1,pose:'lie',ubag:'gTea',pt:{skin:'gPale',hair:'#e8e2dc',eyes:'tired',mouth:'dry',sunken:1}},
+sleep:{win:1,pose:'lie',pt:{hair:'#4a3a30',eyes:'closed'},zz:1},
+sleepPCA:{win:1,pose:'lie',pole:{bag:'#ffffff',label:'PCA',pump:1},pt:{hair:'#4a3a30',eyes:'closed',mouth:'o'},zz:1},
+sleepMon:{monitor:'sinus',pose:'lie',pt:{hair:'#9a9a9a',eyes:'closed'},zz:1}};
+let curTalk=null,talkI=0;
+setInterval(()=>{const t=document.getElementById('talk');if(t&&curTalk){talkI=(talkI+1)%curTalk.length;t.textContent=curTalk[talkI]}},1600);
+function sceneSVG(id,pre){
+  const d=CASES[id];let k=d.kind;if(pre)k=k==='opioid'?'sleepPCA':k==='vf'?'sleepMon':'sleep';
+  const sc=SC[k]||SC.sleep,o=sc.pt||{};let b=wall(sc);
+  if(sc.pole)b+=pole(sc.pole);
+  b+=bed(sc.pose==='sit');
+  if(sc.ubag)b+=ubag(sc.ubag);
+  b+=`<g class="${o.shiver?'shiver':''}">${patient(sc,d)}</g>`;
+  if(sc.cannula)b+=cannula(sc.cannula);
+  const [hx,hy]=HEAD[sc.pose];
+  if(sc.puff)b+=`<text class="ftxt" x="${hx+18}" y="${hy+18}" font-size="13" fill="#7a6354" font-family="Noto Sans TC">呼</text><text class="ftxt d2" x="${hx+22}" y="${hy+12}" font-size="11" fill="#7a6354" font-family="Noto Sans TC">哈</text>`;
+  if(sc.puffL)b+=`<text class="ftxt" x="152" y="110" font-size="15" fill="#7a6354" font-family="Noto Sans TC">呼—</text><text class="ftxt d2" x="158" y="102" font-size="13" fill="#7a6354" font-family="Noto Sans TC">呼—</text>`;
+  if(sc.zz)b+=`<text class="zz" x="140" y="104" font-size="16" fill="#7a6354" font-family="Huninn">Z</text><text class="zz d2" x="150" y="96" font-size="12" fill="#7a6354" font-family="Huninn">z</text>`;
+  if(sc.say&&!pre){const w=Math.max(70,sc.say.length*13+24),x=Math.min(392-w,sc.sx||(sc.pose==='lie'?150:sc.pose==='sit'?150:180));b+=bubble(x,sc.pose==='lie'?72:sc.pose==='sit'?36:20,w,sc.say)}
+  curTalk=null;
+  if(sc.talk&&!pre){curTalk=sc.talk;talkI=0;b+=`<rect x="194" y="20" width="196" height="50" rx="20" fill="#fff" stroke="#ecd9c4" stroke-width="2"/><path d="M208 66 L${hx+30} ${hy-6} L228 68z" fill="#fff"/><text id="talk" x="292" y="51" text-anchor="middle" font-size="14" fill="#3b2a20" font-family="Noto Sans TC">${sc.talk[0]}</text>`}
+  if(sc.alarm&&!pre)b+=`<rect width="400" height="240" fill="#1b1f3a" opacity=".16"/><rect class="alarm" width="400" height="240" fill="url(#gVig)"/>`;
+  return `<svg viewBox="0 0 400 240" role="img" aria-label="${d.name}的床邊情境">${DEFS}${b}</svg>`;
+}
+
+/* ---------- patient scene ---------- */
+function onEnter(id){
+  const c=CS[id],d=CASES[id];
+  if(c.st==='done'){toast(id+' '+d.name+' 已完成處置','good');return}
+  if(d.arrest&&c.st==='idle'){openScene(id,true);return}
+  discover(id);openScene(id);
+}
+function discover(id){
+  const c=CS[id],d=CASES[id];
+  const wasHidden=c.st==='idle'||(!c.rang&&!c.seen);
+  if(c.st==='idle'){c.st='active';c.left=d.limit}
+  if(wasHidden&&!d.arrest&&!c.pro){c.pro=true;add(100);toast('主動巡房發現 '+id+' 病況改變 +'+Math.round(100*LVC.mult),'good');sfx.good()}
+  if(!c.seen){c.seen=true;if(!c.late&&c.stage<3)c.left=Math.max(c.left,50)}
+  c.ring=false;renderChips();
+}
+function bedClick(id){if(CS[id].st==='done'){openScene(id);return}onEnter(id)}
+function openScene(id,pre){
+  const d=CASES[id];openSheet('scene',id);S.open.pre=!!pre;S.ui={sel:[],done:false,pick:-1};
+  sin.innerHTML=`<div class="shead"><div><h2>${id}・${d.name}（${d.age} 歲）</h2><p>${d.dx}</p></div><button class="x" data-a="close" type="button">離開病房</button></div><div class="scene">${sceneSVG(id,pre)}</div><div id="tb"></div><div id="stage"></div>`;
+  if(!pre&&SC[d.kind]&&SC[d.kind].alarm)sfx.alarm();
+  renderStage();
+}
+function updTimer(){
+  if(!S.open||S.open.kind!=='scene'||S.open.pre)return;const id=S.open.id,c=CS[id],d=CASES[id],tb=$('#tb');if(!tb)return;
+  if(c.st!=='active'||c.stage>2){tb.innerHTML='';return}
+  const p=Math.max(0,c.left/d.limit*100);
+  tb.innerHTML=`<div class="tbar"><span>病況惡化倒數</span><span class="tr"><b style="width:${p}%"></b></span><span>${Math.ceil(Math.max(0,c.left))} 秒</span></div>${c.late?'<div class="warnb">病況已經惡化，請加快處置！</div>':''}`;
+}
+function optHTML(i,o,ui,multi,ans){
+  let cls='opt',fb='',dis=ui.done,note='';
+  const txt=multi?o.t:o;
+  if(multi&&o.need){const has=S.bag.includes(o.need);if(!has&&!ui.done&&!ui.sel.includes(i)){dis=true;cls+=' lock';note=`<small>需先到準備室拿：${ITEMS[o.need][0]}</small>`}else if(!ui.done)note=`<small>使用：${ITEMS[o.need][0]}</small>`}
+  if(!ui.done){if(ui.sel.includes(i))cls+=' sel'}
+  else if(multi){const s=ui.sel.includes(i);if(o.ok&&s){cls+=' ok';fb=`<span class="fb"><span class="tag g">正確</span>${o.f}</span>`}else if(!o.ok&&s){cls+=' bad';fb=`<span class="fb"><span class="tag r">不恰當</span>${o.f}</span>`}else if(o.ok){cls+=' miss';fb=`<span class="fb"><span class="tag m">應選</span>${o.f}</span>`}}
+  else{if(i===ans)cls+=' ok';else if(i===ui.pick)cls+=' bad'}
+  return `<button type="button" class="${cls}" data-a="opt" data-i="${i}" ${dis?'disabled':''}>${txt}${note}${fb}</button>`;
+}
+function stepsHTML(c){return `<div class="steps">${STAGES.map((s,i)=>`<span class="${i<c.stage||c.st!=='active'?'past':i===c.stage?'on':''}">${s}</span>`).join('')}</div>`}
+function renderStage(){
+  const id=S.open.id,c=CS[id],d=CASES[id],el=$('#stage');if(!el)return;updTimer();
+  if(S.open.pre){el.innerHTML=`<div class="note">${d.pre.replace('{T}',clockStr(d.arrest))}</div><button class="btn alt" data-a="close" type="button">繼續巡房</button>`;return}
+  if(c.st==='toReport'){el.innerHTML=stepsHTML(c)+`<div class="note">初步處置完成，病況暫時穩住。請到<b>護理站的電話</b>，用 ISBAR 通報。</div><button class="btn alt" data-a="close" type="button">前往護理站</button>`;return}
+  if(c.st==='done'){el.innerHTML=stepsHTML(c)+`<div class="why"><b>重點：</b>${d.learn}</div><button class="btn alt" data-a="close" type="button">離開病房</button>`;return}
+  const k=['cue','assess','act','report'][c.stage],q=d[k],multi=k==='assess'||k==='act',ui=S.ui;
+  let h=stepsHTML(c)+`<h3>${q.q}</h3>`;
+  h+=c.ord[k].map(i=>optHTML(i,q.o[i],ui,multi,q.a)).join('');
+  if(ui.done){
+    if(multi){const okL=q.o.filter(o=>o.ok);h+=k==='assess'?`<div class="mon"><b>評估發現</b>${okL.map(o=>`<div>${o.f}</div>`).join('')}</div>`:`<div class="why"><b>為什麼：</b>${okL.map(o=>o.t+'：'+o.f).join('；')}</div>`}
+    else h+=`<div class="why"><b>為什麼：</b>${q.why}</div>`;
+    h+=`<button class="btn" data-a="next" type="button">下一步</button>`;
+  } else if(multi)h+=`<button class="btn" data-a="confirm" type="button" ${ui.sel.length===3?'':'disabled'}>確認（已選 ${ui.sel.length}／3）</button>`;
+  el.innerHTML=h;
+}
+function stageResult(perfect){if(perfect){S.streak++;if(S.streak>=2)add(20*S.streak)}else S.streak=0}
+function pickSingle(i){
+  const id=S.open.id,c=CS[id],d=CASES[id],k=c.stage===0?'cue':'report',q=d[k],ui=S.ui;if(ui.done)return;
+  ui.pick=i;ui.done=true;const ok=i===q.a;if(ok){add(k==='cue'?100:150);sfx.good()}else{add(-40);sfx.bad()}stageResult(ok);renderStage();
+}
+function confirmMulti(){
+  const id=S.open.id,c=CS[id],d=CASES[id],k=c.stage===1?'assess':'act',q=d[k],ui=S.ui;if(ui.done||ui.sel.length!==3)return;
+  let good=0;for(const i of ui.sel){const o=q.o[i];if(o.ok){good++;add(k==='assess'?60:80);if(o.need){const j=S.bag.indexOf(o.need);if(j>-1)S.bag.splice(j,1)}}else add(k==='assess'?-40:-50)}
+  ui.done=true;(good===3?sfx.good:sfx.bad)();stageResult(good===3);renderBag();renderStage();
+}
+function nextStage(){
+  const id=S.open.id,c=CS[id],d=CASES[id];
+  c.stage++;S.ui={sel:[],done:false,pick:-1};
+  if(c.stage===3){if(!c.late){const bonus=Math.round(c.left*3);add(bonus);toast('及時處置 時間加分 +'+Math.round(bonus*LVC.mult),'good')}
+    if(!d.arrest){c.st='toReport';toast(id+' 已穩定，記得到護理站電話通報','')}}
+  else if(c.stage===4){c.st='done';toast(id+' '+d.name+' 處置完成！','good');checkAll()}
+  renderChips();renderStage();sheet.scrollTop=0;
+}
+
+/* ---------- station panels ---------- */
+function openPhone(){openSheet('phone');S.phoneSel=null;S.phoneUI=null;renderPhone()}
+function renderPhone(){
+  const list=IDS.filter(id=>CS[id].st==='toReport');
+  let h=`<div class="shead"><div><h2>電話通報</h2><p>選擇病人，以 ISBAR 通報醫師或組長</p></div><button class="x" data-a="close" type="button">掛上電話</button></div>`;
+  if(!S.phoneSel){h+=list.length?list.map(id=>`<button class="opt" type="button" data-a="ph" data-id="${id}"><b>${id} ${CASES[id].name}</b><small>${CASES[id].dx}</small></button>`).join(''):`<div class="note">目前沒有待通報的病人。先完成病房內的評估與初步處置。</div>`}
+  else{const id=S.phoneSel,d=CASES[id],c=CS[id],q=d.report,ui=S.phoneUI;h+=`<h3>${id} ${d.name}：${q.q}</h3>`+c.ord.report.map(i=>optHTML(i,q.o[i],ui,false,q.a)).join('');
+    if(ui.done)h+=`<div class="why"><b>為什麼：</b>${q.why}</div><div class="why"><b>本案重點：</b>${d.learn}</div><button class="btn" data-a="phdone" type="button">完成通報</button>`}
+  sin.innerHTML=h;
+}
+function openPC(){openSheet('pc');sin.innerHTML=`<div class="shead"><div><h2>電腦病歷</h2><p>7 樓內外科病房・${LVC.n}</p></div><button class="x" data-a="close" type="button">關閉</button></div>`+IDS.map(id=>{const d=CASES[id];return `<div class="card"><h4>${id}・${d.name} ${d.age} 歲</h4><p><b>${d.dx}</b></p><p>${d.bg}</p></div>`}).join('')}
+function openCall(){openSheet('call');const r=IDS.filter(id=>CS[id].ring);const past=IDS.filter(id=>CS[id].rang&&!CS[id].ring);
+  sin.innerHTML=`<div class="shead"><div><h2>護士呼叫系統</h2><p>${clockStr(S.t)} 即時呼叫</p></div><button class="x" data-a="close" type="button">關閉</button></div>`+(r.length?r.map(id=>`<div class="card" style="border-color:#ff9c9c"><h4>${id} 呼叫中</h4><p>${CASES[id].msg}</p></div>`).join(''):'<div class="note">目前沒有呼叫。趁空檔主動巡房，提早發現病況改變。</div>')+(past.length?`<p class="small">已回應：${past.join('、')}</p>`:'')+(LVC.silent.length?`<p class="small">提醒：這一關有些病人不會按鈴，要靠巡房發現。</p>`:'')}
+function openPrep(){openSheet('prep');renderPrep()}
+function renderPrep(){sin.innerHTML=`<div class="shead"><div><h2>準備室</h2><p>點選拿取或放回，最多帶 ${BAGMAX} 樣（已帶 ${S.bag.length}）</p></div><button class="x" data-a="close" type="button">離開</button></div><div class="grid2">${Object.keys(ITEMS).map(k=>`<button type="button" class="item ${S.bag.includes(k)?'on':''}" data-a="item" data-k="${k}"><b>${ITEMS[k][0]}</b>${ITEMS[k][1]}</button>`).join('')}</div><p class="small">提示：先在病房看到需要什麼，再回來拿，最省時間。</p>`}
+function openMeet(){const t=IDS.filter(id=>CASES[id].arrest).map(id=>`${id} ${CASES[id].name} ${clockStr(CASES[id].arrest)} 例行${CASES[id].task}`).join('、');
+  openSheet('meet');sin.innerHTML=`<div class="shead"><div><h2>交班看板</h2><p>${LVC.n}・目前 ${S.score} 分・${clockStr(S.t)}</p></div><button class="x" data-a="close" type="button">關閉</button></div><div class="card"><h4>本班提醒</h4><p>呼叫鈴響時去處理，沒有呼叫時主動巡房。${t}。${LVC.silent.length?'本關有 '+LVC.silent.length+' 床不會按鈴。':''}</p></div><div class="card"><h4>情境覺察三層次</h4><p>看見（發現線索）→ 理解（評估找原因）→ 預測（初步處置、通報，避免惡化）</p></div><button class="btn alt" data-a="finish" type="button">提早下班結算</button>`}
+
+sheet.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(a==='close')closeSheet();
+  else if(a==='opt'){
+    if(S.open.kind==='phone'){const ui=S.phoneUI;if(ui.done)return;const i=+b.dataset.i,q=CASES[S.phoneSel].report;ui.pick=i;ui.done=true;if(i===q.a){add(150);sfx.good()}else{add(-60);sfx.bad()}renderPhone();return}
+    const c=CS[S.open.id];const i=+b.dataset.i;
+    if(c.stage===0||c.stage===3)pickSingle(i);
+    else{const s=S.ui.sel,j=s.indexOf(i);if(j>-1)s.splice(j,1);else if(s.length<3)s.push(i);renderStage()}
+  }
+  else if(a==='confirm')confirmMulti();
+  else if(a==='next')nextStage();
+  else if(a==='ph'){S.phoneSel=b.dataset.id;S.phoneUI={sel:[],done:false,pick:-1};renderPhone()}
+  else if(a==='phdone'){const id=S.phoneSel,c=CS[id];c.st='done';c.stage=4;toast(id+' '+CASES[id].name+' 通報完成！','good');S.phoneSel=null;renderChips();renderPhone();checkAll()}
+  else if(a==='item'){const k=b.dataset.k,j=S.bag.indexOf(k);if(j>-1)S.bag.splice(j,1);else if(S.bag.length<BAGMAX)S.bag.push(k);else toast('最多只能帶 3 樣，先放回一樣','warn');renderBag();renderPrep()}
+  else if(a==='finish'){closeSheet();endShift()}
+});
+
+/* ---------- start / end ---------- */
+let pickLv=0;
+function renderStart(){
+  $('#lvcards').innerHTML=LVS.map((l,i)=>{const lock=i+1>SAVE.u;return `<button type="button" class="lvc ${i===pickLv?'on':''} ${lock?'lock':''}" data-lv="${i}" ${lock?'disabled':''}><b>${l.n}</b><span>${l.s}</span><small>${lock?'解鎖條件：'+LVS[i-1].n+' 達 '+LVS[i-1].need+' 分':'最佳 '+SAVE.b[i]+' 分・得分 ×'+l.mult}</small></button>`}).join('');
+  $('#go').textContent='開始'+LVS[pickLv].n.replace('・',' ');
+}
+$('#lvcards').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b||b.disabled)return;pickLv=+b.dataset.lv;renderStart()});
+$('#unlockAll').addEventListener('click',()=>{SAVE.u=3;saveIt();renderStart();toast('已解鎖全部關卡','good')});
+function startGame(){closeSheet();try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}$('#start').classList.add('hide');$('#end').classList.add('hide');init(pickLv);S.run=true;toast(LVC.n+' 開始！留意呼叫鈴，也別忘了主動巡房','good')}
+$('#go').addEventListener('click',startGame);
+function checkAll(){if(IDS.every(id=>CS[id].st==='done'))setTimeout(endShift,1200)}
+function endShift(){
+  if(S.end)return;S.end=true;S.run=false;closeSheet();
+  const best=SAVE.b[LV],nb=S.score>best;if(nb)SAVE.b[LV]=S.score;
+  let unl='';if(LV<2&&S.score>=LVC.need&&SAVE.u<LV+2){SAVE.u=LV+2;unl=`<div class="note"><b>解鎖 ${LVS[LV+1].n}！</b></div>`}
+  saveIt();
+  const m=LVC.mult,rank=S.score>=6500*m?'鷹眼護理師':S.score>=4800*m?'敏銳護理師':S.score>=3000*m?'穩健護理師':'見習護理師';
+  const rv=IDS.map(id=>{const c=CS[id],d=CASES[id];const st=c.st==='done'?(c.late?'late':'ok'):'no';const lab=c.st==='done'?(c.late?'完成但延誤':'及時完成'):(c.st==='idle'||!c.seen)?'沒有巡到':'未完成';return `<div class="rv ${st}"><b>${id} ${d.name}・${lab}${c.pro?'・主動發現':''}</b><br>${d.learn}</div>`}).join('');
+  const nextOk=LV<2&&SAVE.u>=LV+2;
+  $('#endIn').innerHTML=`<h1>下班結算</h1><p class="small">${LVC.n}</p><div class="big">${S.score}</div><div class="rank">${rank}</div><p class="small">${nb?'刷新本關最佳！':'本關最佳 '+best+' 分'}・本機紀錄${LV<2&&!nextOk?'・下一關需 '+LVC.need+' 分':''}</p>${unl}${rv}${nextOk?'<button class="btn" id="nextLv" type="button">挑戰'+LVS[LV+1].n+'</button>':''}<button class="btn ${nextOk?'alt':''}" id="again" type="button">再玩這一關</button><button class="btn alt" id="menu" type="button">回關卡選單</button>`;
+  $('#end').classList.remove('hide');sfx.soft();
+  $('#again').onclick=()=>{pickLv=LV;startGame()};
+  $('#menu').onclick=()=>{$('#end').classList.add('hide');pickLv=Math.min(SAVE.u-1,LV+(nextOk?1:0));renderStart();$('#start').classList.remove('hide')};
+  if(nextOk)$('#nextLv').onclick=()=>{pickLv=LV+1;startGame()};
+}
+
+/* ---------- input ---------- */
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if((e.key===' '||e.key==='Enter'||e.key.toLowerCase()==='e')&&!S.open&&S.run&&near){e.preventDefault();near.fn()}if(e.key==='Escape'&&S.open)closeSheet()});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+const joy=$('#joy'),knob=$('#knob');let jv={x:0,y:0},jid=null;
+function jset(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const m=Math.hypot(dx,dy),mx=44;if(m>mx){dx*=mx/m;dy*=mx/m}jv={x:dx/mx,y:dy/mx};knob.style.transform=`translate(${dx}px,${dy}px)`}
+joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);jset(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jset(e)});
+const jend=()=>{jid=null;jv={x:0,y:0};knob.style.transform=''};
+joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+let near=null;$('#act').addEventListener('click',()=>{if(near&&!S.open)near.fn()});
+
+/* ---------- canvas drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}}
+function clay(x,y,w,h,r,c1,c2,sh){sh=sh??6;ctx.fillStyle='rgba(110,70,40,.16)';rr(x+3,y+sh,w,h,r);ctx.fill();const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;rr(x,y,w,h,r);ctx.fill();ctx.fillStyle='rgba(255,255,255,.42)';rr(x+w*.12,y+3,w*.5,Math.max(2,Math.min(8,h*.2)),Math.min(r,4));ctx.fill()}
+function ball(x,y,r,c1,c2,sh){if(sh!==0){ctx.fillStyle='rgba(110,70,40,.16)';ctx.beginPath();ctx.ellipse(x+2,y+r*.9,r*.9,r*.35,0,0,7);ctx.fill()}const g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function txt(s,x,y,size,col,al){ctx.font=`${size}px ${FONT}`;ctx.fillStyle=col;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+const FLOOR={ward:'#dff1ea',meet:'#ece3f6',prep:'#e3edf8',station:'#fdeedd',lounge:'#fff3d9'};
+function drawFloor(){
+  ctx.fillStyle='#f3e2cd';ctx.fillRect(0,0,WW,WH);
+  ctx.strokeStyle='rgba(160,120,80,.08)';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=WW;x+=60){ctx.moveTo(x,330);ctx.lineTo(x,570)}for(let y=330;y<=570;y+=60){ctx.moveTo(0,y);ctx.lineTo(WW,y)}ctx.stroke();
+  for(const r of rooms){ctx.fillStyle=FLOOR[ST[r.id]?'ward':r.id];ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='rgba(90,140,120,.08)';ctx.beginPath();for(let x=r.x;x<r.x+r.w;x+=40){ctx.moveTo(x,r.y);ctx.lineTo(x,r.y+r.h)}ctx.stroke()}
+  ctx.fillStyle='rgba(91,184,164,.18)';rr(20,438,WW-40,24,12);ctx.fill();
+}
+let perfT=0,last=0,hudT=0;const dust=[];
+function person(x,y,o){
+  const sw=Math.sin(o.ph)*(o.mv?3.2:0),bob=o.mv?Math.abs(Math.sin(o.ph))*2:Math.sin(perfT*2)*.6;
+  ctx.fillStyle='rgba(90,60,40,.2)';ctx.beginPath();ctx.ellipse(x,y+15,14,5,0,0,7);ctx.fill();
+  ctx.fillStyle=o.doc?'#4b5b6b':'#4c6f8a';rr(x-8,y+1+sw*.6,6,13,3);ctx.fill();rr(x+2,y+1-sw*.6,6,13,3);ctx.fill();
+  const yy=y-bob;
+  clay(x-13,yy-16,26,22,11,o.body[0],o.body[1],3);
+  if(o.doc){ctx.fillStyle='#7cc4e8';rr(x-6,yy-14,12,14,4);ctx.fill()}
+  ball(x-14,yy-6+sw*.5,4.5,'#ffe9da','#eeb090',0);ball(x+14,yy-6-sw*.5,4.5,'#ffe9da','#eeb090',0);
+  ball(x,yy-29,14,'#ffeadc','#eeb090',0);
+  ctx.fillStyle=o.hair;ctx.beginPath();ctx.arc(x,yy-31,14.6,Math.PI*1.02,Math.PI*1.98);ctx.fill();
+  if(!o.doc){ctx.beginPath();ctx.arc(x-o.fx*10,yy-38,6,0,7);ctx.fill()}
+  if(o.back){ctx.beginPath();ctx.arc(x,yy-29,14,0,7);ctx.fill()}
+  else{ctx.fillStyle='#3b2a20';ctx.beginPath();ctx.ellipse(x-5+o.fx*2,yy-27,1.9,2.4,0,0,7);ctx.ellipse(x+5+o.fx*2,yy-27,1.9,2.4,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,140,140,.45)';ctx.beginPath();ctx.arc(x-9+o.fx*2,yy-22,2.6,0,7);ctx.arc(x+9+o.fx*2,yy-22,2.6,0,7);ctx.fill()}
+  if(o.cap){clay(x-9,yy-47,18,8,4,'#ffffff','#e6ecf2',2);ctx.fillStyle='#ff8fa3';rr(x-2,yy-46,4,5,1);ctx.fill()}
+}
+function drawBed(id,b){
+  const c=CS[id],bl=ST[id].blanket,ht=b.head==='t',d=CASES[id];
+  clay(b.x,b.y,b.w,b.h,16,'#b3d2ee','#6d9bc8');
+  clay(b.x+8,b.y+8,b.w-16,b.h-16,12,'#ffffff','#dbe3ec',2);
+  const py=ht?b.y+30:b.y+b.h-30;
+  clay(b.x+22,py-13,b.w-44,26,12,'#ffffff','#e8eef4',2);
+  const outOfBed=c.st!=='idle'&&['fall','ortho','headinj'].includes(d.kind)&&c.st!=='done';
+  const hy=ht?py-2:py+2;
+  const blue=d.arrest&&c.st!=='idle'&&c.st!=='done';
+  if(!outOfBed){const skin=blue?['#e2e2f4','#8d93c6']:['#ffeadc','#eeb090'];ball(b.x+b.w/2,hy,13,skin[0],skin[1],0)}
+  const by=ht?b.y+52:b.y+18,breath=blue?0:Math.sin(perfT*(c.st==='active'?6:2))*2;
+  clay(b.x+14,by,b.w-28,b.h-72+(outOfBed?-30:breath),14,bl[0],bl[1],2);
+  if(outOfBed){const px=b.x+b.w+22,py2=ht?b.y+120:b.y+50;person(px,py2,{body:['#c8e8f4','#76b9d4'],hair:'#bdb6b0',fx:1,ph:perfT*3,mv:false})}
+  ball(b.x+b.w+16,ht?b.y+20:b.y+b.h-20,6,'#f3f6f9','#a5b4c3');
+}
+function drawWalls(){for(const w of walls){ctx.fillStyle='#d6bfa5';rr(w.x,w.y+3,w.w,w.h,4);ctx.fill();ctx.fillStyle='#fffaf2';rr(w.x,w.y,w.w,w.h-4,4);ctx.fill()}
+  for(const r of rooms){if(r.d==='b'){ctx.fillStyle='#bfe6ff';rr(r.x+70,r.y+3,160,7,3);ctx.fill()}if(r.d==='t'){ctx.fillStyle='#bfe6ff';rr(r.x+70,r.y+r.h-11,160,7,3);ctx.fill()}}}
+function drawDecor(){
+  ctx.fillStyle='#ffffff';rr(1900,22,200,26,8);ctx.fill();ctx.strokeStyle='#c9b6e6';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#ff8fa3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(1916,36);ctx.lineTo(1960,30);ctx.moveTo(1980,38);ctx.lineTo(2040,32);ctx.stroke();
+  clay(mtable.x,mtable.y,mtable.w,mtable.h,50,'#f7c98f','#dc9a5c');
+  for(const [x,y] of [[1920,78],[2000,72],[2080,78],[1920,216],[2000,222],[2080,216]])ball(x,y,13,'#d7c3f5','#9f84d6');
+  clay(shelf.x,shelf.y,shelf.w,shelf.h,10,'#f6e1c8','#d9b893');
+  const bc=['#ff9f9f','#9fd6ff','#b8e6a0','#ffd78a','#d7b8ff','#8fe0cf'];for(let i=0;i<6;i++)clay(shelf.x+12+i*42,shelf.y+8,32,24,6,bc[i],bc[i],2);
+  clay(cart.x,cart.y,cart.w,cart.h,10,'#ff9a8c','#e8645a');ctx.fillStyle='#fff';rr(cart.x+10,cart.y+12,36,8,3);ctx.fill();rr(cart.x+10,cart.y+30,36,8,3);ctx.fill();
+  clay(counter.x,counter.y,counter.w,counter.h,16,'#ffd7b0','#f0b989');
+  clay(762,684,36,18,8,'#ff8a7a','#e8645a',2);
+  clay(936,670,48,32,6,'#4a5a66','#2e3a43',2);ctx.fillStyle='#8ff0d4';rr(941,674,38,22,3);ctx.fill();ctx.strokeStyle='#2f8f7d';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<38;i+=2){ctx.lineTo(941+i,685+Math.sin(i*.7+perfT*6)*4*(i%12<4?1:.2))}ctx.stroke();
+  clay(1094,680,92,26,6,'#ffffff','#e6ecf2',2);
+  IDS.forEach((id,i)=>{const on=CS[id].ring&&Math.sin(perfT*8)>0;ctx.fillStyle=on?'#ff4d4d':CS[id].ring?'#ffb3b3':'#9fe2b5';ctx.beginPath();ctx.arc(1102+i*7.6,693,3,0,7);ctx.fill()});
+  txt('電話',780,668,14,'#7a6354');txt('電腦',960,660,14,'#7a6354');txt('呼叫系統',1140,668,14,'#7a6354');
+  for(const x of [760,880,1000,1120])ball(x,770,12,'#a9dcca','#5bb8a4');
+  clay(1200,800,70,70,14,'#cfe8f7','#8cc0e2');
+  clay(sofa.x,sofa.y,sofa.w,sofa.h,22,'#ffc98a','#f0a050');clay(2300,700,100,50,20,'#e8d6b8','#cdb38a');
+  for(const [x,y] of [[40,360],[WW-40,360],[40,540],[WW-40,540]]){clay(x-14,y,28,22,8,'#f7c98f','#dc9a5c');ball(x,y-6,14,'#9fe0a0','#4fa860',0);ball(x-9,y-2,9,'#b5ecb2','#5cb46c',0)}
+  for(const r of rooms){if(!ST[r.id])continue;txt(r.id,r.x+52,r.d==='b'?r.y+r.h-44:r.y+44,26,'rgba(47,143,125,.55)')}
+  txt('會議室',2000,290,24,'rgba(120,90,170,.6)');txt('準備室',2350,240,24,'rgba(70,110,160,.6)');txt('護理站',960,860,30,'rgba(190,110,50,.6)');txt('交誼廳',2350,640,22,'rgba(190,140,50,.6)');
+  for(const id of IDS){const r=rooms.find(q=>q.id===id);ctx.fillStyle='rgba(255,255,255,.9)';rr(r.x+118,r.d==='b'?r.y+r.h+6:r.y-28,64,22,10);ctx.fill();txt(CASES[id].name,r.x+150,r.d==='b'?r.y+r.h+17:r.y-17,13,'#7a6354')}
+}
+function drawSignals(){
+  for(const id of IDS){const r=rooms.find(q=>q.id===id),c=CS[id],cx=r.x+r.w/2,y=r.d==='b'?r.y+r.h-8:r.y+8;
+    if(c.ring){const s=(perfT*1.4)%1;ctx.strokeStyle=`rgba(255,77,77,${1-s})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,y,16+s*26,0,7);ctx.stroke();const by=y+Math.sin(perfT*6)*4;ball(cx,by,17,'#ff8a8a','#ff3b3b',0);txt('!',cx,by+1,24,'#fff')}
+    else if(c.st==='active'&&c.seen&&c.stage<3){const p=Math.max(0,c.left/CASES[id].limit);ball(cx,y,14,'#fff','#f1e2d1',0);ctx.strokeStyle=c.late?'#ff3b3b':'#f2a93b';ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,y,11,-Math.PI/2,-Math.PI/2+p*Math.PI*2);ctx.stroke()}
+    else if(c.st==='toReport'){ball(cx,y,14,'#ffe2a6','#f2a93b',0);txt('報',cx,y+1,14,'#7a4a00')}
+    else if(c.st==='done'){ball(cx,y,14,'#9ff0c0','#3fae6e',0);ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(cx-6,y);ctx.lineTo(cx-1,y+5);ctx.lineTo(cx+7,y-5);ctx.stroke()}}
+}
+function hit(x,y){const r=14;if(x<r||y<r||x>WW-r||y>WH-r)return true;for(const s of solids)if(x+r>s.x&&x-r<s.x+s.w&&y+r>s.y&&y-r<s.y+s.h)return true;return false}
+function roomAt(x,y){for(const r of rooms)if(x>r.x+T&&x<r.x+r.w-T&&y>r.y+T&&y<r.y+r.h-T)return r.id;return 'hall'}
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;zoom=W<600?W/520:Math.min(W/980,H/700,1.25)}
+addEventListener('resize',resize);
+function update(dt){
+  if(!S.run)return;
+  S.t+=dt;
+  for(const id of IDS){const c=CS[id],d=CASES[id];
+    if(c.st==='idle'&&d.call&&S.t>=d.call){c.st='active';c.left=d.limit;if(!d.silent){c.ring=true;c.rang=true;toast('叮咚！'+id+' 呼叫鈴','ring');sfx.ring()}renderChips()}
+    if(c.st==='idle'&&d.arrest&&S.t>=d.arrest){c.st='active';c.left=d.limit;toast(clockStr(S.t)+' '+id+' '+d.name+' 例行'+d.task+'時間到','');sfx.soft();renderChips();
+      if(S.open&&S.open.kind==='scene'&&S.open.id===id){discover(id);openScene(id);toast(d.name+'突然沒有反應！','warn')}}
+    if(c.st==='active'&&c.stage<3){c.left-=dt;if(c.left<=0&&!c.late){c.late=true;c.left=0;add(-150);toast(id+' '+d.name+' 病況惡化！','warn');sfx.alarm();renderChips()}}
+  }
+  if(S.t>=SHIFT)endShift();
+  if(S.open){P.mv=false;return}
+  let ix=jv.x+((keys.arrowright||keys.d)?1:0)-((keys.arrowleft||keys.a)?1:0),iy=jv.y+((keys.arrowdown||keys.s)?1:0)-((keys.arrowup||keys.w)?1:0);
+  const m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m}
+  const sp=250;P.mv=m>.12;
+  if(P.mv){const nx=P.x+ix*sp*dt,ny=P.y+iy*sp*dt;if(!hit(nx,P.y))P.x=nx;if(!hit(P.x,ny))P.y=ny;if(Math.abs(ix)>.2)P.fx=ix>0?1:-1;P.back=iy<-.5&&Math.abs(ix)<.5;P.ph+=dt*12;if(Math.random()<.25)dust.push({x:P.x+(Math.random()-.5)*10,y:P.y+14,l:1})}
+  const rm=roomAt(P.x,P.y);if(rm!==S.room){S.room=rm;if(ST[rm])onEnter(rm)}
+  near=null;let bd=72;for(const s of spots){const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;near=s}}
+  for(const n of npcs){const [tx,ty]=n.pts[n.i];const dx=tx-n.x,dy=ty-n.y,dd=Math.hypot(dx,dy);if(dd<4)n.i=(n.i+1)%n.pts.length;else{n.x+=dx/dd*n.sp*dt;n.y+=dy/dd*n.sp*dt;n.fx=dx>0?1:-1}n.ph+=dt*9;n.mv=true}
+}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#e9d4bd';ctx.fillRect(0,0,cv.width,cv.height);
+  const vw=W/zoom,vh=H/zoom;
+  camX=vw>=WW?(WW-vw)/2:Math.max(0,Math.min(WW-vw,P.x-vw/2));camY=vh>=WH?(WH-vh)/2:Math.max(0,Math.min(WH-vh,P.y-vh*.56));
+  ctx.setTransform(dpr*zoom,0,0,dpr*zoom,-camX*dpr*zoom,-camY*dpr*zoom);
+  drawFloor();
+  for(const id in beds)drawBed(id,beds[id]);
+  drawDecor();
+  for(let i=dust.length-1;i>=0;i--){const p=dust[i];p.l-=.04;if(p.l<=0){dust.splice(i,1);continue}ctx.fillStyle=`rgba(200,170,140,${p.l*.5})`;ctx.beginPath();ctx.arc(p.x,p.y,3+(1-p.l)*4,0,7);ctx.fill()}
+  const ch=[{x:850,y:790,o:{body:['#ffc9d6','#ff9fb2'],hair:'#5b3a2a',cap:1,fx:-1,ph:0,mv:false}},...npcs.map(n=>({x:n.x,y:n.y,o:n})),{x:P.x,y:P.y,o:{body:['#ffb3c4','#ff7f9b'],hair:'#3b2a20',cap:1,fx:P.fx,back:P.back,ph:P.ph,mv:P.mv},me:1}].sort((a,b)=>a.y-b.y);
+  for(const c of ch){person(c.x,c.y,c.o);if(c.me){const by=c.y-66+Math.sin(perfT*4)*3;ctx.fillStyle='#2f8f7d';ctx.beginPath();ctx.moveTo(c.x-8,by);ctx.lineTo(c.x+8,by);ctx.lineTo(c.x,by+9);ctx.fill()}}
+  drawWalls();drawSignals();
+  if(near&&!S.open){ctx.strokeStyle='rgba(255,93,93,.8)';ctx.setLineDash([6,6]);ctx.lineWidth=3;ctx.beginPath();ctx.arc(near.x,near.y,26+Math.sin(perfT*5)*3,0,7);ctx.stroke();ctx.setLineDash([])}
+}
+function hud(){
+  $('#clock').textContent=clockStr(S.t)+'・剩 '+Math.max(0,Math.ceil((SHIFT-S.t)/60))+' 分';
+  $('#score').textContent=S.score+' 分';
+  const st=$('#streak');if(S.streak>=2){st.classList.remove('hide');st.textContent='連擊 ×'+S.streak}else st.classList.add('hide');
+  const a=$('#act');if(near&&!S.open&&S.run){a.classList.remove('hide');a.textContent=near.label}else a.classList.add('hide');
+  renderChips();updTimer();
+}
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;perfT+=dt;update(dt);draw();hudT+=dt;if(hudT>.2){hudT=0;hud()}requestAnimationFrame(loop)}
+init(0);renderStart();resize();requestAnimationFrame(loop);
+
+}
+</script>
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="ward7-3"></script>
+</body>
+</html>

@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>七樓病房情境覺察</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: playful clay-toy game, clinically precise content
+   IDEA a clay-figurine diorama of a 7th-floor medical ward you walk through
+   PICTURE the walkable ward map (rooms, nurse station, prep room, meeting room) + an animated clay bedside scene per patient
+   COLOUR peach clay ground, mint ward floors, coral alarm accent, cocoa ink
+   TYPE Huninn rounded display + Noto Sans TC text
+   LAYOUT full-screen map; HUD strip top, joystick bottom-left, action button bottom-right, bottom sheet for scenes */
+:root{color-scheme:light;--bg:#f6e7d6;--ink:#3b2a20;--soft:#7a6354;--mint:#5bb8a4;--mintD:#2f8f7d;--coral:#ff5d5d;--amber:#f2a93b;--card:#fffaf4;--line:#ecd9c4;--ok:#3fae6e}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+html,body{height:100%;margin:0}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.disp{font-family:"Huninn","Noto Sans TC",sans-serif}
+#hud{position:fixed;top:0;left:0;right:0;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none;z-index:5}
+.hrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{background:var(--card);border-radius:999px;padding:5px 14px;font-weight:700;box-shadow:0 3px 0 var(--line);white-space:nowrap;font-family:"Huninn","Noto Sans TC",sans-serif}
+#clock{color:var(--mintD)}
+#streak{background:#fff0c9;color:#a8650a}
+#bag{display:flex;gap:6px;margin-left:auto}
+.slot{min-width:64px;height:32px;border-radius:12px;background:#fffaf4;border:2px dashed #e2c9ae;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 8px;white-space:nowrap}
+.slot.on{border:2px solid var(--mint);background:#e9f8f4;font-weight:700}
+#chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;background:var(--card);border-radius:12px;padding:3px 9px 6px;font-size:13px;font-weight:700;box-shadow:0 3px 0 var(--line);min-width:58px}
+.chip i{display:block;height:5px;border-radius:3px;background:#eadccd;margin-top:3px;overflow:hidden}
+.chip i b{display:block;height:100%;background:var(--coral);border-radius:3px}
+.chip.idle{color:#a89484}.chip.active{color:var(--coral)}.chip.rep{color:#b87309}.chip.done{color:var(--ok)}
+#joy{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffaf4,#efdcc6);box-shadow:0 6px 0 #dcc3a7,inset 0 -6px 12px rgba(150,100,60,.15);touch-action:none;z-index:5}
+#knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8fe0cf,var(--mintD));box-shadow:0 4px 0 #1f6b5c}
+#act{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));min-width:120px;min-height:64px;padding:10px 20px;border:0;border-radius:24px;background:var(--coral);color:#fff;font:700 18px "Huninn","Noto Sans TC",sans-serif;box-shadow:0 6px 0 #c23c3c;z-index:5;cursor:pointer}
+#act:active{transform:translateY(4px);box-shadow:0 2px 0 #c23c3c}
+.hide{display:none!important}
+#toasts{position:fixed;top:104px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:8}
+.toast{background:#3b2a20;color:#fff;padding:8px 16px;border-radius:16px;font-weight:700;max-width:92vw;text-align:center;animation:tin .3s ease-out}
+.toast.warn{background:var(--coral)}.toast.good{background:var(--mintD)}.toast.ring{background:#b45bd6}
+@keyframes tin{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+#sheet{position:fixed;left:0;right:0;bottom:0;margin-inline:auto;width:min(100%,620px);max-height:92%;overflow-y:auto;background:var(--card);border-radius:28px 28px 0 0;box-shadow:0 -10px 40px rgba(80,50,30,.25);z-index:10;padding:16px max(16px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));animation:up .35s cubic-bezier(.2,.9,.3,1.2);user-select:text;-webkit-user-select:text}
+@keyframes up{from{transform:translateY(60%);opacity:.4}to{transform:none;opacity:1}}
+.shead{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.shead h2{margin:0;font:400 26px/1.15 "Huninn","Noto Sans TC",sans-serif}
+.shead p{margin:2px 0 0;color:var(--soft);font-size:14px}
+.x{margin-left:auto;flex:none;border:0;background:#f1e2d1;color:var(--ink);border-radius:14px;min-height:44px;padding:0 14px;font:700 15px "Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 3px 0 #dcc3a7}
+.scene{border-radius:22px;overflow:hidden;background:#fdf1e4;box-shadow:inset 0 0 0 3px #f1dcc6}
+.scene svg{display:block;width:100%;height:auto;animation:reveal .9s ease-out}
+@keyframes reveal{from{transform:scale(1.18)}to{transform:scale(1)}}
+.tbar{display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:14px;font-weight:700}
+.tbar .tr{flex:1;height:10px;border-radius:6px;background:#eedfcf;overflow:hidden}
+.tbar .tr b{display:block;height:100%;background:linear-gradient(90deg,var(--coral),#ff9a6b);border-radius:6px}
+.steps{display:flex;gap:6px;margin:12px 0 6px}
+.steps span{flex:1;text-align:center;font-size:13px;padding:4px 0;border-radius:10px;background:#f1e4d6;color:#a08a78;font-weight:700}
+.steps span.on{background:var(--mintD);color:#fff}.steps span.past{background:#cdeee4;color:var(--mintD)}
+h3{margin:10px 0 8px;font:400 20px/1.25 "Huninn","Noto Sans TC",sans-serif}
+.opt{display:block;width:100%;text-align:left;margin:0 0 9px;padding:12px 14px;border:2px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:500 16px/1.45 "Noto Sans TC",sans-serif;box-shadow:0 3px 0 var(--line);cursor:pointer;min-height:48px}
+.opt.sel{border-color:var(--mint);background:#e8f7f3;box-shadow:0 3px 0 #a9dccf}
+.opt.ok{border-color:var(--ok);background:#e3f6ec}.opt.bad{border-color:var(--coral);background:#ffe9e7}.opt.miss{border:2px dashed var(--ok)}
+.opt:disabled{cursor:default}.opt.lock{opacity:.6}
+.opt small{display:block;font-size:13px;color:var(--soft);margin-top:3px}
+.opt .fb{display:block;font-size:14px;margin-top:5px;color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:8px;margin-right:6px;vertical-align:1px}
+.tag.g{background:#cfeedd;color:#1f7a49}.tag.r{background:#ffd3cf;color:#b52b2b}.tag.m{background:#fff;color:#1f7a49;border:1px dashed var(--ok)}
+.btn{display:block;width:100%;border:0;border-radius:18px;min-height:52px;background:var(--mintD);color:#fff;font:700 17px "Huninn","Noto Sans TC",sans-serif;box-shadow:0 5px 0 #1f6b5c;cursor:pointer;margin-top:6px}
+.btn:disabled{background:#c9bcae;box-shadow:0 5px 0 #a99a8a}
+.btn.alt{background:#f1e2d1;color:var(--ink);box-shadow:0 5px 0 #dcc3a7}
+.btn:focus-visible,.opt:focus-visible,.x:focus-visible,#act:focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
+.mon{background:#16302c;color:#9bf5c9;border-radius:16px;padding:12px 14px;margin:6px 0 10px;font-size:15px}
+.mon b{color:#fff;font-weight:700}.mon div{padding:3px 0;border-bottom:1px dashed rgba(155,245,201,.25)}.mon div:last-child{border:0}
+.why{background:#fff4dc;border-radius:16px;padding:10px 14px;margin:6px 0 10px;font-size:15px}
+.note{background:#e9f8f4;border-radius:16px;padding:12px 14px;margin:8px 0;font-size:15px}
+.warnb{background:#ffe2df;color:#a32121;border-radius:12px;padding:6px 12px;font-weight:700;font-size:14px;margin-top:8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.55}}
+.card{border:2px solid var(--line);border-radius:18px;padding:10px 14px;margin-bottom:10px;background:#fff}
+.card h4{margin:0 0 4px;font:400 18px "Huninn","Noto Sans TC",sans-serif}
+.card p{margin:2px 0;font-size:14px;color:var(--soft)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.item{border:2px solid var(--line);border-radius:18px;padding:10px 12px;background:#fff;text-align:left;font:500 15px "Noto Sans TC",sans-serif;color:var(--ink);cursor:pointer;min-height:64px;box-shadow:0 3px 0 var(--line)}
+.item b{display:block;font-size:16px}.item.on{border-color:var(--mint);background:#e8f7f3}
+.ovl{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(59,42,32,.35);overflow-y:auto}
+.ovbox{width:min(100%,560px);background:var(--card);border-radius:30px;padding:22px 20px;box-shadow:0 8px 0 #e2c9ae,0 20px 50px rgba(60,30,10,.3);max-height:100%;overflow-y:auto}
+.ovbox h1{margin:0 0 6px;font:400 clamp(30px,8vw,44px)/1.08 "Huninn","Noto Sans TC",sans-serif;letter-spacing:-.01em;text-wrap:balance}
+.ovbox p{margin:6px 0}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.how div{background:#fff;border-radius:16px;padding:9px 12px;font-size:14px;border:2px solid var(--line)}
+.how b{display:block;font:400 16px "Huninn","Noto Sans TC",sans-serif;color:var(--mintD)}
+.big{font:400 clamp(48px,14vw,72px)/1 "Huninn","Noto Sans TC",sans-serif;color:var(--coral)}
+.rank{display:inline-block;background:var(--mintD);color:#fff;border-radius:14px;padding:4px 14px;font:400 20px "Huninn","Noto Sans TC",sans-serif;margin:6px 0}
+.rv{border-left:5px solid var(--line);padding:6px 0 6px 12px;margin:10px 0;font-size:14px}
+.rv.ok{border-color:var(--ok)}.rv.late{border-color:var(--amber)}.rv.no{border-color:var(--coral)}
+.rv b{font-size:15px}
+.small{font-size:13px;color:var(--soft)}
+/* scene animation */
+.heave{animation:heave .7s ease-in-out infinite}
+@keyframes heave{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.breath{transform-box:fill-box;transform-origin:50% 100%;animation:breath 3.2s ease-in-out infinite}
+.breath.fast{animation-duration:1s}
+@keyframes breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.07)}}
+.shiver{animation:shiver .14s linear infinite}
+@keyframes shiver{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.3px)}75%{transform:translateX(1.3px)}}
+.drip{animation:drip 1.1s ease-in infinite}
+@keyframes drip{0%{transform:translateY(0);opacity:1}100%{transform:translateY(12px);opacity:0}}
+.puff{transform-box:fill-box;transform-origin:center;animation:puff 1.6s ease-in-out infinite}
+@keyframes puff{0%,100%{transform:scale(1)}50%{transform:scale(1.04,1.08)}}
+.ftxt{animation:fu 1.5s ease-out infinite}.ftxt.d2{animation-delay:.75s}
+@keyframes fu{0%{transform:translate(0,0);opacity:0}25%{opacity:1}100%{transform:translate(14px,-26px);opacity:0}}
+.zz{animation:fu 2.6s ease-out infinite}.zz.d2{animation-delay:1.3s}
+.ache{animation:ache .8s ease-in-out infinite}
+@keyframes ache{0%,100%{opacity:.15}50%{opacity:1}}
+.alarm{animation:ache 1.1s ease-in-out infinite}
+.pupil{animation:look 1.3s ease-in-out infinite}
+@keyframes look{0%,100%{transform:translateX(-2.5px)}50%{transform:translateX(2.5px) translateY(-1px)}}
+.wave{transform-box:fill-box;transform-origin:0% 100%;animation:wave 1.2s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(16deg)}}
+.slosh{animation:slosh 2.4s ease-in-out infinite}
+@keyframes slosh{0%,100%{transform:translateY(0)}50%{transform:translateY(1px)}}
+.cloud{animation:cloud 14s linear infinite}
+@keyframes cloud{from{transform:translateX(-30px)}to{transform:translateX(40px)}}
+.sweat{animation:drip 1.6s ease-in infinite}
+@media (prefers-reduced-motion:reduce){.scene *,.scene svg,#sheet,.toast,.warnb{animation:none!important}}
+@media(max-width:600px){.shead h2{font-size:22px}#toasts{top:112px}.slot{min-width:52px;font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="病房地圖"></canvas>
+<div id="hud">
+  <div class="hrow"><div class="pill" id="clock">08:00</div><div class="pill" id="score">0 分</div><div class="pill hide" id="streak"></div><div id="bag"></div></div>
+  <div id="chips"></div>
+</div>
+<div id="joy" aria-label="移動搖桿"><div id="knob"></div></div>
+<button id="act" class="hide" type="button"></button>
+<div id="toasts" aria-live="polite"></div>
+<div id="sheet" class="hide" role="dialog"><div id="sheetIn"></div></div>
+
+<div id="start" class="ovl">
+  <div class="ovbox">
+    <h1>七樓病房・情境覺察</h1>
+    <p>白班 08:00–14:00，你負責 601–606 六位病人。走進病房、看見病況改變，選對<b>評估</b>與<b>初步處置</b>，再用 <b>ISBAR</b> 通報。病況會隨時間惡化，越早發現分數越高。</p>
+    <div class="how">
+      <div><b>移動</b>左下搖桿，或鍵盤方向鍵／WASD</div>
+      <div><b>互動</b>靠近物品按右下按鈕，或按空白鍵</div>
+      <div><b>護理站</b>電話通報、電腦病歷、呼叫系統</div>
+      <div><b>準備室</b>拿用物，一次最多帶 3 樣</div>
+      <div><b>主動巡房</b>呼叫鈴響前就發現 +100</div>
+      <div><b>會議室</b>交班看板與本班成績</div>
+    </div>
+    <p class="small" id="best"></p>
+    <button class="btn" id="go" type="button">開始上班</button>
+  </div>
+</div>
+<div id="end" class="ovl hide"><div class="ovbox" id="endIn"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),ctx=cv.getContext('2d');
+const WW=1600,WH=900,T=16,SHIFT=360,BAGMAX=3;
+let W=0,H=0,dpr=1,zoom=1,camX=0,camY=0;
+const FONT='"Huninn","Noto Sans TC",sans-serif';
+
+const ITEMS={nrm:['非再吸入面罩','高濃度給氧'],cup:['量杯','測量尿量'],iv:['靜脈注射組','重新建立靜脈管路'],bc:['血液培養組','抽血液培養'],bg:['血糖機','測指尖血糖'],ice:['冰枕','物理降溫'],belt:['約束帶','保護性約束'],pan:['便盆','床上排便']};
+
+const CASES={
+'601':{name:'王伯伯',age:78,dx:'心衰竭急性惡化・入院第 2 天',bg:'高血壓、心衰竭（EF 30%）。醫囑：0.9% NaCl 100 mL/h、Furosemide PRN、O₂ PRN。',kind:'tripod',blanket:['#ffd2b5','#f0a07e'],call:30,msg:'家屬：「護理師！我爸爸坐起來一直喘，說躺不下去！」',limit:120,
+cue:{q:'一進門，你最先注意到的危險訊號是？',o:['坐起前傾、雙手撐在桌上、肩膀隨呼吸聳動','病人沒有穿襪子','床頭桌上有沒吃完的早餐','電視音量開很大'],a:0,why:'三腳架姿勢加上輔助呼吸肌用力，代表呼吸功大增、病人正在拚命代償，是呼吸窘迫的警訊。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'測 SpO₂、呼吸、心跳、血壓',ok:1,f:'SpO₂ 86%、RR 32、HR 118、BP 168/96'},
+{t:'聽診雙側肺音',ok:1,f:'雙下肺野濕囉音（crackles）'},
+{t:'看點滴速度、今日輸出入量與下肢水腫',ok:1,f:'點滴仍 100 mL/h、I/O +1,800 mL、雙下肢 2+ 凹陷性水腫'},
+{t:'請他先躺平，比較好量血壓',ok:0,f:'平躺使靜脈回流增加，肺水腫會更喘'},
+{t:'先量耳溫',ok:0,f:'體溫 36.8℃，不是現在的優先'},
+{t:'請家屬去買溫開水給他喝',ok:0,f:'體液已過多，不宜再增加攝取'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'協助端坐、雙腳垂於床緣',ok:1,f:'減少靜脈回流、幫助肺擴張'},
+{t:'以非再吸入面罩給氧，持續監測 SpO₂',ok:1,need:'nrm',f:'先矯正缺氧，再依醫囑調整給氧方式'},
+{t:'點滴調至維持管路的最低速，立即通報',ok:1,f:'停止持續加重體液負荷'},
+{t:'加快點滴補充水分',ok:0,f:'會加重肺水腫'},
+{t:'讓病人平躺並抬高下肢',ok:0,f:'這是休克的擺位，對肺水腫有害'},
+{t:'給安眠藥讓他好好休息',ok:0,f:'鎮靜會抑制呼吸並遮蔽病況'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 601 王伯伯。S：端坐呼吸、非常喘。B：心衰竭 EF 30%，點滴 100 mL/h，I/O +1,800 mL。A：SpO₂ 86%、RR 32、HR 118、BP 168/96，雙下肺濕囉音；已端坐垂腿、面罩給氧、點滴調至最低速。R：請立即來評估，考慮給利尿劑、安排胸部 X 光與動脈血氣。',
+'醫師，601 王伯伯好像有點喘，您有空可以來看一下嗎？',
+'報告 601 SpO₂ 86%，我先把點滴加快了，請問還要做什麼？'],a:0,why:'ISBAR 要有身分、狀況、背景、具體數據、已做處置與明確請求，醫師才能立刻判斷。'},
+learn:'端坐呼吸＋濕囉音＋體液正平衡 → 急性肺水腫：端坐垂腿、給氧、限制輸液、立即通報。'},
+
+'602':{name:'林阿姨',age:65,dx:'左股骨骨折術後第 1 天・留置導尿',bg:'體重 60 kg，術前 Cr 0.8。醫囑：0.9% NaCl 60 mL/h、每 8 小時記錄 I/O。',kind:'urine',blanket:['#c9ecff','#8cc8ea'],call:8,msg:'林阿姨：「護理師，我口好乾，尿袋顏色怪怪的…」',limit:150,
+cue:{q:'你最先注意到的異常是？',o:['尿袋裡的尿液呈深茶色、量很少','床欄只拉起一邊','頭髮沒有梳','點滴架有點歪'],a:0,why:'深茶色又少的尿，可能是體液不足、急性腎損傷，也可能是血紅素或肌紅素尿，要立刻量化。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'用量杯測尿量，換算每小時尿量',ok:1,need:'cup',f:'近 4 小時共 60 mL → 15 mL/h（0.25 mL/kg/h，少尿）'},
+{t:'檢查尿管有無扭折、尿袋是否低於膀胱',ok:1,f:'管路通暢、位置正確，排除機械性阻塞'},
+{t:'量生命徵象，看口唇與皮膚彈性',ok:1,f:'BP 98/60、HR 112，口唇乾裂、皮膚彈性差'},
+{t:'先把尿倒掉，等下一袋再看',ok:0,f:'失去觀察證據與尿量數據'},
+{t:'請她下床多走動',ok:0,f:'術後第 1 天、血壓偏低，有跌倒與暈厥風險'},
+{t:'用手按壓膀胱看還有沒有尿',ok:0,f:'已留置導尿，按壓無助評估且造成不適'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'改為每小時記錄尿量與輸出入量',ok:1,f:'追蹤腎灌流與治療反應'},
+{t:'留尿液檢體，查 BUN／Cr、CK 等檢驗',ok:1,f:'Cr 1.8（術前 0.8），需釐清原因'},
+{t:'立即通報少尿與腎功能變化，依醫囑調整輸液',ok:1,f:'及早處理可避免急性腎損傷惡化'},
+{t:'換一個新尿袋，讓顏色看起來正常',ok:0,f:'掩蓋問題，沒處理病因'},
+{t:'拔除尿管讓她自己解尿',ok:0,f:'失去精確尿量監測'},
+{t:'限制喝水，避免水腫',ok:0,f:'已呈脫水，限水會加重腎損傷'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 602 林阿姨。S：尿液深茶色且少尿。B：左股骨骨折術後第 1 天，體重 60 kg，術前 Cr 0.8。A：近 4 小時尿量 60 mL（0.25 mL/kg/h）、BP 98/60、HR 112，口唇乾、皮膚彈性差，尿管通暢，Cr 1.8。R：請評估是否調整輸液，並開立尿液與 CK 檢驗。',
+'醫師，602 尿的顏色有點深，要不要叫她多喝水？',
+'602 林阿姨尿很少，我已經先把尿管拔掉讓她自己解，跟您報備。'],a:0,why:'把尿量換算成 mL/kg/h，再加上腎功能變化，醫師才能判斷是否為急性腎損傷。'},
+learn:'尿量 < 0.5 mL/kg/h 持續 6 小時以上即符合急性腎損傷；先排除管路問題，再量化、找原因、通報。'},
+
+'603':{name:'陳先生',age:55,dx:'社區型肺炎・右手周邊靜脈注射',bg:'醫囑：0.9% NaCl 80 mL/h 維持點滴（非起泡性）。',kind:'swollen',blanket:['#d7f0c8','#9fd18a'],call:60,msg:'陳先生：「我的手好緊、好痛，點滴是不是怪怪的？」',limit:120,
+cue:{q:'你最先注意到的異常是？',o:['打點滴的右手從前臂到上臂整個腫起、皮膚緊繃發亮','點滴標籤字有點小','病人在滑手機','窗簾沒有拉'],a:0,why:'注射肢體腫脹、緊繃、冰涼是點滴滲漏的典型表現，越晚發現範圍越大。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'比較兩側手臂的腫脹範圍與周徑',ok:1,f:'右上肢周徑比左側多 4 cm，延伸到上臂'},
+{t:'摸皮膚溫度、看顏色、問疼痛',ok:1,f:'皮膚冰涼蒼白、緊繃，疼痛 4 分'},
+{t:'評估遠端脈搏、微血管充填與感覺',ok:1,f:'橈動脈可觸及、CRT 2 秒、感覺正常，暫無腔室症候群徵象'},
+{t:'用空針沖管，看通不通',ok:0,f:'沖管會把更多液體推進組織'},
+{t:'把滴速加快，看會不會比較順',ok:0,f:'滲漏範圍會擴大'},
+{t:'幫他按摩腫脹的地方',ok:0,f:'按摩會擴散滲漏液、傷害組織'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即停止輸注',ok:1,f:'第一步：先止住液體持續進入組織'},
+{t:'移除留置針，在另一側肢體重新注射',ok:1,need:'iv',f:'不在已滲漏的肢體再打針'},
+{t:'抬高患肢、標示腫脹範圍並定時追蹤',ok:1,f:'促進回流，可客觀比較變化'},
+{t:'保留原針頭，只是滴慢一點',ok:0,f:'滲漏仍持續'},
+{t:'用彈性繃帶緊緊纏住手臂',ok:0,f:'壓迫循環，增加腔室症候群風險'},
+{t:'不用處理，腫會自己消',ok:0,f:'延誤處置且沒有紀錄'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 603 陳先生。S：右上肢點滴滲漏。B：肺炎，輸注 0.9% NaCl 80 mL/h（非起泡性）。A：右上肢周徑多 4 cm、皮膚冰涼緊繃、疼痛 4 分，遠端脈搏與感覺正常；已停止輸注、拔針、左手重新注射、抬高並標示範圍。R：請來評估患肢，我會依規範完成滲漏事件通報。',
+'603 的點滴不太順，我再沖沖看就好。',
+'603 手有點腫，應該沒事，明天再看看。'],a:0,why:'說清楚藥物性質、範圍數據、神經血管狀態與已做處置，才能判斷是否需要進一步處理。'},
+learn:'點滴滲漏：停、拔、抬、標、記、報；起泡性藥物則依藥物外滲規範處理。'},
+
+'604':{name:'張奶奶',age:72,dx:'泌尿道感染・入院第 1 天',bg:'糖尿病。醫囑：Ceftriaxone 待給、0.9% NaCl 80 mL/h。',kind:'mottled',blanket:['#f6d5ff','#d6a3ea'],call:95,msg:'家屬：「我媽媽一直發抖，手腳冰冰的，叫她都愛睏。」',limit:100,
+cue:{q:'你最先注意到的危險訊號是？',o:['膝蓋與小腿皮膚出現紫色網狀大理石斑','被子顏色太暗','假牙放在桌上','拖鞋擺錯邊'],a:0,why:'大理石斑代表末梢灌流不足，常見於休克，需要立即處理。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'量血壓、心跳、呼吸、體溫',ok:1,f:'BP 82/48（MAP 59）、HR 124、RR 26、T 38.9℃'},
+{t:'按壓指甲測微血管充填時間',ok:1,f:'CRT 4 秒（> 2 秒），末梢灌流不足'},
+{t:'評估意識與近時尿量',ok:1,f:'嗜睡、叫得醒；近 2 小時尿量 20 mL'},
+{t:'幫她量體重',ok:0,f:'不是急迫的評估'},
+{t:'一小時後再量一次血壓',ok:0,f:'敗血性休克每延誤一小時死亡率都上升'},
+{t:'問她想吃什麼',ok:0,f:'灌流不足、意識改變時，進食不是優先'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'立即啟動快速反應小組／通報醫師',ok:1,f:'qSOFA ≥ 2，需要團隊立即介入'},
+{t:'依醫囑先抽血液培養，再給抗生素',ok:1,need:'bc',f:'先培養再給藥，但不可延誤抗生素'},
+{t:'給氧、確保管路，依醫囑快速輸液',ok:1,f:'改善組織灌流'},
+{t:'加蓋棉被保暖，觀察就好',ok:0,f:'只處理表象，延誤休克治療'},
+{t:'按摩雙腿改善循環',ok:0,f:'無法改善全身灌流'},
+{t:'先給退燒藥，一小時後再評估',ok:0,f:'延誤處置'}]},
+report:{q:'用電話通報並啟動快速反應小組，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 604 張奶奶，啟動快速反應小組。S：疑似敗血性休克。B：72 歲糖尿病，泌尿道感染入院。A：BP 82/48（MAP 59）、HR 124、RR 26、T 38.9℃、CRT 4 秒、下肢大理石斑、嗜睡、2 小時尿量 20 mL；已給氧、確保管路、抽血液培養。R：請立即到床邊，開立輸液與抗生素並評估是否轉加護病房。',
+'604 奶奶發燒到 38.9℃，我先給她冰枕，再觀察看看。',
+'604 血壓有點低，可能剛睡醒，等一下再量。'],a:0,why:'休克要強調低血壓、灌流不足的證據與時間壓力，並提出明確的到床請求。'},
+learn:'發燒＋低血壓＋心跳快＋大理石斑＋意識改變 → 敗血性休克：1 小時內完成培養、抗生素與輸液。'},
+
+'605':{name:'李爺爺',age:80,dx:'COPD 急性惡化・鼻導管給氧',bg:'醫囑：鼻導管 O₂ 2 L/min，SpO₂ 目標 88–92%。家屬陪伴。',kind:'confused',blanket:['#ffe9a8','#f3c35a'],call:125,msg:'家屬：「他好像比較喘，我剛把氧氣開大一點，結果他一直亂講話…」',limit:110,
+cue:{q:'你最先注意到的危險訊號是？',o:['戴著鼻導管，卻開始胡言亂語、眼神飄移','床旁有一袋水果','今天沒刮鬍子','呼叫鈴線纏在床欄'],a:0,why:'意識改變常是缺氧、二氧化碳滯留或低血糖等嚴重問題的早期表現。'},
+assess:{q:'選出 3 項最優先的評估',o:[
+{t:'檢查氧氣流量計與鼻導管',ok:1,f:'流量被調到 5 L/min（醫囑 2 L/min）'},
+{t:'測 SpO₂、呼吸速率，評估意識（GCS）',ok:1,f:'SpO₂ 99%、RR 10 且淺、GCS E3V4M6'},
+{t:'測指尖血糖，排除低血糖',ok:1,need:'bg',f:'血糖 132 mg/dL，排除低血糖'},
+{t:'先約束四肢，避免拔管',ok:0,f:'未找原因就約束，延誤處理且不符約束規範'},
+{t:'請他冷靜，然後先去忙別的',ok:0,f:'錯失處理二氧化碳滯留的時機'},
+{t:'請家屬先回家休息',ok:0,f:'家屬是重要的訊息來源'}]},
+act:{q:'選出 3 項初步處置',o:[
+{t:'氧氣調回醫囑 2 L/min，維持 SpO₂ 88–92%',ok:1,f:'COPD 病人高流量給氧可能抑制呼吸驅力，造成 CO₂ 滯留'},
+{t:'立即通報，依醫囑抽動脈血氣（ABG）',ok:1,f:'ABG：pH 7.24、PaCO₂ 78 mmHg，證實 CO₂ 滯留'},
+{t:'床欄拉起、維持呼吸道，請家屬勿自行調氧',ok:1,f:'確保安全並預防再發生'},
+{t:'把氧氣再開大，意識才會變好',ok:0,f:'會加重 CO₂ 滯留'},
+{t:'給鎮靜劑讓他安靜',ok:0,f:'進一步抑制呼吸'},
+{t:'拿掉鼻導管讓他舒服一點',ok:0,f:'可能造成嚴重缺氧'}]},
+report:{q:'用電話向醫師通報，選最好的 ISBAR',o:[
+'I：7 樓護理師報告 605 李爺爺。S：意識改變、胡言亂語。B：COPD 急性惡化，醫囑鼻導管 2 L/min，家屬自行調到 5 L/min。A：SpO₂ 99%、RR 10 且淺、GCS E3V4M6、血糖 132；已調回 2 L/min。R：懷疑二氧化碳滯留，請立即評估、開立 ABG，必要時考慮非侵襲性呼吸器。',
+'605 爺爺一直亂講話，可以開鎮靜劑給他嗎？',
+'605 SpO₂ 99%，氧合很好，只是有點混亂而已。'],a:0,why:'SpO₂ 高不代表沒事；要點出 COPD、給氧流量與呼吸變慢，醫師才會想到 CO₂ 滯留。'},
+learn:'COPD＋高流量氧氣＋嗜睡亂語＋呼吸變慢 → 想到 CO₂ 麻醉；SpO₂ 正常甚至偏高也不能放心。'},
+
+'606':{name:'黃先生',age:68,dx:'肺炎・全急救（無 DNR）',bg:'10:30 例行巡房給藥。生命徵象早上穩定。',kind:'arrest',blanket:['#ffd6d6','#f29c9c'],arrest:150,limit:60,
+cue:{q:'黃先生突然沒有反應！你看到了什麼？',o:['沒有呼吸、嘴唇發紫、叫不醒','點滴快滴完了','被子沒有蓋好','床頭燈沒開'],a:0,why:'無反應、無呼吸或只有濒死式呼吸、發紺 → 立刻當作心跳停止處理。'},
+assess:{q:'選出 3 項立即動作（叫叫 C）',o:[
+{t:'拍肩大聲呼喚，確認意識',ok:1,f:'無反應'},
+{t:'在床邊大聲呼救、按急救鈴啟動急救小組',ok:1,f:'同事推急救車與 AED 趕來'},
+{t:'10 秒內看胸部起伏並摸頸動脈',ok:1,f:'無呼吸、無脈搏'},
+{t:'先跑回護理站打電話',ok:0,f:'離開病人延誤急救，應在床邊呼救'},
+{t:'先量血壓',ok:0,f:'浪費黃金時間'},
+{t:'先測血糖',ok:0,f:'不是心跳停止的第一步'}]},
+act:{q:'選出 3 項急救處置',o:[
+{t:'立即胸外按壓：每分鐘 100–120 下、深度 5–6 cm',ok:1,f:'高品質 CPR 是存活關鍵'},
+{t:'急救車到後立即貼 AED 分析心律',ok:1,f:'可電擊心律越早電擊越好'},
+{t:'甦醒球給氧，按壓與通氣 30:2',ok:1,f:'未建立進階呼吸道前依 30:2 配合'},
+{t:'等醫師到了再開始處理',ok:0,f:'每延遲 1 分鐘，存活率明顯下降'},
+{t:'搖晃病人叫醒他',ok:0,f:'無效且可能造成傷害'},
+{t:'先抽血送檢',ok:0,f:'不是優先處置'}]},
+report:{q:'急救小組抵達，你要怎麼交班？',o:[
+'606 黃先生，68 歲肺炎，剛剛巡房發現無反應、無呼吸無脈搏，已按壓約 2 分鐘、AED 分析 1 次並電擊 1 次、甦醒球給氧，目前持續 CPR。',
+'他突然就這樣了，我也不知道發生什麼事。',
+'我先回去寫紀錄，你們處理。'],a:0,why:'急救交班要有發現時間、已做的處置與次數，讓團隊無縫接手。'},
+learn:'叫叫 CABD：確認無反應 → 呼救 → 10 秒內檢查呼吸脈搏 → 立即按壓、儘早電擊。'}
+};
+const IDS=Object.keys(CASES);
+const STAGES=['發現線索','評估','初步處置','通報'];
+
+/* ---------- map ---------- */
+const rooms=[
+{id:'601',x:0,y:0,w:300,h:330,d:'b'},{id:'602',x:300,y:0,w:300,h:330,d:'b'},{id:'603',x:600,y:0,w:300,h:330,d:'b'},{id:'604',x:900,y:0,w:300,h:330,d:'b'},
+{id:'meet',x:1200,y:0,w:400,h:330,d:'b',name:'會議室'},
+{id:'605',x:0,y:570,w:300,h:330,d:'t'},{id:'606',x:300,y:570,w:300,h:330,d:'t'},
+{id:'prep',x:600,y:570,w:300,h:330,d:'t',name:'準備室'},
+{id:'station',x:900,y:570,w:700,h:330,d:'o',name:'護理站'}];
+const walls=[],solids=[];
+for(const r of rooms){
+  if(r.d==='o')continue;
+  const cx=r.x+r.w/2,g=52;
+  const top=r.d==='t',bot=r.d==='b';
+  if(top){walls.push({x:r.x,y:r.y,w:cx-g-r.x,h:T},{x:cx+g,y:r.y,w:r.x+r.w-cx-g,h:T})}else walls.push({x:r.x,y:r.y,w:r.w,h:T});
+  if(bot){walls.push({x:r.x,y:r.y+r.h-T,w:cx-g-r.x,h:T},{x:cx+g,y:r.y+r.h-T,w:r.x+r.w-cx-g,h:T})}else walls.push({x:r.x,y:r.y+r.h-T,w:r.w,h:T});
+  walls.push({x:r.x,y:r.y,w:T,h:r.h},{x:r.x+r.w-T,y:r.y,w:T,h:r.h});
+}
+walls.push({x:WW-T,y:570,w:T,h:330},{x:900,y:WH-T,w:700,h:T});
+solids.push(...walls);
+const beds={};
+for(const r of rooms){if(!CASES[r.id])continue;const b=r.d==='b'?{x:r.x+40,y:r.y+40,w:110,h:170,head:'t'}:{x:r.x+40,y:r.y+140,w:110,h:170,head:'b'};beds[r.id]=b;solids.push(b)}
+const counter={x:990,y:690,w:570,h:40};solids.push(counter);
+const mtable={x:1300,y:90,w:200,h:110};solids.push(mtable);
+const shelf={x:620,y:836,w:264,h:48};solids.push(shelf);
+const cart={x:616,y:670,w:56,h:90};solids.push(cart);
+const spots=[];
+for(const id of IDS){const r=rooms.find(q=>q.id===id);spots.push({x:r.x+200,y:r.d==='b'?r.y+130:r.y+210,label:'查看 '+id,fn:()=>bedClick(id)})}
+spots.push({x:1080,y:660,label:'電話通報',fn:openPhone},{x:1260,y:660,label:'電腦病歷',fn:openPC},{x:1440,y:660,label:'呼叫系統',fn:openCall},{x:752,y:800,label:'拿取用物',fn:openPrep},{x:1400,y:250,label:'交班看板',fn:openMeet});
+
+/* ---------- state ---------- */
+let S,CS,P,npcs;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rng=n=>[...Array(n).keys()];
+function init(){
+  S={t:0,run:false,score:0,streak:0,bag:[],open:null,ui:null,end:false,room:'meet',phoneSel:null,phoneUI:null};
+  CS={};for(const id of IDS){CS[id]={st:'idle',stage:0,left:CASES[id].limit,late:false,seen:false,ring:false,rang:false,pro:false,perf:0,ord:{cue:shuffle(rng(4)),assess:shuffle(rng(6)),act:shuffle(rng(6)),report:shuffle(rng(3))}}}
+  P={x:1400,y:268,vx:0,vy:0,fx:1,back:false,ph:0};
+  npcs=[{x:200,y:440,pts:[[200,440],[1150,440]],i:1,sp:70,body:['#a8dcff','#6cb6e8'],hair:'#3d2b22',cap:1,fx:1,ph:0},
+        {x:1100,y:500,pts:[[1100,500],[420,500]],i:1,sp:52,body:['#ffffff','#dfe6ee'],hair:'#2b2b2b',cap:0,fx:-1,ph:0,doc:1}];
+  renderBag();renderChips();
+}
+
+/* ---------- audio ---------- */
+let AC=null;
+function tone(f,d,type,v,when){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=v||.08;o.connect(g);g.connect(AC.destination);const t0=AC.currentTime+(when||0);g.gain.setValueAtTime(v||.08,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.start(t0);o.stop(t0+d)}
+const sfx={ring(){tone(880,.35,'sine',.09);tone(660,.5,'sine',.09,.32)},alarm(){for(let i=0;i<4;i++)tone(980,.12,'square',.05,i*.16)},good(){tone(740,.12,'triangle',.08);tone(1100,.18,'triangle',.07,.1)},bad(){tone(220,.3,'sawtooth',.05)},soft(){tone(600,.2,'sine',.05)}};
+
+/* ---------- ui helpers ---------- */
+function toast(m,k){const d=document.createElement('div');d.className='toast '+(k||'');d.textContent=m;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),3200);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+function add(n){S.score=Math.max(0,S.score+n)}
+const clockStr=t=>{const m=480+Math.floor(t);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function renderBag(){$('#bag').innerHTML=rng(BAGMAX).map(i=>S.bag[i]?`<div class="slot on">${ITEMS[S.bag[i]][0]}</div>`:'<div class="slot">空</div>').join('')}
+function renderChips(){$('#chips').innerHTML=IDS.map(id=>{const c=CS[id],d=CASES[id];const cls=c.st==='done'?'done':c.st==='toReport'?'rep':c.st==='active'?'active':'idle';const lab=c.st==='done'?'完成':c.st==='toReport'?'待通報':c.st==='active'?(c.late?'惡化':(c.seen?'處置中':'呼叫')):'—';const pct=c.st==='active'&&c.stage<3?Math.max(0,c.left/d.limit*100):0;return `<div class="chip ${cls}">${id} ${lab}<i><b style="width:${pct}%"></b></i></div>`}).join('')}
+const sheet=$('#sheet'),sin=$('#sheetIn');
+function openSheet(kind,id){S.open={kind,id};sheet.classList.remove('hide');sheet.scrollTop=0}
+function closeSheet(){S.open=null;S.ui=null;sheet.classList.add('hide');sin.innerHTML=''}
+
+/* ---------- svg scenes ---------- */
+const DEFS=`<defs>
+<linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf1e4"/><stop offset="1" stop-color="#f5ddc4"/></linearGradient>
+<linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6cfb6"/><stop offset="1" stop-color="#d3b394"/></linearGradient>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9dfff"/><stop offset="1" stop-color="#e8f7ff"/></linearGradient>
+<radialGradient id="gSkin" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffeadc"/><stop offset="1" stop-color="#eeb090"/></radialGradient>
+<radialGradient id="gPale" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#f6efec"/><stop offset="1" stop-color="#c9bcc2"/></radialGradient>
+<radialGradient id="gBlue" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#dfe0f2"/><stop offset="1" stop-color="#8d93c6"/></radialGradient>
+<linearGradient id="gGown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8e8f4"/><stop offset="1" stop-color="#76b9d4"/></linearGradient>
+<linearGradient id="gSheet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe3ec"/></linearGradient>
+<linearGradient id="gFrame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3d2ee"/><stop offset="1" stop-color="#6d9bc8"/></linearGradient>
+<linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3f6f9"/><stop offset="1" stop-color="#a5b4c3"/></linearGradient>
+<linearGradient id="gTea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f4c1c"/><stop offset="1" stop-color="#46200a"/></linearGradient>
+<radialGradient id="gVig" cx=".5" cy=".5" r=".72"><stop offset=".55" stop-color="#ff3b3b" stop-opacity="0"/><stop offset="1" stop-color="#ff2a2a" stop-opacity=".85"/></radialGradient>
+<pattern id="pMot" width="18" height="12" patternUnits="userSpaceOnUse"><rect width="18" height="12" fill="#ecd0cd"/><path d="M0 6 q4.5 -7 9 0 t9 0 M-3 12 q4 -5 8 0 M10 0 q3 5 7 1" stroke="#8e5a92" stroke-width="2.2" fill="none" opacity=".75"/></pattern>
+</defs>`;
+function face(cx,cy,o){
+  const skin=o.skin||'gSkin';let s=`<circle cx="${cx}" cy="${cy}" r="19" fill="url(#${skin})"/>`;
+  s+=`<path d="M${cx-19} ${cy-1} q1 -21 19 -21 q18 0 19 19 q-8 -10 -19 -10 q-12 0 -19 12z" fill="${o.hair||'#bdb6b0'}"/>`;
+  const e=o.eyes||'open',ey=cy+1;
+  if(e==='closed')s+=`<path d="M${cx-11} ${ey} q4 3 8 0 M${cx+3} ${ey} q4 3 8 0" stroke="#3b2a20" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  else if(e==='tired')s+=`<path d="M${cx-11} ${ey-4} l8 -3 M${cx+11} ${ey-4} l-8 -3" stroke="#3b2a20" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="${cx-7}" cy="${ey+1}" rx="2.2" ry="2.6" fill="#3b2a20"/><ellipse cx="${cx+7}" cy="${ey+1}" rx="2.2" ry="2.6" fill="#3b2a20"/>`;
+  else if(e==='wander')s+=`<ellipse cx="${cx-7}" cy="${ey}" rx="4" ry="4.5" fill="#fff"/><ellipse cx="${cx+7}" cy="${ey}" rx="4" ry="4.5" fill="#fff"/><g class="pupil"><circle cx="${cx-7}" cy="${ey}" r="2.2" fill="#3b2a20"/><circle cx="${cx+7}" cy="${ey}" r="2.2" fill="#3b2a20"/></g>`;
+  else s+=`<ellipse cx="${cx-7}" cy="${ey}" rx="2.4" ry="3" fill="#3b2a20"/><ellipse cx="${cx+7}" cy="${ey}" rx="2.4" ry="3" fill="#3b2a20"/>`;
+  if(skin==='gSkin')s+=`<circle cx="${cx-12}" cy="${cy+8}" r="3.6" fill="#ff8f8f" opacity=".45"/><circle cx="${cx+12}" cy="${cy+8}" r="3.6" fill="#ff8f8f" opacity=".45"/>`;
+  const m=o.mouth||'flat',my=cy+11;
+  if(m==='o')s+=`<ellipse cx="${cx}" cy="${my}" rx="3.4" ry="4.2" fill="#8a3b3b"/>`;
+  else if(m==='dry')s+=`<path d="M${cx-5} ${my} q5 -2 10 0" stroke="#b9746a" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M${cx-2} ${my-2} v3 M${cx+2} ${my-2} v3" stroke="#fff" stroke-width="1"/>`;
+  else if(m==='purple')s+=`<ellipse cx="${cx}" cy="${my}" rx="5.5" ry="2.8" fill="#5d3f8f"/>`;
+  else if(m==='talk')s+=`<ellipse cx="${cx}" cy="${my}" rx="4" ry="3" fill="#8a3b3b"><animate attributeName="ry" values="1;4;1.5;3.5;1" dur=".7s" repeatCount="indefinite"/></ellipse>`;
+  else if(m==='pale')s+=`<path d="M${cx-4} ${my} h8" stroke="#9a8fae" stroke-width="2.4" stroke-linecap="round"/>`;
+  else s+=`<path d="M${cx-4} ${my} h8" stroke="#8a3b3b" stroke-width="2.2" stroke-linecap="round"/>`;
+  return s;
+}
+function bed(raised){return `<ellipse cx="212" cy="224" rx="140" ry="9" fill="#b08a68" opacity=".3"/><rect x="104" y="184" width="8" height="36" rx="3" fill="url(#gMetal)"/><rect x="310" y="184" width="8" height="36" rx="3" fill="url(#gMetal)"/><circle cx="108" cy="221" r="5" fill="#7d8c9a"/><circle cx="314" cy="221" r="5" fill="#7d8c9a"/><rect x="72" y="108" width="22" height="86" rx="10" fill="url(#gFrame)"/><rect x="85" y="166" width="252" height="24" rx="11" fill="url(#gFrame)"/><rect x="90" y="150" width="242" height="24" rx="12" fill="url(#gSheet)"/>${raised?'<path d="M92 154 L150 154 L118 92 Q110 84 100 90 L92 96Z" fill="url(#gSheet)" stroke="#dbe3ec"/>':''}<rect x="100" y="153" width="120" height="4" rx="2" fill="#fff" opacity=".7"/>`}
+function room(win){return `<rect width="400" height="240" fill="url(#gW)"/>${win?'<rect x="236" y="20" width="124" height="74" rx="14" fill="#fff"/><rect x="243" y="27" width="110" height="60" rx="10" fill="url(#gSky)"/><g class="cloud"><ellipse cx="280" cy="52" rx="16" ry="7" fill="#fff"/><ellipse cx="292" cy="47" rx="11" ry="8" fill="#fff"/></g><path d="M298 27 v60" stroke="#fff" stroke-width="4"/>':''}<rect y="192" width="400" height="48" fill="url(#gF)"/><rect y="188" width="400" height="6" fill="#ead3bb"/>`}
+function lying(o){const bl=CASES[o.id].blanket;return `<g class="${o.shiver?'shiver':''}"><ellipse cx="118" cy="150" rx="34" ry="11" fill="#fff" stroke="#e3e9ef"/><ellipse cx="148" cy="146" rx="13" ry="8" fill="url(#gGown)"/>${face(120,133,o)}<g class="${o.still?'':'breath'+(o.fast?' fast':'')}"><path d="M142 154 q6 -28 60 -28 q${o.short?'34 0 52 6 l0 22':'70 0 124 14 l0 14'} z" fill="${bl[0]}"/><path d="M142 154 q6 -28 60 -28 q${o.short?'34 0 52 6 l0 22':'70 0 124 14 l0 14'} z" fill="${bl[1]}" opacity=".35" transform="translate(0 6)"/><path d="M156 136 q30 -8 64 -6" stroke="#fff" stroke-opacity=".55" stroke-width="4" fill="none" stroke-linecap="round"/></g>${o.extra||''}</g>`}
+function bubble(x,y,w,txt,id){return `<g><rect x="${x}" y="${y}" width="${w}" height="30" rx="15" fill="#fff" stroke="#ecd9c4" stroke-width="2"/><text ${id?'id="'+id+'"':''} x="${x+w/2}" y="${y+20}" text-anchor="middle" font-size="13" fill="#3b2a20" font-family="Noto Sans TC">${txt}</text></g>`}
+function sceneSVG(id,pre){
+  const k=pre?'sleep':CASES[id].kind;let b='';
+  if(k==='tripod'){b=room(1)+bed(0)+`<rect x="286" y="130" width="94" height="10" rx="5" fill="#e0ae80"/><rect x="286" y="128" width="94" height="4" rx="2" fill="#f3cfa9"/><rect x="352" y="140" width="8" height="70" fill="url(#gMetal)"/><rect x="330" y="208" width="54" height="8" rx="4" fill="#9fb0c0"/>
+<rect x="244" y="156" width="14" height="50" rx="7" fill="#6aa9c4"/><rect x="259" y="156" width="14" height="50" rx="7" fill="#76b9d4"/><ellipse cx="254" cy="208" rx="11" ry="5" fill="#eeb090"/><ellipse cx="269" cy="208" rx="11" ry="5" fill="#eeb090"/>
+<g class="heave"><ellipse cx="262" cy="122" rx="24" ry="34" fill="url(#gGown)" transform="rotate(34 262 122)"/><path d="M278 104 Q302 118 320 131" stroke="#eeb090" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M270 112 Q292 126 304 132" stroke="#e3a080" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M284 96 l6 -8 M290 100 l7 -7" stroke="#d48a6c" stroke-width="2" stroke-linecap="round"/>${face(300,84,{hair:'#cfc8c2',eyes:'tired',mouth:'o'})}<path class="sweat" d="M314 64 q3 5 0 7 q-3 -2 0 -7z" fill="#7cc8ff"/></g>
+<text class="ftxt" x="318" y="102" font-size="13" fill="#7a6354" font-family="Noto Sans TC">呼</text><text class="ftxt d2" x="322" y="96" font-size="11" fill="#7a6354" font-family="Noto Sans TC">哈</text>`}
+  else if(k==='urine'){b=room(1)+bed(0)+lying({id,hair:'#8a6a55',eyes:'tired',mouth:'dry'})+`<path d="M238 170 v12" stroke="#9fb0c0" stroke-width="3"/><path d="M214 158 q10 22 22 26" stroke="#e8d9a8" stroke-width="3" fill="none"/><rect x="218" y="182" width="44" height="40" rx="9" fill="#fbfdff" stroke="#b7c6d4" stroke-width="2"/><g class="slosh"><rect x="221" y="198" width="38" height="21" rx="6" fill="url(#gTea)"/></g><path d="M224 190 h8 M224 196 h6 M224 202 h8 M224 208 h6" stroke="#9cb0c2" stroke-width="1.4"/><ellipse cx="232" cy="203" rx="4" ry="2" fill="#fff" opacity=".35"/>`+bubble(150,70,84,'口好乾…')}
+  else if(k==='swollen'){b=room(1)+bed(0)+`<rect x="356" y="22" width="5" height="196" fill="url(#gMetal)"/><path d="M344 26 h28" stroke="#a8b6c4" stroke-width="4" stroke-linecap="round"/><rect x="344" y="30" width="30" height="42" rx="7" fill="#eaf7ff" stroke="#9cc9e8" stroke-width="2"/><rect x="348" y="44" width="22" height="24" rx="4" fill="#bfe4fb"/><rect x="354" y="78" width="10" height="16" rx="3" fill="#fff" stroke="#9cc9e8"/><circle class="drip" cx="359" cy="81" r="2.3" fill="#5ab8ff"/><path d="M359 94 Q352 150 274 161" stroke="#cfe8f7" stroke-width="2.6" fill="none"/>`+lying({id,hair:'#3d2b22',eyes:'tired',mouth:'flat',extra:`<g class="puff"><ellipse cx="205" cy="161" rx="64" ry="16" fill="url(#gSkin)"/><ellipse cx="190" cy="154" rx="36" ry="4" fill="#fff" opacity=".6"/></g><circle cx="274" cy="162" r="9" fill="url(#gSkin)"/><rect x="263" y="155" width="13" height="9" rx="2" fill="#fff" opacity=".92"/><g class="ache" stroke="#ff5d5d" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M176 132 l4 -8 l4 8 l4 -8"/><path d="M226 134 l4 -8 l4 8"/></g>`})}
+  else if(k==='mottled'){b=room(1)+bed(0)+lying({id,skin:'gPale',hair:'#e1dbd5',eyes:'tired',mouth:'pale',shiver:1,fast:1,short:1,extra:`<path d="M248 134 q42 -3 80 4 q7 1 7 8 q0 9 -7 9 l-80 0z" fill="url(#pMot)" stroke="#b58aa0" stroke-width="1.5"/><ellipse cx="333" cy="146" rx="7" ry="9" fill="#b6b0d8"/><path d="M258 128 q3 -4 6 0 M290 126 q3 -4 6 0" stroke="#9aa6c8" stroke-width="1.6" fill="none"/>`})+bubble(150,70,74,'好冷…')}
+  else if(k==='confused'){b=room(0)+`<rect x="28" y="34" width="30" height="66" rx="9" fill="#eef8f2" stroke="#6cbf8f" stroke-width="2"/><rect x="39" y="42" width="8" height="46" rx="4" fill="#fff" stroke="#b9e0c9"/><circle cx="43" cy="50" r="4.4" fill="#ff7a59"/><rect x="18" y="104" width="52" height="20" rx="8" fill="#fff"/><text x="44" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b" font-family="Noto Sans TC">5 L/min</text>`+bed(1)+`<ellipse cx="130" cy="126" rx="24" ry="31" fill="url(#gGown)" transform="rotate(-18 130 126)"/><path d="M142 154 q20 -18 70 -16 q60 2 116 8 l0 12 l-186 0z" fill="${CASES[id].blanket[0]}"/><path d="M160 140 q30 -6 60 -4" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none" stroke-linecap="round"/>`+face(122,90,{hair:'#ddd7d1',eyes:'wander',mouth:'talk'})+`<path d="M114 98 q8 5 16 0 M114 98 q-10 -2 -14 -12 M130 98 q10 -2 12 -12" stroke="#5fc895" stroke-width="2.2" fill="none"/><path d="M100 86 Q72 66 48 100" stroke="#5fc895" stroke-width="2.2" fill="none"/><g class="wave"><path d="M148 120 Q166 98 176 80" stroke="#eeb090" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="177" cy="77" r="6" fill="#eeb090"/></g><rect x="194" y="20" width="196" height="50" rx="20" fill="#fff" stroke="#ecd9c4" stroke-width="2"/><path d="M208 66 L184 88 L228 68z" fill="#fff"/><text id="talk" x="292" y="51" text-anchor="middle" font-size="14" fill="#3b2a20" font-family="Noto Sans TC">我要趕火車了…</text>`}
+  else if(k==='arrest'){b=room(1)+bed(0)+lying({id,skin:'gBlue',hair:'#4a3a30',eyes:'closed',mouth:'purple',still:1})+`<rect width="400" height="240" fill="#1b1f3a" opacity=".16"/><rect class="alarm" width="400" height="240" fill="url(#gVig)"/>`}
+  else {b=room(1)+bed(0)+lying({id,hair:'#4a3a30',eyes:'closed',mouth:'flat'})+`<text class="zz" x="140" y="104" font-size="16" fill="#7a6354" font-family="Huninn">Z</text><text class="zz d2" x="150" y="96" font-size="12" fill="#7a6354" font-family="Huninn">z</text>`}
+  return `<svg viewBox="0 0 400 240" role="img" aria-label="${CASES[id].name}的床邊情境">${DEFS}${b}</svg>`;
+}
+const TALK=['我要趕火車了…','那邊有小孩在跳舞','你是誰？我媽媽呢？','快把門關起來！','今天是過年嗎？'];
+let talkI=0;setInterval(()=>{const t=document.getElementById('talk');if(t){talkI=(talkI+1)%TALK.length;t.textContent=TALK[talkI]}},1600);
+
+/* ---------- patient scene ---------- */
+function onEnter(id){
+  const c=CS[id],d=CASES[id];
+  if(c.st==='done'){toast(id+' '+d.name+' 已完成處置','good');return}
+  if(id==='606'&&c.st==='idle'){openScene(id,true);return}
+  discover(id);openScene(id);
+}
+function discover(id){
+  const c=CS[id],d=CASES[id];
+  if(c.st==='idle'){c.st='active';c.left=d.limit;if(id!=='606'){c.pro=true;add(100);toast('主動巡房發現 '+id+' 病況改變 +100','good');sfx.good()}}
+  if(!c.seen){c.seen=true;c.ring=false;if(!c.late&&c.stage<3)c.left=Math.max(c.left,50)}
+  c.ring=false;renderChips();
+}
+function bedClick(id){if(CS[id].st==='done'){openScene(id);return}onEnter(id)}
+function openScene(id,pre){
+  const d=CASES[id];openSheet('scene',id);S.open.pre=!!pre;S.ui={sel:[],done:false,pick:-1};
+  sin.innerHTML=`<div class="shead"><div><h2>${id}・${d.name}（${d.age} 歲）</h2><p>${d.dx}</p></div><button class="x" data-a="close" type="button">離開病房</button></div><div class="scene">${sceneSVG(id,pre)}</div><div id="tb"></div><div id="stage"></div>`;
+  if(!pre&&id==='606')sfx.alarm();
+  renderStage();
+}
+function updTimer(){
+  if(!S.open||S.open.kind!=='scene'||S.open.pre)return;const id=S.open.id,c=CS[id],d=CASES[id],tb=$('#tb');if(!tb)return;
+  if(c.st!=='active'||c.stage>2){tb.innerHTML='';return}
+  const p=Math.max(0,c.left/d.limit*100);
+  tb.innerHTML=`<div class="tbar"><span>病況惡化倒數</span><span class="tr"><b style="width:${p}%"></b></span><span>${Math.ceil(Math.max(0,c.left))} 秒</span></div>${c.late?'<div class="warnb">病況已經惡化，請加快處置！</div>':''}`;
+}
+function optHTML(k,i,o,ui,multi,ans){
+  let cls='opt',fb='',dis=ui.done,note='';
+  const txt=multi?o.t:o;
+  if(multi&&o.need){const has=S.bag.includes(o.need);if(!has&&!ui.done&&!ui.sel.includes(i)){dis=true;cls+=' lock';note=`<small>需先到準備室拿：${ITEMS[o.need][0]}</small>`}else if(!ui.done)note=`<small>使用：${ITEMS[o.need][0]}</small>`}
+  if(!ui.done){if(ui.sel.includes(i))cls+=' sel'}
+  else if(multi){const s=ui.sel.includes(i);if(o.ok&&s){cls+=' ok';fb=`<span class="fb"><span class="tag g">正確</span>${o.f}</span>`}else if(!o.ok&&s){cls+=' bad';fb=`<span class="fb"><span class="tag r">不恰當</span>${o.f}</span>`}else if(o.ok){cls+=' miss';fb=`<span class="fb"><span class="tag m">應選</span>${o.f}</span>`}}
+  else{if(i===ans)cls+=' ok';else if(i===ui.pick)cls+=' bad'}
+  return `<button type="button" class="${cls}" data-a="opt" data-i="${i}" ${dis?'disabled':''}>${txt}${note}${fb}</button>`;
+}
+function stepsHTML(c){return `<div class="steps">${STAGES.map((s,i)=>`<span class="${i<c.stage||c.st!=='active'?'past':i===c.stage?'on':''}">${s}</span>`).join('')}</div>`}
+function renderStage(){
+  const id=S.open.id,c=CS[id],d=CASES[id],el=$('#stage');if(!el)return;updTimer();
+  if(S.open.pre){el.innerHTML=`<div class="note">黃先生睡得很熟，胸部起伏規律、呼吸平順，膚色正常。10:30 要給他例行藥物，記得回來巡房。</div><button class="btn alt" data-a="close" type="button">繼續巡房</button>`;return}
+  if(c.st==='toReport'){el.innerHTML=stepsHTML(c)+`<div class="note">初步處置完成，病況暫時穩住。請到<b>護理站的電話</b>，用 ISBAR 通報醫師。</div><button class="btn alt" data-a="close" type="button">前往護理站</button>`;return}
+  if(c.st==='done'){el.innerHTML=stepsHTML(c)+`<div class="why"><b>重點：</b>${d.learn}</div><button class="btn alt" data-a="close" type="button">離開病房</button>`;return}
+  const k=['cue','assess','act','report'][c.stage],q=d[k],multi=k==='assess'||k==='act',ui=S.ui;
+  let h=stepsHTML(c)+`<h3>${q.q}</h3>`;
+  h+=c.ord[k].map(i=>optHTML(k,i,q.o[i],ui,multi,q.a)).join('');
+  if(ui.done){
+    if(multi){const okL=q.o.filter(o=>o.ok);h+=k==='assess'?`<div class="mon"><b>評估發現</b>${okL.map(o=>`<div>${o.f}</div>`).join('')}</div>`:`<div class="why"><b>為什麼：</b>${okL.map(o=>o.t+'：'+o.f).join('；')}</div>`}
+    else h+=`<div class="why"><b>為什麼：</b>${q.why}</div>`;
+    h+=`<button class="btn" data-a="next" type="button">下一步</button>`;
+  } else if(multi)h+=`<button class="btn" data-a="confirm" type="button" ${ui.sel.length===3?'':'disabled'}>確認（已選 ${ui.sel.length}／3）</button>`;
+  el.innerHTML=h;
+}
+function stageResult(perfect){if(perfect){S.streak++;if(S.streak>=2){add(20*S.streak)}}else S.streak=0}
+function pickSingle(i){
+  const id=S.open.id,c=CS[id],d=CASES[id],k=c.stage===0?'cue':'report',q=d[k],ui=S.ui;if(ui.done)return;
+  ui.pick=i;ui.done=true;
+  const ok=i===q.a;if(ok){add(k==='cue'?100:150);sfx.good();c.perf++}else{add(-40);sfx.bad()}stageResult(ok);
+  renderStage();
+}
+function confirmMulti(){
+  const id=S.open.id,c=CS[id],d=CASES[id],k=c.stage===1?'assess':'act',q=d[k],ui=S.ui;if(ui.done||ui.sel.length!==3)return;
+  let good=0;for(const i of ui.sel){const o=q.o[i];if(o.ok){good++;add(k==='assess'?60:80);if(o.need){const j=S.bag.indexOf(o.need);if(j>-1)S.bag.splice(j,1)}}else add(k==='assess'?-40:-50)}
+  ui.done=true;(good===3?sfx.good:sfx.bad)();if(good===3)c.perf++;stageResult(good===3);renderBag();renderStage();
+}
+function nextStage(){
+  const id=S.open.id,c=CS[id],d=CASES[id];
+  c.stage++;S.ui={sel:[],done:false,pick:-1};
+  if(c.stage===3){if(!c.late){const bonus=Math.round(c.left*3);add(bonus);toast('及時處置 時間加分 +'+bonus,'good')}
+    if(id!=='606'){c.st='toReport';toast(id+' 已穩定，記得到護理站電話通報','')}}
+  else if(c.stage===4){c.st='done';toast(id+' '+d.name+' 處置完成！','good');checkAll()}
+  renderChips();renderStage();sheet.scrollTop=0;
+}
+
+/* ---------- station panels ---------- */
+function openPhone(){openSheet('phone');S.phoneSel=null;S.phoneUI=null;renderPhone()}
+function renderPhone(){
+  const list=IDS.filter(id=>CS[id].st==='toReport');
+  let h=`<div class="shead"><div><h2>電話通報</h2><p>選擇要通報的病人，以 ISBAR 報告醫師</p></div><button class="x" data-a="close" type="button">掛上電話</button></div>`;
+  if(!S.phoneSel){h+=list.length?list.map(id=>`<button class="opt" type="button" data-a="ph" data-id="${id}"><b>${id} ${CASES[id].name}</b><small>${CASES[id].dx}</small></button>`).join(''):`<div class="note">目前沒有待通報的病人。先完成病房內的評估與初步處置。</div>`}
+  else{const id=S.phoneSel,d=CASES[id],c=CS[id],q=d.report,ui=S.phoneUI;h+=`<h3>${id} ${d.name}：${q.q}</h3>`+c.ord.report.map(i=>optHTML('report',i,q.o[i],ui,false,q.a)).join('');
+    if(ui.done)h+=`<div class="why"><b>為什麼：</b>${q.why}</div><div class="why"><b>本案重點：</b>${d.learn}</div><button class="btn" data-a="phdone" type="button">完成通報</button>`}
+  sin.innerHTML=h;
+}
+function openPC(){openSheet('pc');sin.innerHTML=`<div class="shead"><div><h2>電腦病歷</h2><p>7 樓內科病房・白班病人清單</p></div><button class="x" data-a="close" type="button">關閉</button></div>`+IDS.map(id=>{const d=CASES[id];return `<div class="card"><h4>${id}・${d.name} ${d.age} 歲</h4><p><b>${d.dx}</b></p><p>${d.bg}</p></div>`}).join('')}
+function openCall(){openSheet('call');const r=IDS.filter(id=>CS[id].ring);const past=IDS.filter(id=>CS[id].rang&&!CS[id].ring);
+  sin.innerHTML=`<div class="shead"><div><h2>護士呼叫系統</h2><p>${clockStr(S.t)} 即時呼叫</p></div><button class="x" data-a="close" type="button">關閉</button></div>`+(r.length?r.map(id=>`<div class="card" style="border-color:#ff9c9c"><h4>${id} 呼叫中</h4><p>${CASES[id].msg}</p></div>`).join(''):'<div class="note">目前沒有呼叫。趁空檔主動巡房，提早發現病況改變。</div>')+(past.length?`<p class="small">已回應：${past.join('、')}</p>`:'')}
+function openPrep(){openSheet('prep');renderPrep()}
+function renderPrep(){sin.innerHTML=`<div class="shead"><div><h2>準備室</h2><p>點選拿取或放回，最多帶 ${BAGMAX} 樣（已帶 ${S.bag.length}）</p></div><button class="x" data-a="close" type="button">離開</button></div><div class="grid2">${Object.keys(ITEMS).map(k=>`<button type="button" class="item ${S.bag.includes(k)?'on':''}" data-a="item" data-k="${k}"><b>${ITEMS[k][0]}</b>${ITEMS[k][1]}</button>`).join('')}</div><p class="small">提示：先在病房看到需要什麼，再回來拿，最省時間。</p>`}
+function openMeet(){openSheet('meet');sin.innerHTML=`<div class="shead"><div><h2>交班看板</h2><p>目前 ${S.score} 分・${clockStr(S.t)}</p></div><button class="x" data-a="close" type="button">關閉</button></div><div class="card"><h4>本班提醒</h4><p>呼叫鈴響時去處理，沒有呼叫時主動巡房。606 黃先生 10:30 例行給藥。605 家屬常自行調整氧氣。</p></div><div class="card"><h4>情境覺察三層次</h4><p>看見（發現線索）→ 理解（評估找原因）→ 預測（初步處置、通報，避免惡化）</p></div><button class="btn alt" data-a="finish" type="button">提早下班結算</button>`}
+
+sheet.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
+  if(a==='close')closeSheet();
+  else if(a==='opt'){
+    if(S.open.kind==='phone'){const ui=S.phoneUI;if(ui.done)return;const i=+b.dataset.i,q=CASES[S.phoneSel].report;ui.pick=i;ui.done=true;if(i===q.a){add(150);sfx.good()}else{add(-60);sfx.bad()}renderPhone();return}
+    const c=CS[S.open.id];const i=+b.dataset.i;
+    if(c.stage===0||c.stage===3)pickSingle(i);
+    else{const s=S.ui.sel,j=s.indexOf(i);if(j>-1)s.splice(j,1);else if(s.length<3)s.push(i);renderStage()}
+  }
+  else if(a==='confirm')confirmMulti();
+  else if(a==='next')nextStage();
+  else if(a==='ph'){S.phoneSel=b.dataset.id;S.phoneUI={sel:[],done:false,pick:-1};renderPhone()}
+  else if(a==='phdone'){const id=S.phoneSel,c=CS[id];c.st='done';c.stage=4;toast(id+' '+CASES[id].name+' 通報完成！','good');S.phoneSel=null;renderChips();renderPhone();checkAll()}
+  else if(a==='item'){const k=b.dataset.k,j=S.bag.indexOf(k);if(j>-1)S.bag.splice(j,1);else if(S.bag.length<BAGMAX)S.bag.push(k);else toast('最多只能帶 3 樣，先放回一樣','warn');renderBag();renderPrep()}
+  else if(a==='finish'){closeSheet();endShift()}
+});
+
+/* ---------- end ---------- */
+function checkAll(){if(IDS.every(id=>CS[id].st==='done'))setTimeout(endShift,1200)}
+function endShift(){
+  if(S.end)return;S.end=true;S.run=false;closeSheet();
+  let best=0;try{best=+localStorage.getItem('ward7best')||0;if(S.score>best)localStorage.setItem('ward7best',S.score)}catch(e){}
+  const rank=S.score>=3400?'鷹眼護理師':S.score>=2500?'敏銳護理師':S.score>=1500?'穩健護理師':'見習護理師';
+  const rv=IDS.map(id=>{const c=CS[id],d=CASES[id];const st=c.st==='done'?(c.late?'late':'ok'):'no';const lab=c.st==='done'?(c.late?'完成但延誤':'及時完成'):c.st==='idle'?'沒有巡到':'未完成';return `<div class="rv ${st}"><b>${id} ${d.name}・${lab}${c.pro?'・主動發現':''}</b><br>${d.learn}</div>`}).join('');
+  $('#endIn').innerHTML=`<h1>下班結算</h1><div class="big">${S.score}</div><div class="rank">${rank}</div><p class="small">${S.score>best?'刷新個人最佳！':'個人最佳 '+best+' 分'}・本機紀錄</p>${rv}<button class="btn" id="again" type="button">再上一班</button>`;
+  $('#end').classList.remove('hide');sfx.soft();
+  $('#again').onclick=()=>{$('#end').classList.add('hide');init();S.run=true;toast('新的一班開始！','good')};
+}
+
+/* ---------- input ---------- */
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if((e.key===' '||e.key==='Enter'||e.key.toLowerCase()==='e')&&!S.open&&S.run&&near){e.preventDefault();near.fn()}if(e.key==='Escape'&&S.open)closeSheet()});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+const joy=$('#joy'),knob=$('#knob');let jv={x:0,y:0},jid=null;
+function jset(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const m=Math.hypot(dx,dy),mx=44;if(m>mx){dx*=mx/m;dy*=mx/m}jv={x:dx/mx,y:dy/mx};knob.style.transform=`translate(${dx}px,${dy}px)`}
+joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);jset(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jset(e)});
+const jend=()=>{jid=null;jv={x:0,y:0};knob.style.transform=''};
+joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+let near=null;$('#act').addEventListener('click',()=>{if(near&&!S.open)near.fn()});
+$('#go').addEventListener('click',()=>{try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}$('#start').classList.add('hide');S.run=true;toast('開始上班！留意呼叫鈴，也別忘了主動巡房','good')});
+
+/* ---------- canvas drawing ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}}
+function clay(x,y,w,h,r,c1,c2,sh){sh=sh??6;ctx.fillStyle='rgba(110,70,40,.16)';rr(x+3,y+sh,w,h,r);ctx.fill();const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;rr(x,y,w,h,r);ctx.fill();ctx.fillStyle='rgba(255,255,255,.42)';rr(x+w*.12,y+3,w*.5,Math.max(2,Math.min(8,h*.2)),Math.min(r,4));ctx.fill()}
+function ball(x,y,r,c1,c2,sh){if(sh!==0){ctx.fillStyle='rgba(110,70,40,.16)';ctx.beginPath();ctx.ellipse(x+2,y+r*.9,r*.9,r*.35,0,0,7);ctx.fill()}const g=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,c1);g.addColorStop(1,c2);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function txt(s,x,y,size,col,al){ctx.font=`${size}px ${FONT}`;ctx.fillStyle=col;ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+const FLOOR={ward:'#dff1ea',meet:'#ece3f6',prep:'#e3edf8',station:'#fdeedd'};
+function drawFloor(){
+  ctx.fillStyle='#f3e2cd';ctx.fillRect(0,0,WW,WH);
+  ctx.strokeStyle='rgba(160,120,80,.08)';ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<=WW;x+=60){ctx.moveTo(x,330);ctx.lineTo(x,570)}for(let y=330;y<=570;y+=60){ctx.moveTo(0,y);ctx.lineTo(WW,y)}ctx.stroke();
+  for(const r of rooms){ctx.fillStyle=FLOOR[CASES[r.id]?'ward':r.id];ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='rgba(90,140,120,.08)';ctx.beginPath();for(let x=r.x;x<r.x+r.w;x+=40){ctx.moveTo(x,r.y);ctx.lineTo(x,r.y+r.h)}ctx.stroke()}
+  ctx.fillStyle='rgba(91,184,164,.18)';rr(20,438,WW-40,24,12);ctx.fill();
+}
+function person(x,y,o){
+  const sw=Math.sin(o.ph)*(o.mv?3.2:0),bob=o.mv?Math.abs(Math.sin(o.ph))*2:Math.sin(perfT*2)*.6;
+  ctx.fillStyle='rgba(90,60,40,.2)';ctx.beginPath();ctx.ellipse(x,y+15,14,5,0,0,7);ctx.fill();
+  ctx.fillStyle=o.doc?'#4b5b6b':'#4c6f8a';rr(x-8,y+1+sw*.6,6,13,3);ctx.fill();rr(x+2,y+1-sw*.6,6,13,3);ctx.fill();
+  const yy=y-bob;
+  clay(x-13,yy-16,26,22,11,o.body[0],o.body[1],3);
+  if(o.doc){ctx.fillStyle='#7cc4e8';rr(x-6,yy-14,12,14,4);ctx.fill()}
+  ball(x-14,yy-6+sw*.5,4.5,'#ffe9da','#eeb090',0);ball(x+14,yy-6-sw*.5,4.5,'#ffe9da','#eeb090',0);
+  ball(x,yy-29,14,'#ffeadc','#eeb090',0);
+  ctx.fillStyle=o.hair;ctx.beginPath();ctx.arc(x,yy-31,14.6,Math.PI*1.02,Math.PI*1.98);ctx.fill();
+  if(!o.doc){ctx.beginPath();ctx.arc(x-o.fx*10,yy-38,6,0,7);ctx.fill()}
+  if(o.back){ctx.beginPath();ctx.arc(x,yy-29,14,0,7);ctx.fill()}
+  else{ctx.fillStyle='#3b2a20';ctx.beginPath();ctx.ellipse(x-5+o.fx*2,yy-27,1.9,2.4,0,0,7);ctx.ellipse(x+5+o.fx*2,yy-27,1.9,2.4,0,0,7);ctx.fill();ctx.fillStyle='rgba(255,140,140,.45)';ctx.beginPath();ctx.arc(x-9+o.fx*2,yy-22,2.6,0,7);ctx.arc(x+9+o.fx*2,yy-22,2.6,0,7);ctx.fill()}
+  if(o.cap){clay(x-9,yy-47,18,8,4,'#ffffff','#e6ecf2',2);ctx.fillStyle='#ff8fa3';rr(x-2,yy-46,4,5,1);ctx.fill()}
+}
+function drawBed(id,b){
+  const c=CS[id],bl=CASES[id].blanket,ht=b.head==='t';
+  clay(b.x,b.y,b.w,b.h,16,'#b3d2ee','#6d9bc8');
+  clay(b.x+8,b.y+8,b.w-16,b.h-16,12,'#ffffff','#dbe3ec',2);
+  const py=ht?b.y+30:b.y+b.h-30;
+  clay(b.x+22,py-13,b.w-44,26,12,'#ffffff','#e8eef4',2);
+  const hy=ht?py-2:py+2;
+  const skin=(id==='606'&&c.st!=='idle')?['#e2e2f4','#8d93c6']:id==='604'?['#f6efec','#c9bcc2']:['#ffeadc','#eeb090'];
+  ball(b.x+b.w/2,hy,13,skin[0],skin[1],0);
+  const by=ht?b.y+52:b.y+18,breath=(id==='606'&&c.st!=='idle')?0:Math.sin(perfT*(id==='601'||id==='604'?6:2))*2;
+  clay(b.x+14,by,b.w-28,b.h-72+breath,14,bl[0],bl[1],2);
+  if(id==='603')ball(ht?b.x+b.w+16:b.x+b.w+16,ht?b.y+20:b.y+b.h-20,6,'#f3f6f9','#a5b4c3');
+}
+function drawWalls(){for(const w of walls){ctx.fillStyle='#d6bfa5';rr(w.x,w.y+3,w.w,w.h,4);ctx.fill();ctx.fillStyle='#fffaf2';rr(w.x,w.y,w.w,w.h-4,4);ctx.fill()}
+  for(const r of rooms){if(r.d==='b'&&CASES[r.id]){ctx.fillStyle='#bfe6ff';rr(r.x+70,r.y+3,160,7,3);ctx.fill()}if(r.d==='t'){ctx.fillStyle='#bfe6ff';rr(r.x+70,r.y+r.h-11,160,7,3);ctx.fill()}}}
+function drawDecor(){
+  // meeting room
+  ctx.fillStyle='#ffffff';rr(1300,22,200,26,8);ctx.fill();ctx.strokeStyle='#c9b6e6';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='#ff8fa3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(1316,36);ctx.lineTo(1360,30);ctx.moveTo(1380,38);ctx.lineTo(1440,32);ctx.stroke();
+  clay(mtable.x,mtable.y,mtable.w,mtable.h,50,'#f7c98f','#dc9a5c');
+  for(const [x,y] of [[1320,78],[1400,72],[1480,78],[1320,216],[1400,222],[1480,216]])ball(x,y,13,'#d7c3f5','#9f84d6');
+  // prep room
+  clay(shelf.x,shelf.y,shelf.w,shelf.h,10,'#f6e1c8','#d9b893');
+  const bc=['#ff9f9f','#9fd6ff','#b8e6a0','#ffd78a','#d7b8ff','#8fe0cf'];for(let i=0;i<6;i++)clay(shelf.x+12+i*42,shelf.y+8,32,24,6,bc[i],bc[i],2);
+  clay(cart.x,cart.y,cart.w,cart.h,10,'#ff9a8c','#e8645a');ctx.fillStyle='#fff';rr(cart.x+10,cart.y+12,36,8,3);ctx.fill();rr(cart.x+10,cart.y+30,36,8,3);ctx.fill();
+  // station
+  clay(counter.x,counter.y,counter.w,counter.h,16,'#ffd7b0','#f0b989');
+  clay(1062,684,36,18,8,'#ff8a7a','#e8645a',2);
+  clay(1236,670,48,32,6,'#4a5a66','#2e3a43',2);ctx.fillStyle='#8ff0d4';rr(1241,674,38,22,3);ctx.fill();ctx.strokeStyle='#2f8f7d';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<38;i+=2){ctx.lineTo(1241+i,685+Math.sin(i*.7+perfT*6)*4*(i%12<4?1:.2))}ctx.stroke();
+  clay(1408,680,64,26,6,'#ffffff','#e6ecf2',2);
+  IDS.forEach((id,i)=>{const on=CS[id].ring&&Math.sin(perfT*8)>0;ctx.fillStyle=on?'#ff4d4d':CS[id].ring?'#ffb3b3':'#9fe2b5';ctx.beginPath();ctx.arc(1418+i*9,693,3.4,0,7);ctx.fill()});
+  txt('電話',1080,668,14,'#7a6354');txt('電腦',1260,660,14,'#7a6354');txt('呼叫系統',1440,668,14,'#7a6354');
+  for(const x of [1060,1180,1300,1420])ball(x,770,12,'#a9dcca','#5bb8a4');
+  clay(1500,800,70,70,14,'#cfe8f7','#8cc0e2');
+  // corridor plants & sanitizer
+  for(const [x,y] of [[40,360],[1560,360],[40,540]]){clay(x-14,y,28,22,8,'#f7c98f','#dc9a5c');ball(x,y-6,14,'#9fe0a0','#4fa860',0);ball(x-9,y-2,9,'#b5ecb2','#5cb46c',0)}
+  for(const r of rooms){if(!CASES[r.id])continue;const cx=r.x+r.w/2;txt(r.id,r.x+52,r.d==='b'?r.y+r.h-44:r.y+44,26,'rgba(47,143,125,.55)')}
+  txt('會議室',1400,290,24,'rgba(120,90,170,.6)');txt('準備室',752,640,24,'rgba(70,110,160,.6)');txt('護理站',1260,860,30,'rgba(190,110,50,.6)');
+  for(const id of IDS){const r=rooms.find(q=>q.id===id);ctx.fillStyle='rgba(255,255,255,.9)';rr(r.x+122,r.d==='b'?r.y+r.h+6:r.y-28,56,22,10);ctx.fill();txt(CASES[id].name,r.x+150,r.d==='b'?r.y+r.h+17:r.y-17,13,'#7a6354')}
+}
+function drawSignals(){
+  for(const id of IDS){const r=rooms.find(q=>q.id===id),c=CS[id],cx=r.x+r.w/2,y=r.d==='b'?r.y+r.h-8:r.y+8;
+    if(c.ring){const s=(perfT*1.4)%1;ctx.strokeStyle=`rgba(255,77,77,${1-s})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,y,16+s*26,0,7);ctx.stroke();const by=y+Math.sin(perfT*6)*4;ball(cx,by,17,'#ff8a8a','#ff3b3b',0);txt('!',cx,by+1,24,'#fff')}
+    else if(c.st==='active'&&c.seen&&c.stage<3){const p=Math.max(0,c.left/CASES[id].limit);ball(cx,y,14,'#fff','#f1e2d1',0);ctx.strokeStyle=c.late?'#ff3b3b':'#f2a93b';ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,y,11,-Math.PI/2,-Math.PI/2+p*Math.PI*2);ctx.stroke()}
+    else if(c.st==='toReport'){ball(cx,y,14,'#ffe2a6','#f2a93b',0);txt('報',cx,y+1,14,'#7a4a00')}
+    else if(c.st==='done'){ball(cx,y,14,'#9ff0c0','#3fae6e',0);ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(cx-6,y);ctx.lineTo(cx-1,y+5);ctx.lineTo(cx+7,y-5);ctx.stroke()}}
+}
+let perfT=0,last=0,hudT=0;const dust=[];
+function hit(x,y){const r=14;if(x<r||y<r||x>WW-r||y>WH-r)return true;for(const s of solids)if(x+r>s.x&&x-r<s.x+s.w&&y+r>s.y&&y-r<s.y+s.h)return true;return false}
+function roomAt(x,y){for(const r of rooms)if(x>r.x+T&&x<r.x+r.w-T&&y>r.y+T&&y<r.y+r.h-T)return r.id;return 'hall'}
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;zoom=W<600?W/520:Math.min(W/980,H/700,1.25)}
+addEventListener('resize',resize);
+function update(dt){
+  if(!S.run)return;
+  S.t+=dt;
+  for(const id of IDS){const c=CS[id],d=CASES[id];
+    if(c.st==='idle'&&d.call&&S.t>=d.call){c.st='active';c.left=d.limit;c.ring=true;c.rang=true;toast('叮咚！'+id+' 呼叫鈴','ring');sfx.ring();renderChips()}
+    if(c.st==='idle'&&d.arrest&&S.t>=d.arrest){c.st='active';c.left=d.limit;toast(clockStr(S.t)+' 606 黃先生例行給藥時間到','');sfx.soft();renderChips();
+      if(S.open&&S.open.kind==='scene'&&S.open.id==='606'){discover('606');openScene('606');toast('黃先生突然沒有反應！','warn')}}
+    if(c.st==='active'&&c.stage<3){c.left-=dt;if(c.left<=0&&!c.late){c.late=true;c.left=0;add(-150);toast(id+' '+d.name+' 病況惡化！ -150','warn');sfx.alarm();renderChips()}}
+  }
+  if(S.t>=SHIFT)endShift();
+  if(S.open){P.mv=false;return}
+  let ix=jv.x+((keys.arrowright||keys.d)?1:0)-((keys.arrowleft||keys.a)?1:0),iy=jv.y+((keys.arrowdown||keys.s)?1:0)-((keys.arrowup||keys.w)?1:0);
+  const m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m}
+  const sp=230;P.mv=m>.12;
+  if(P.mv){const nx=P.x+ix*sp*dt,ny=P.y+iy*sp*dt;if(!hit(nx,P.y))P.x=nx;if(!hit(P.x,ny))P.y=ny;if(Math.abs(ix)>.2)P.fx=ix>0?1:-1;P.back=iy<-.5&&Math.abs(ix)<.5;P.ph+=dt*12;if(Math.random()<.25)dust.push({x:P.x+(Math.random()-.5)*10,y:P.y+14,l:1})}
+  const rm=roomAt(P.x,P.y);if(rm!==S.room){S.room=rm;if(CASES[rm])onEnter(rm)}
+  near=null;let bd=72;for(const s of spots){const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;near=s}}
+  for(const n of npcs){const [tx,ty]=n.pts[n.i];const dx=tx-n.x,dy=ty-n.y,dd=Math.hypot(dx,dy);if(dd<4)n.i=(n.i+1)%n.pts.length;else{n.x+=dx/dd*n.sp*dt;n.y+=dy/dd*n.sp*dt;n.fx=dx>0?1:-1}n.ph+=dt*9;n.mv=true}
+}
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#e9d4bd';ctx.fillRect(0,0,cv.width,cv.height);
+  const vw=W/zoom,vh=H/zoom;
+  camX=vw>=WW?(WW-vw)/2:Math.max(0,Math.min(WW-vw,P.x-vw/2));camY=vh>=WH?(WH-vh)/2:Math.max(0,Math.min(WH-vh,P.y-vh*.56));
+  ctx.setTransform(dpr*zoom,0,0,dpr*zoom,-camX*dpr*zoom,-camY*dpr*zoom);
+  drawFloor();
+  for(const id in beds)drawBed(id,beds[id]);
+  drawDecor();
+  for(let i=dust.length-1;i>=0;i--){const p=dust[i];p.l-=.04;if(p.l<=0){dust.splice(i,1);continue}ctx.fillStyle=`rgba(200,170,140,${p.l*.5})`;ctx.beginPath();ctx.arc(p.x,p.y,3+(1-p.l)*4,0,7);ctx.fill()}
+  const ch=[{x:1150,y:790,o:{body:['#ffc9d6','#ff9fb2'],hair:'#5b3a2a',cap:1,fx:-1,ph:0,mv:false}},...npcs.map(n=>({x:n.x,y:n.y,o:n})),{x:P.x,y:P.y,o:{body:['#ffb3c4','#ff7f9b'],hair:'#3b2a20',cap:1,fx:P.fx,back:P.back,ph:P.ph,mv:P.mv},me:1}].sort((a,b)=>a.y-b.y);
+  for(const c of ch){person(c.x,c.y,c.o);if(c.me){const by=c.y-66+Math.sin(perfT*4)*3;ctx.fillStyle='#2f8f7d';ctx.beginPath();ctx.moveTo(c.x-8,by);ctx.lineTo(c.x+8,by);ctx.lineTo(c.x,by+9);ctx.fill()}}
+  drawWalls();drawSignals();
+  if(near&&!S.open){ctx.strokeStyle='rgba(255,93,93,.8)';ctx.setLineDash([6,6]);ctx.lineWidth=3;ctx.beginPath();ctx.arc(near.x,near.y,26+Math.sin(perfT*5)*3,0,7);ctx.stroke();ctx.setLineDash([])}
+}
+function hud(){
+  $('#clock').textContent=clockStr(S.t)+' ・ 剩 '+Math.max(0,Math.ceil((SHIFT-S.t)/60))+' 小時';
+  $('#score').textContent=S.score+' 分';
+  const st=$('#streak');if(S.streak>=2){st.classList.remove('hide');st.textContent='連擊 ×'+S.streak}else st.classList.add('hide');
+  const a=$('#act');if(near&&!S.open&&S.run){a.classList.remove('hide');a.textContent=near.label}else a.classList.add('hide');
+  renderChips();updTimer();
+}
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;perfT+=dt;update(dt);draw();hudT+=dt;if(hudT>.2){hudT=0;hud()}requestAnimationFrame(loop)}
+try{$('#best').textContent='個人最佳：'+(+localStorage.getItem('ward7best')||0)+' 分（本機紀錄）'}catch(e){}
+init();resize();requestAnimationFrame(loop);
+}
+</script>
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="ward7"></script>
+</body>
+</html>

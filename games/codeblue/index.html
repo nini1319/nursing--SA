@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code Blue 訓練室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 臨床、精準、冷靜——像加護病房交班時學姊的口袋筆記
+   IDEA: 床邊生理監視器＋急救車抽屜，每一層抽屜是一個訓練模組
+   PICTURE: 黑色監視器上跑著心室顫動波形，旁邊亮著 HR / SpO2 / ETCO2 數字
+   COLOUR+TYPE: 白底、深青綠主色、靛藍輔色、急救紅點綴；Archivo 寬體數字＋微軟正黑體
+   LAYOUT: 監視器主視覺 → 抽屜式模組 → 總複習 → 指引來源 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14191b,#e9f1f1);--muted:light-dark(#5b6b6e,#9fb3b5);
+--soft:light-dark(#eef5f5,#152124);--line:light-dark(#d6e4e4,#26383b);
+--c1:light-dark(#0b5d63,#4cc3c0);--c2:light-dark(#3a4fb0,#9aa9ff);--c3:#e4572e;
+--ok:light-dark(#1d7f4e,#5fd39a);--no:light-dark(#d1283a,#ff6b7a);--hfont:"Archivo","Microsoft JhengHei",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--hfont);line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:20px}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.topbar{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar b{font-family:var(--hfont);font-size:18px}
+.topbar a{text-decoration:none}
+.call{display:inline-flex;align-items:center;gap:6px;background:var(--no);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+.mod{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:20px;background:var(--soft);border:2px solid var(--line);text-decoration:none;min-height:190px;transition:transform .15s}
+.mod:hover{transform:translateY(-3px);border-color:var(--c)}
+.mod .ic{width:52px;height:52px;border-radius:16px;background:var(--c);display:grid;place-items:center}
+.mod .ic svg{width:30px;height:30px}
+.mod b{font-family:var(--hfont);font-size:21px}
+.mod small{color:var(--muted);font-size:14px;flex:1}
+.prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--c)}
+.mod em{font-style:normal;font-size:13px;color:var(--muted)}
+.mod.badge em{color:var(--ok);font-weight:700}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.tool{text-align:left;padding:16px 18px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.tool b{display:block;font-size:17px}.tool span{font-size:14px;color:var(--muted)}
+.back{display:inline-block;margin-bottom:12px;font-size:15px;color:var(--muted);text-decoration:none;padding:8px 0}
+.mhead{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.mhead .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex:none}
+.mhead .ic svg{width:32px;height:32px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+.tabs button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 18px;min-height:44px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hand{max-width:820px}
+.hand h3{margin-top:26px;color:var(--c1)}
+.hand ul,.hand ol{padding-left:1.3em}.hand li{margin:4px 0}
+.hand .key{background:var(--soft);border-left:5px solid var(--c1);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0}
+.hand .warn{background:color-mix(in srgb,var(--no) 12%,var(--bg));border-left:5px solid var(--no);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+.scroll{overflow-x:auto}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.gcard{text-align:left;padding:18px;border-radius:18px;border:2px solid var(--line);background:var(--soft);color:var(--ink);min-height:120px}
+.gcard b{display:block;font-size:18px;font-family:var(--hfont)}
+.gcard span{display:block;font-size:14px;color:var(--muted);margin:4px 0 8px}
+.gcard i{font-style:normal;font-size:13px;font-weight:700;color:var(--c1)}
+.stage{max-width:820px}
+.stage .lead{font-size:17px}
+.btn{border:0;background:var(--c1);color:#fff;border-radius:14px;padding:12px 20px;min-height:44px;font-weight:700}
+.ghost{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 16px;min-height:44px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.opts,.choices{display:grid;gap:10px;margin-top:14px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 16px;min-height:48px;font-size:16px}
+.opt:hover:not(:disabled){border-color:var(--c1)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.no{border-color:var(--no);background:color-mix(in srgb,var(--no) 12%,var(--bg))}
+.opt:disabled{cursor:default}
+.picked{background:var(--soft);border-radius:14px;padding:12px 12px 12px 2.2em;min-height:56px;margin:12px 0}
+.picked li{margin:4px 0}.picked .ph{list-style:none;color:var(--muted);margin-left:-1.2em}
+.fb{margin-top:14px;padding:14px 16px;border-radius:14px;font-size:15.5px}
+.fb.ok{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border:2px solid var(--ok)}
+.fb.no{background:color-mix(in srgb,var(--no) 10%,var(--bg));border:2px solid var(--no)}
+.fb b{display:block;margin-bottom:4px}
+.meter{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card{border-radius:18px;background:var(--soft);border:2px solid var(--line);padding:22px;font-size:19px;font-weight:700;margin:12px 0;text-align:center}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.bin{border:2px dashed var(--c1);background:var(--bg);color:var(--ink);border-radius:14px;padding:14px;min-height:64px;font-weight:700}
+.hud{display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px}
+.hud .hearts{color:var(--no);letter-spacing:2px}
+.story{font-size:17px;background:var(--soft);border-radius:16px;padding:16px 18px}
+.vitals{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.vitals span{background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.match .col{display:grid;gap:8px;align-content:start}
+.match .opt.sel{border-color:var(--c2);background:color-mix(in srgb,var(--c2) 14%,var(--bg))}
+.match .opt.done{opacity:.45}
+.result{text-align:center;padding:24px;border-radius:20px;background:var(--soft)}
+.result .big{font-family:var(--hfont);font-size:clamp(44px,9vw,72px);line-height:1;color:var(--c1)}
+.ecgbox{background:#0b1a1c;border-radius:14px;padding:8px;margin:10px 0;background-image:linear-gradient(rgba(56,214,196,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(56,214,196,.12) 1px,transparent 1px);background-size:20px 20px}
+.ecg{display:block;width:100%;height:110px}
+.ecg path{fill:none;stroke:#3fe0c5;stroke-width:2;vector-effect:non-scaling-stroke}
+.flash{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.fc{min-height:120px;border-radius:16px;border:2px solid var(--line);background:var(--soft);color:var(--ink);padding:16px;text-align:left}
+.fc b{display:block;font-size:15px;color:var(--muted);font-weight:400}
+.fc strong{display:block;font-size:22px;font-family:var(--hfont);margin-top:6px}
+.fc.on{background:var(--c1);color:#fff;border-color:var(--c1)}.fc.on b{color:#fff}
+.press{width:min(100%,280px);aspect-ratio:1;border-radius:50%;border:0;background:var(--c1);color:#fff;font-size:28px;font-weight:800;font-family:var(--hfont);box-shadow:0 10px 0 color-mix(in srgb,var(--c1) 60%,#000);margin:10px auto;display:block;touch-action:manipulation;user-select:none}
+.press:active{transform:translateY(8px);box-shadow:0 2px 0 color-mix(in srgb,var(--c1) 60%,#000)}
+.press.breath{background:var(--c2);box-shadow:0 10px 0 color-mix(in srgb,var(--c2) 60%,#000)}
+.gauge{position:relative;height:22px;border-radius:12px;background:linear-gradient(90deg,var(--no) 0 33%,var(--ok) 33% 67%,var(--c3) 67% 100%);margin:16px 0 4px}
+.gauge i{position:absolute;top:-6px;width:6px;height:34px;border-radius:3px;background:var(--ink);transition:left .2s;left:0}
+.glab{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.rate{text-align:center;font-family:var(--hfont);font-size:40px;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer a{word-break:break-all}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;font-weight:700;color:var(--muted)}.stack td:empty{display:none}.press{width:min(100%,230px)}.match{gap:6px}.opt{font-size:15px;padding:10px 12px}}
+
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(34px,5.4vw,54px);font-stretch:112%;font-weight:800;margin:4px 0 12px}
+.hero p{font-size:17px;max-width:32em}
+.hero .tag{color:var(--c1);font-weight:700;font-size:15px}
+.hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hero .chips a{border:2px solid var(--c1);color:var(--c1);border-radius:10px;padding:7px 12px;font-weight:700;text-decoration:none;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.mon{background:#0a1214;border-radius:22px;padding:16px;border:10px solid #2a3437;box-shadow:0 18px 40px rgba(0,0,0,.25);color:#e9f1f1}
+.mon .top{display:flex;justify-content:space-between;font-family:Archivo,sans-serif;font-size:13px;color:#8fb0b0}
+.mon .alarm{background:#d1283a;color:#fff;border-radius:6px;padding:2px 10px;font-weight:800;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.mon .ecgwrap{position:relative;height:130px;margin:10px 0;overflow:hidden;border-bottom:1px solid #1f2d30}
+.mon .ecgwrap svg{position:absolute;inset:0;width:200%;height:100%;animation:sweep 6s linear infinite}
+@keyframes sweep{to{transform:translateX(-50%)}}
+.mon .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-family:Archivo,sans-serif}
+.mon .nums div{border-left:3px solid currentColor;padding-left:10px}
+.mon .nums small{display:block;font-size:12px;opacity:.8}
+.mon .nums b{font-size:clamp(26px,4vw,40px);font-weight:800;font-stretch:115%;line-height:1}
+.mon .cap{font-size:13px;color:#8fb0b0;margin-top:10px}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}}
+</style>
+<header class="topbar"><a href="#home"><b>Code Blue 訓練室</b></a><span class="call">院內急救 依單位代碼</span></header>
+<section class="hero band"><div class="wrap">
+<div>
+<span class="tag">護理學員・新進護理師 進階急救自學版</span>
+<h1>Code Blue 訓練室</h1>
+<p>ACLS 心停止與心律處置、急救用藥、氧氣與插管、呼吸器模式，加上 COPD、敗血性休克、呼吸衰竭與意識改變的床邊照護。每個模組都有講義、情境闖關與測驗，依 2025 年 AHA 指引與 2026 年 Surviving Sepsis Campaign 指引編寫。</p>
+<div class="chips"><a href="#acls">ACLS</a><a href="#drugs">急救用藥</a><a href="#o2">氧氣・插管</a><a href="#vent">呼吸器</a><a href="#dz">重症照護</a></div>
+</div>
+<div class="mon" role="img" aria-label="生理監視器顯示心室顫動與警報">
+<div class="top"><span>BED 07 · ICU</span><span class="alarm">VF · CODE BLUE</span></div>
+<div class="ecgwrap"><svg id="heroecg" viewBox="0 0 1200 130" preserveAspectRatio="none"><path fill="none" stroke="#3fe0c5" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div>
+<div class="nums"><div style="color:#3fe0c5"><small>HR</small><b>---</b></div><div style="color:#8fb7ff"><small>SpO₂ %</small><b>--</b></div><div style="color:#ffd166"><small>ETCO₂ mmHg</small><b>12</b></div></div>
+<div class="cap">ETCO₂ 12 mmHg：CPR 進行中。若低於 10 mmHg，先檢查壓胸深度、速率與回彈。</div>
+</div>
+</div></section>
+<main id="app"></main>
+<footer class="band"><div class="wrap">
+<p><b>重要提醒：</b>本網站為教學練習用，不能取代 ACLS 正式課程、單位標準作業與醫囑。藥物劑量與設定請以院內規範、最新指引與醫師處方為準。</p>
+<p>內容依據：2025 American Heart Association Guidelines for CPR and ECC（含成人心停止、心搏過緩、心停止後照護演算法）；Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2026。學習進度只存在你這台裝置的瀏覽器。</p>
+</div></footer>
+<script>
+const SITE={key:'codeblue-nurse-v1',boardTitle:'急救車抽屜：五個訓練模組',mockN:20};
+{const p=document.querySelector('#heroecg path');if(p){let d='';const T=2*Math.PI/600;for(let x=0;x<=1200;x+=3){const y=16*Math.sin(37*T*x)+10*Math.sin(71*T*x+1.3)+9*Math.sin(9*T*x+.4)*Math.sin(3*T*x);d+=(x?'L':'M')+x+' '+(65-y).toFixed(1)}p.setAttribute('d',d)}}
+const I={
+pulse:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-5 4 11 3-8 2 2h5"/></svg>',
+syringe:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="m18 2 4 4M16 4l4 4M19 5l-9.5 9.5M14 6 5 15l-1 5 5-1 9-9M8 11l2 2M11 8l2 2M3 21l2-2"/></svg>',
+lung:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8M12 11c-1.5 1-3 1-4-1M12 11c1.5 1 3 1 4-1"/><path d="M8 8C5 8 3 13 3 17c0 2 1 3 3 3s3-1 3-3V9M16 8c3 0 5 5 5 9 0 2-1 3-3 3s-3-1-3-3V9"/></svg>',
+vent:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M6 12l3-4 3 4 3-4 3 4M8 20h8M12 16v4"/></svg>',
+brain:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg>'};
+
+const MODS=[
+{id:'acls',name:'ACLS 心停止與心律',sub:'高品質 CPR、可電擊／不可電擊、H&T、ROSC 後照護',c:'#0b5d63',ic:I.pulse,
+hand:`<h3>高品質 CPR（成人）</h3><ul><li>速率 <b>100–120 下/分</b>，深度 <b>至少 5 公分</b>（不超過 6 公分），每下完全回彈。</li><li>中斷盡量少於 10 秒，每 2 分鐘輪換壓胸者並檢查心律。</li><li>未建立高級呼吸道：<b>30:2</b>；已插管或聲門上呼吸道：<b>每 6 秒給 1 次通氣（10 次/分）</b>，壓胸不中斷。</li><li>避免過度通氣：給氣只要看到胸部起伏。</li><li>波形 ETCO₂：<b>&lt;10 mmHg</b> 表示 CPR 品質不足；突然上升到 35–40 mmHg 以上，可能已恢復自發循環（ROSC）。</li></ul>
+<h3>成人心停止演算法</h3><div class="scroll"><table class="stack"><thead><tr><th>路徑</th><th>心律</th><th>重點處置</th></tr></thead><tbody>
+<tr><td>可電擊</td><td>VF、無脈性 VT</td><td>盡快電擊（雙相依廠商建議 120–200 J，不確定用最大能量；單相 360 J）→ CPR 2 分鐘、建立 IV（優先）或 IO → 再電擊 → CPR＋<b>Epinephrine 1 mg</b>，每 3–5 分鐘 → 再電擊 → CPR＋<b>Amiodarone 300 mg</b>（第二劑 150 mg）或 <b>Lidocaine 1–1.5 mg/kg</b>（第二劑 0.5–0.75 mg/kg）</td></tr>
+<tr><td>不可電擊</td><td>Asystole、PEA</td><td>CPR 不中斷，<b>盡早給 Epinephrine 1 mg</b>，每 3–5 分鐘；每 2 分鐘檢查心律；積極找可逆原因</td></tr></tbody></table></div>
+<div class="key"><b>2025 指引重點：</b>給藥途徑以周邊靜脈（IV）優先，失敗才改 IO；可電擊心律在初次電擊失敗後才給 Epinephrine；雙重序列電擊（DSED）與向量改變電擊仍屬「效益未確立」。</div>
+<h3>可逆原因 H's &amp; T's</h3><div class="scroll"><table><tr><th>H</th><th>T</th></tr><tr><td>Hypovolemia 低血容</td><td>Tension pneumothorax 張力性氣胸</td></tr><tr><td>Hypoxia 缺氧</td><td>Tamponade 心包填塞</td></tr><tr><td>Hydrogen ion 酸中毒</td><td>Toxins 中毒</td></tr><tr><td>Hypo-/Hyperkalemia 鉀離子異常</td><td>Thrombosis, pulmonary 肺栓塞</td></tr><tr><td>Hypothermia 低體溫</td><td>Thrombosis, coronary 心肌梗塞</td></tr></table></div>
+<h3>有脈搏的心律不整</h3><ul><li><b>心搏過緩合併症狀</b>（低血壓、意識改變、休克、胸痛、心衰竭）：Atropine 1 mg IV，每 3–5 分鐘，總量上限 3 mg；無效 → 經皮節律器，或 Dopamine 5–20 mcg/kg/min、Epinephrine 2–10 mcg/min 輸注。</li><li><b>心搏過速不穩定</b>：同步心臟整流（synchronized cardioversion），清醒病人先鎮靜。</li><li><b>穩定、窄 QRS、規則</b>（如 SVT）：迷走神經刺激 → Adenosine 6 mg 快速推注＋20 mL 生理食鹽水沖洗 → 無效給 12 mg。</li><li><b>穩定、寬 QRS</b>：考慮 Amiodarone 150 mg 於 10 分鐘內輸注，並請專家會診。</li><li><b>Torsades de pointes</b>：Magnesium sulfate 1–2 g IV。</li></ul>
+<h3>ROSC 後照護</h3><ul><li>SpO₂ 維持 <b>92–98%</b>，PaCO₂ 35–45 mmHg，避免過度通氣。</li><li>避免低血壓：收縮壓 ≥90 mmHg、<b>MAP ≥65 mmHg</b>。</li><li>盡快做 12 導程心電圖，STEMI 考慮緊急心導管。</li><li>無法遵從指令者：選定 <b>32–37.5°C</b> 之間一個溫度並維持至少 36 小時，並避免發燒。</li><li>血糖避免 &lt;70 或 &gt;180 mg/dL。</li></ul>`,
+games:[
+{type:'pick',title:'心律辨識＋第一步處置',desc:'看監視器波形，選出心律與處置',intro:'病人無反應時你看到以下波形。先判斷，再想下一步。',items:[
+{ecg:'vf',q:'病人無反應、無脈搏。這是什麼心律？第一步？',o:['心室顫動（VF）→ 立即電擊','Asystole → Epinephrine','竇性心律 → 觀察','SVT → Adenosine'],a:0,e:'VF 是可電擊心律，越早電擊存活率越高，電擊後立刻接 CPR。'},
+{ecg:'asys',q:'病人無反應、無脈搏，波形近乎一條線。處置？',o:['電擊 200 J','CPR＋盡早 Epinephrine 1 mg，檢查導線與增益','Atropine 1 mg','同步整流'],a:1,e:'Asystole 不可電擊。確認導線連接、提高增益、換導程確認不是細 VF。'},
+{ecg:'vt',q:'規則寬 QRS、心跳約 180 下，病人無脈搏。這是？',o:['無脈性 VT → 電擊','穩定 VT → Amiodarone 150 mg','SVT → 迷走神經刺激','PEA → Epinephrine'],a:0,e:'無脈性 VT 與 VF 同屬可電擊路徑。若有脈搏，才依穩定與否選擇同步整流或藥物。'},
+{ecg:'pea',q:'監視器顯示規則竇性波形，但摸不到頸動脈脈搏。這是？',o:['正常，不用處理','PEA：CPR＋Epinephrine，找 H&T','VF：電擊','心搏過緩：Atropine'],a:1,e:'有電氣活動但無脈搏＝PEA，不可電擊，重點在高品質 CPR 與可逆原因。'},
+{ecg:'svt',q:'病人清醒、血壓 118/72，心跳 190 下、窄 QRS 規則。第一步？',o:['立即電擊','迷走神經刺激，無效給 Adenosine 6 mg 快速推注','Atropine 1 mg','開始 CPR'],a:1,e:'穩定 SVT：迷走神經刺激 → Adenosine 6 mg → 12 mg。'},
+{ecg:'tdp',q:'無脈搏，QRS 振幅忽大忽小、繞著基線扭轉。除了電擊，應準備哪個藥？',o:['Magnesium sulfate 1–2 g','Adenosine 6 mg','Atropine 1 mg','Calcium chloride'],a:0,e:'Torsades de pointes：依可電擊路徑電擊，並給硫酸鎂。'},
+{ecg:'brady',q:'心跳 36 下，病人頭暈、血壓 78/40、冒冷汗。首選？',o:['觀察','Atropine 1 mg IV，必要時重複，上限 3 mg','Adenosine 6 mg','Amiodarone 300 mg'],a:1,e:'有症狀心搏過緩先給 Atropine；無效改經皮節律器或 Dopamine／Epinephrine 輸注。'}]},
+{type:'order',title:'VF 急救流程排序',desc:'把可電擊路徑排成正確順序',intro:'病房病人突然倒下，監視器顯示 VF。請排出前 8 步。',steps:['確認無反應、無呼吸或喘息、無脈搏（≤10 秒），呼叫 Code Blue','立即開始高品質 CPR，接上監視器／去顫器','確認 VF，第 1 次電擊','立刻接 CPR 2 分鐘，建立 IV（優先）或 IO','檢查心律仍為 VF，第 2 次電擊','CPR 2 分鐘，給 Epinephrine 1 mg（之後每 3–5 分鐘），考慮高級呼吸道與 ETCO₂','檢查心律仍為 VF，第 3 次電擊','CPR 2 分鐘，給 Amiodarone 300 mg 或 Lidocaine，並治療可逆原因'],e:'<br>電擊後不要先摸脈搏，立刻接壓胸；每 2 分鐘才做心律檢查。'},
+{type:'scen',title:'Code Blue 實戰：7 床的 VF',desc:'你是第一位到場的護理師，帶領團隊到 ROSC',nodes:{
+start:{ecg:'vf',v:'<span>68 歲男性</span><span>AMI 住院第 2 天</span><span>SpO₂ 無波形</span>',t:'你巡房時發現 7 床病人無反應，監視器出現上方波形。你的第一個動作？',c:[
+{t:'10 秒內確認無呼吸、無脈搏，呼叫 Code Blue，立即開始壓胸',ok:1,n:'s2',f:'辨識心停止後立即壓胸並啟動急救系統。'},
+{t:'先打電話給主治醫師問處置',f:'延誤 CPR 與電擊。先呼叫急救團隊並開始壓胸。'},
+{t:'先幫病人抽血送急件電解質',f:'心停止當下優先 CPR 與電擊，檢驗可在流程中進行。'}]},
+s2:{ecg:'vf',t:'同事推來急救車，去顫器貼片已貼上，確認仍為 VF。下一步？',c:[
+{t:'喊「大家離開」，確認無人接觸後電擊，立刻恢復壓胸',ok:1,n:'s3',f:'電擊後立即壓胸 2 分鐘，不先檢查脈搏。'},
+{t:'先給 Epinephrine 1 mg 再電擊',f:'可電擊心律優先電擊；Epinephrine 在初次電擊失敗後才給。'},
+{t:'先插管再電擊',f:'插管不應延誤電擊與壓胸。'}]},
+s3:{ecg:'vf',v:'<span>第 2 次電擊後</span><span>IV 已建立</span>',t:'第 2 次電擊後持續 CPR，周邊 IV 已建立。醫師請你準備藥物。',c:[
+{t:'Epinephrine 1 mg IV push，接著 20 mL 生理食鹽水沖洗並抬高手臂',ok:1,n:'s4',f:'周邊給藥後沖洗並抬高肢體，加速藥物進入中央循環。'},
+{t:'Atropine 1 mg',f:'Atropine 不用於心停止。'},
+{t:'Adenosine 6 mg',f:'Adenosine 用於有脈搏的穩定窄 QRS 心搏過速。'}]},
+s4:{ecg:'vf',v:'<span>ETCO₂ 8 mmHg</span><span>已插管</span>',t:'病人已插管，ETCO₂ 只有 8 mmHg。你注意到壓胸者已經做了 3 分鐘、速度變慢。怎麼做？',c:[
+{t:'立即換人壓胸，提醒深度 5–6 公分、速率 100–120，通氣每 6 秒 1 次',ok:1,n:'s5',f:'ETCO₂ <10 mmHg 代表 CPR 品質不足，疲勞是常見原因。'},
+{t:'加快通氣到每分鐘 30 次提高 ETCO₂',f:'過度通氣會增加胸內壓、減少回心血量。'},
+{t:'ETCO₂ 低代表沒救了，建議停止急救',f:'低 ETCO₂ 應先改善 CPR 品質，不能單獨作為終止依據。'}]},
+s5:{ecg:'vf',v:'<span>第 3 次電擊後</span><span>ETCO₂ 18 mmHg</span>',t:'第 3 次電擊後仍是 VF。這一輪 CPR 要給什麼？',c:[
+{t:'Amiodarone 300 mg IV（或 Lidocaine 1–1.5 mg/kg），同時討論 H&T',ok:1,n:'s6',f:'抗心律不整藥在第 3 次電擊後給予。病人有 AMI，冠狀動脈栓塞是重要可逆原因。'},
+{t:'再追加 Epinephrine，距離上一劑才 1 分鐘',f:'Epinephrine 間隔 3–5 分鐘。'},
+{t:'Calcium chloride 常規使用',f:'鈣劑不建議常規用於心停止，只在高血鉀等特定情況使用。'}]},
+s6:{ecg:'nsr',v:'<span>ETCO₂ 突升至 42</span><span>頸動脈可觸及</span>',t:'下一次心律檢查出現規則波形，ETCO₂ 突然升到 42 mmHg，摸得到脈搏，但病人仍無法遵從指令。ROSC 後優先？',c:[
+{t:'維持 SpO₂ 92–98%、MAP ≥65，做 12 導程心電圖，準備溫度控制',ok:1,n:'end',f:'ROSC 後避免缺氧與高氧、避免低血壓，找出病因（STEMI → 心導管）。'},
+{t:'把 FiO₂ 維持 100%，SpO₂ 越高越好',f:'高氧也有害，應調整到 SpO₂ 92–98%。'},
+{t:'病人回來了，可以撤除監視器',f:'ROSC 後是高度不穩定期，需要加護照護。'}]},
+end:{end:1,ecg:'nsr',t:'病人轉入 CCU，12 導程顯示 STEMI，接受緊急心導管。<b>回顧：</b>立即 CPR → 早電擊 → 第 2 次電擊後 Epinephrine → 監測 ETCO₂ 改善 CPR 品質 → 第 3 次電擊後 Amiodarone → ROSC 後照護。'}}}
+]},
+{id:'drugs',name:'急救常用藥物',sub:'劑量、適應症與給藥護理重點',c:'#3a4fb0',ic:I.syringe,
+hand:`<h3>心停止與心律不整藥物</h3><div class="scroll"><table class="stack"><thead><tr><th>藥物</th><th>主要適應症</th><th>成人劑量（依醫囑）</th><th>護理重點</th></tr></thead><tbody>
+<tr><td>Epinephrine</td><td>心停止；有症狀心搏過緩；嚴重過敏</td><td>心停止 1 mg IV/IO q3–5 min；輸注 2–10 mcg/min；過敏 0.3–0.5 mg IM（1 mg/mL）</td><td>周邊推注後 20 mL NS 沖洗並抬高手臂；注意濃度別拿錯</td></tr>
+<tr><td>Amiodarone</td><td>VF/pVT；穩定寬 QRS 心搏過速</td><td>心停止 300 mg → 150 mg；有脈搏 150 mg 於 10 分鐘</td><td>低血壓、心搏過緩；監測 QT</td></tr>
+<tr><td>Lidocaine</td><td>VF/pVT（Amiodarone 替代）</td><td>1–1.5 mg/kg → 0.5–0.75 mg/kg</td><td>神經毒性：口周麻木、抽搐</td></tr>
+<tr><td>Atropine</td><td>有症狀心搏過緩</td><td>1 mg IV q3–5 min，總量 ≤3 mg</td><td>不用於 asystole；心臟移植病人無效</td></tr>
+<tr><td>Adenosine</td><td>穩定、規則窄 QRS 心搏過速</td><td>6 mg 快速推注 → 12 mg</td><td>選近心端靜脈（肘前），雙針筒「推藥＋20 mL NS」同時快推；先告知病人可能短暫胸悶、心跳停頓；全程記錄 ECG</td></tr>
+<tr><td>Dopamine</td><td>心搏過緩、低血壓</td><td>5–20 mcg/kg/min</td><td>外滲會組織壞死，優先中心靜脈</td></tr>
+<tr><td>Magnesium sulfate</td><td>Torsades de pointes；低血鎂</td><td>1–2 g IV</td><td>低血壓、呼吸抑制、深部腱反射消失</td></tr></tbody></table></div>
+<h3>特定情況才用</h3><div class="scroll"><table class="stack"><thead><tr><th>藥物</th><th>使用時機</th><th>劑量</th><th>護理重點</th></tr></thead><tbody>
+<tr><td>Sodium bicarbonate</td><td>高血鉀、三環抗憂鬱劑中毒；<b>不常規</b>用於心停止</td><td>1 mEq/kg</td><td>不可與鈣劑或兒茶酚胺同一管路未沖洗</td></tr>
+<tr><td>Calcium chloride 10%</td><td>高血鉀、鈣離子阻斷劑中毒；<b>不常規</b>使用</td><td>500–1000 mg（5–10 mL）</td><td>強刺激性，外滲易壞死</td></tr>
+<tr><td>Naloxone</td><td>疑似鴉片類過量</td><td>0.4–2 mg IV，可重複</td><td>心停止時不可因等待給藥而延遲 CPR；藥效可能比鴉片短，需持續觀察</td></tr>
+<tr><td>Dextrose 50%</td><td>低血糖（&lt;70 mg/dL）</td><td>25 g（50 mL）IV</td><td>高張刺激，確認管路通暢；15 分鐘後再測血糖</td></tr>
+<tr><td>Norepinephrine</td><td>敗血性休克第一線升壓劑</td><td>依醫囑滴定，維持 MAP ≥65</td><td>優先中心靜脈；外滲處理依院內規範</td></tr></tbody></table></div>
+<div class="key"><b>急救給藥護理通則：</b>閉環溝通（複誦藥名、劑量、途徑）→ 推注後註記時間 → 周邊給藥以 20 mL NS 沖洗並抬高肢體 → 由記錄者提醒下一劑時間（Epinephrine 每 3–5 分鐘）。</div>`,
+games:[
+{type:'match',title:'藥物 ↔ 劑量配對',desc:'左邊藥名，右邊心停止或急救劑量',intro:'先點左欄藥物，再點右欄正確劑量。',h:['藥物','成人劑量'],pairs:[['Epinephrine（心停止）','1 mg IV/IO，每 3–5 分鐘'],['Amiodarone（VF 第一劑）','300 mg IV/IO 推注'],['Atropine（心搏過緩）','1 mg IV，總量上限 3 mg'],['Adenosine（SVT 第一劑）','6 mg 快速推注＋NS 沖洗'],['Lidocaine（VF 第一劑）','1–1.5 mg/kg IV'],['Magnesium sulfate（Torsades）','1–2 g IV'],['Dopamine（心搏過緩輸注）','5–20 mcg/kg/min']]},
+{type:'match',title:'藥物 ↔ 適應症配對',desc:'什麼情況用什麼藥',intro:'先點左欄臨床情境，再點右欄最適合的藥物。',h:['情境','藥物'],pairs:[['規則窄 QRS 心搏過速、血壓穩定','Adenosine'],['敗血性休克補液後 MAP 仍 <65','Norepinephrine'],['疑似鴉片類過量、呼吸抑制','Naloxone'],['高血鉀心電圖出現高尖 T 波與寬 QRS','Calcium chloride'],['血糖 42 mg/dL、意識模糊','Dextrose 50%'],['有症狀心搏過緩','Atropine'],['VF 第 3 次電擊後仍持續','Amiodarone']]},
+{type:'pick',title:'給藥護理判斷',desc:'急救現場的給藥細節',intro:'選出最正確的護理措施。',items:[
+{q:'經周邊 IV 推注 Epinephrine 後，最重要的接續動作是？',o:['等待 5 分鐘再推下一個藥','以 20 mL 生理食鹽水快速沖洗並抬高該肢體 10–20 秒','把點滴調到最慢','按摩注射部位'],a:1,e:'周邊給藥要靠沖洗與抬高把藥送進中央循環。'},
+{q:'推注 Adenosine 時，下列何者正確？',o:['在手背小靜脈慢慢推 1 分鐘','選肘前靜脈，藥物與 20 mL NS 快速連續推注','稀釋在 100 mL 中滴注','和 Amiodarone 一起推'],a:1,e:'Adenosine 半衰期不到 10 秒，必須近心端快速推注並立刻沖洗。'},
+{q:'病人推完 Adenosine 後監視器出現約 4 秒的停頓，病人說胸口很悶。你應該？',o:['立刻開始 CPR','向病人說明這是預期的短暫反應，持續監測並記錄','馬上給 Atropine','停止所有治療'],a:1,e:'短暫心搏停止與胸悶是 Adenosine 的預期作用，給藥前就應先告知病人。'},
+{q:'急救時醫師口頭醫囑「Amiodarone 300」，你應該？',o:['直接拿藥推','複誦「Amiodarone 300 mg IV push」，確認後給藥並回報完成','等書面醫囑','推 150 mg 比較安全'],a:1,e:'閉環溝通：複誦藥名、劑量、途徑，給完回報並記錄時間。'},
+{q:'心停止中常規給予 Sodium bicarbonate 是否建議？',o:['建議，每 10 分鐘給一次','不建議常規使用，僅用於高血鉀或三環抗憂鬱劑中毒等特定情況','只要 pH<7.35 就給','建議和 Epinephrine 同一管路一起推'],a:1,e:'常規使用沒有好處，還可能造成高鈉、二氧化碳上升；且會使兒茶酚胺失活。'}]}
+]},
+{id:'o2',name:'氧氣與插管治療',sub:'選對給氧裝置、協助插管、確認位置與 DOPE',c:'#c2410c',ic:I.lung,
+hand:`<h3>給氧裝置比較</h3><div class="scroll"><table class="stack"><thead><tr><th>裝置</th><th>流量</th><th>FiO₂ 約</th><th>適用與注意</th></tr></thead><tbody>
+<tr><td>鼻導管</td><td>1–6 L/min</td><td>24–44%（每增加 1 L 約 +4%）</td><td>輕度缺氧；超過 4 L 建議加濕</td></tr>
+<tr><td>簡單面罩</td><td>5–10 L/min</td><td>35–55%</td><td>流量至少 5 L，避免 CO₂ 重吸</td></tr>
+<tr><td>Venturi 面罩</td><td>依色碼接頭設定</td><td>24–50%（精準）</td><td><b>COPD 等 CO₂ 滯留者首選</b></td></tr>
+<tr><td>非再吸入型面罩（NRM）</td><td>10–15 L/min</td><td>60–90%</td><td>儲氣袋需保持鼓起；短期急救用</td></tr>
+<tr><td>高流量鼻導管（HFNC）</td><td>最高約 60 L/min</td><td>21–100%</td><td>加溫加濕、輕微 PEEP 效果、沖洗死腔；第一型呼吸衰竭常用</td></tr>
+<tr><td>非侵襲性正壓（BiPAP）</td><td>IPAP／EPAP</td><td>21–100%</td><td>COPD 急性惡化合併高碳酸酸中毒、急性肺水腫</td></tr></tbody></table></div>
+<div class="key"><b>目標血氧：</b>一般病人 SpO₂ 92–96%（ROSC 後 92–98%）；COPD 等有 CO₂ 滯留風險者 <b>88–92%</b>。</div>
+<h3>何時要插管？</h3><ul><li>無法保護呼吸道（如 GCS ≤8、無咳嗽／吞嚥反射）。</li><li>給氧或非侵襲性通氣後仍無法維持氧合或通氣。</li><li>預期病程會惡化（如呼吸道燒傷、嚴重休克）。</li></ul>
+<h3>護理協助插管：SOAP-ME</h3><ul><li><b>S</b>uction：抽吸設備開好、硬式抽吸管就位。</li><li><b>O</b>xygen：插管前以 100% 氧氣預充氧約 3 分鐘（NRM 或 BVM）。</li><li><b>A</b>irway：喉頭鏡、管徑合適的氣管內管（成人女性常用 7.0–7.5、男性 7.5–8.0）、管芯、10 mL 空針、困難呼吸道備案。</li><li><b>P</b>harmacology：鎮靜劑（如 Etomidate、Ketamine）＋肌肉鬆弛劑（如 Succinylcholine、Rocuronium），依醫囑。</li><li><b>M</b>onitoring：SpO₂、血壓、心電圖、<b>波形 ETCO₂</b>。</li><li><b>E</b>quipment：BVM、呼吸器、固定器、牙墊。</li></ul>
+<h3>確認管路位置</h3><ul><li><b>波形 ETCO₂ 是最可靠的確認方式</b>，持續出現方波。</li><li>聽診：兩側呼吸音對稱、上腹部無咕嚕聲；觀察兩側胸部起伏。</li><li>記錄門齒或嘴角刻度（成人常見女性約 21 cm、男性約 23 cm），胸部 X 光確認管尖在隆突上方約 2–4 公分。</li><li>氣囊壓力維持 <b>20–30 cmH₂O</b>。</li></ul>
+<h3>插管病人突然惡化：DOPE</h3><ul><li><b>D</b>isplacement 管路移位（滑脫或進入右主支氣管）</li><li><b>O</b>bstruction 痰液或血塊阻塞、咬管</li><li><b>P</b>neumothorax 氣胸</li><li><b>E</b>quipment failure 呼吸器或氧氣故障</li></ul>
+<div class="warn">先把病人從呼吸器移下，以 BVM 接 100% 氧氣手動給氣，同時逐項排除 DOPE 並呼叫醫師與呼吸治療師。</div>
+<h3>氣管內抽吸</h3><ul><li>抽吸前後給予高濃度氧氣，無菌技術。</li><li>每次抽吸 ≤10–15 秒，成人負壓約 100–150 mmHg，退出時才間歇抽吸並旋轉。</li><li>觀察 SpO₂、心律（迷走神經反射可致心搏過緩）。</li></ul>`,
+games:[
+{type:'pick',title:'選對給氧裝置',desc:'依病人狀況選擇最適合的氧療',intro:'讀完病人資料，選出最適合的給氧方式。',items:[
+{v:'<span>COPD</span><span>SpO₂ 84%</span><span>PaCO₂ 58</span>',q:'COPD 急性惡化，意識清楚，需要精準的低濃度給氧。',o:['NRM 15 L/min','Venturi 面罩 28%','鼻導管 6 L/min','不給氧'],a:1,e:'Venturi 能提供精準 FiO₂，目標 SpO₂ 88–92%，避免 CO₂ 滯留惡化。'},
+{v:'<span>車禍外傷</span><span>SpO₂ 82%</span><span>RR 32</span>',q:'急診外傷病人嚴重缺氧，準備進一步處置前需要最高濃度給氧。',o:['鼻導管 3 L/min','簡單面罩 5 L/min','非再吸入型面罩 15 L/min','Venturi 24%'],a:2,e:'NRM 在 10–15 L/min、儲氣袋鼓起時可給 60–90% 氧氣。'},
+{v:'<span>術後第 1 天</span><span>SpO₂ 91%</span><span>RR 18</span>',q:'術後病人輕度缺氧，意識清楚，呼吸平順。',o:['鼻導管 2 L/min','NRM 15 L/min','立即插管','BiPAP'],a:0,e:'輕度缺氧以鼻導管低流量即可，調整到 SpO₂ 92–96%。'},
+{v:'<span>肺炎</span><span>SpO₂ 88%（NRM）</span><span>PaCO₂ 34</span>',q:'肺炎病人使用 NRM 仍缺氧、呼吸費力，PaCO₂ 正常，意識清楚。下一步較適合？',o:['改鼻導管','高流量鼻導管（HFNC）','降低氧氣','Venturi 24%'],a:1,e:'第一型（低血氧）呼吸衰竭可考慮 HFNC，並密切評估是否需插管。'},
+{v:'<span>COPD</span><span>pH 7.28</span><span>PaCO₂ 68</span>',q:'COPD 病人高碳酸酸中毒、呼吸肌疲乏，但能保護呼吸道且配合。',o:['非侵襲性正壓通氣（BiPAP）','NRM 15 L','鼻導管 6 L','只給支氣管擴張劑'],a:0,e:'pH <7.35 且 PaCO₂ >45 的 COPD 急性惡化，BiPAP 可降低插管率與死亡率。'}]},
+{type:'order',title:'協助插管流程',desc:'護理師的插管前中後步驟',intro:'醫師決定為呼吸衰竭病人插管，請排出護理協助的正確順序。',steps:['依 SOAP-ME 備妥抽吸、氧氣、呼吸道用物、藥物、監測與設備','向病人說明並擺位（耳朵與胸骨切跡同高）','100% 氧氣預充氧約 3 分鐘','依醫囑給鎮靜劑，接著給肌肉鬆弛劑','醫師置管後打氣囊，以波形 ETCO₂ 確認位置','聽診兩側呼吸音與上腹部，觀察胸部起伏','記錄刻度並固定管路、放牙墊，接上呼吸器','安排胸部 X 光，量氣囊壓 20–30 cmH₂O'],e:'<br>波形 ETCO₂ 是確認氣管內管位置最可靠的方法。'},
+{type:'sort',title:'DOPE 快速分類',desc:'插管病人惡化，原因屬於哪一類？',intro:'每個情況屬於 DOPE 的哪一項？',bins:['D 移位','O 阻塞','P 氣胸','E 設備故障'],items:[
+{t:'翻身後嘴角刻度由 22 cm 變成 26 cm，左側呼吸音消失',b:0,e:'管子往下滑入右主支氣管，左肺無通氣。'},
+{t:'抽吸管放不進去，氣道壓力警報一直響',b:1,e:'可能是痰栓或管路扭折，嘗試抽吸、檢查管路。'},
+{t:'右側呼吸音消失、氣管偏向左側、血壓下降',b:2,e:'張力性氣胸，需緊急減壓。'},
+{t:'氧氣管線從牆上接頭鬆脫',b:3,e:'設備問題，立即改 BVM 接氧氣鋼瓶。'},
+{t:'病人躁動咬住氣管內管',b:1,e:'咬管造成阻塞，放置牙墊並評估鎮靜。'},
+{t:'病人自拔管，管子在嘴邊',b:0,e:'非計畫性拔管，BVM 給氧並準備再插管。'},
+{t:'呼吸器螢幕當機、沒有送氣',b:3,e:'馬上手動給氣，請呼吸治療師更換機器。'}]}
+]},
+{id:'vent',name:'呼吸器模式與警報',sub:'看懂模式、設定與高低壓警報處理',c:'#6d28d9',ic:I.vent,
+hand:`<h3>常見模式</h3><div class="scroll"><table class="stack"><thead><tr><th>模式</th><th>設定什麼</th><th>特點</th><th>適用</th></tr></thead><tbody>
+<tr><td>A/C 容積控制（VC-AC）</td><td>潮氣量 Vt、呼吸次數、FiO₂、PEEP</td><td>每一口（機器或病人觸發）都給足設定 Vt；氣道壓力會隨順應性變化</td><td>插管初期、需完全支持</td></tr>
+<tr><td>A/C 壓力控制（PC-AC）</td><td>吸氣壓力、吸氣時間、呼吸次數</td><td>壓力固定，Vt 隨肺順應性變化，要監測 Vt 與分鐘通氣量</td><td>肺順應性差、需限制壓力</td></tr>
+<tr><td>PRVC</td><td>目標 Vt</td><td>機器自動調整壓力達到目標 Vt，兼顧容積與壓力</td><td>常用的初始模式之一</td></tr>
+<tr><td>SIMV（＋PS）</td><td>強制呼吸次數＋壓力支持</td><td>強制呼吸之間允許自發呼吸</td><td>過渡期</td></tr>
+<tr><td>PSV 壓力支持</td><td>壓力支持值、PEEP</td><td>每口都由病人觸發，需有自發呼吸驅動；有窒息備援</td><td>脫離呼吸器訓練</td></tr>
+<tr><td>CPAP</td><td>持續正壓</td><td>全自發呼吸，維持肺泡張開</td><td>脫離試驗、評估自主呼吸</td></tr></tbody></table></div>
+<h3>常見初始設定（依醫囑）</h3><ul><li>Vt <b>6–8 mL/kg 理想體重</b>（ARDS 以 6 mL/kg 為目標）。</li><li>呼吸次數 12–20 次/分，I:E 約 1:2。</li><li>PEEP 起始約 5 cmH₂O；FiO₂ 先高再調降至 SpO₂ 92–96%。</li><li>高原壓（Pplat）<b>≤30 cmH₂O</b>，驅動壓（Pplat − PEEP）盡量 ≤15。</li></ul>
+<h3>警報處理</h3><div class="scroll"><table class="stack"><thead><tr><th>警報</th><th>常見原因</th><th>處理</th></tr></thead><tbody>
+<tr><td>高壓警報</td><td>痰多、咬管、咳嗽或人機不協調、管路扭折或積水、支氣管痙攣、氣胸、肺順應性下降</td><td>聽診、抽痰、放牙墊、檢查管路、評估鎮靜止痛、支氣管擴張劑；疑氣胸立即通知</td></tr>
+<tr><td>低壓／低潮氣量警報</td><td>管路脫落、氣囊漏氣、管路滑脫或拔管、迴路破洞</td><td>沿病人往機器檢查每個接頭、測氣囊壓、確認刻度</td></tr>
+<tr><td>窒息警報</td><td>過度鎮靜、自發呼吸驅動不足（PSV／CPAP 時）</td><td>刺激病人、評估鎮靜，必要時改回控制模式</td></tr></tbody></table></div>
+<div class="warn">原則：<b>先看病人，再看機器</b>。無法立刻找出原因或病人缺氧時，移除呼吸器，用 BVM 接 100% 氧氣手動給氣，再依 DOPE 排除。</div>
+<h3>脫離呼吸器</h3><ul><li>每日評估：原本病因改善、FiO₂ ≤40–50%、PEEP ≤5–8、血行動力穩定、可遵從指令或有咳嗽能力。</li><li>每日鎮靜中斷（SAT）＋自發呼吸試驗（SBT）：PS 5–8 cmH₂O 或 T-piece 30–120 分鐘。</li><li>淺快呼吸指數 RSBI（RR ÷ Vt［L］）<b>&lt;105</b> 較可能成功。</li><li>失敗徵象：RR &gt;35、SpO₂ &lt;90%、心跳或血壓大幅變化、冒汗、躁動、使用呼吸輔助肌。</li></ul>
+<h3>預防呼吸器相關肺炎</h3><ul><li>床頭抬高 30–45 度、每日評估鎮靜與脫離、口腔護理、聲門下抽吸、氣囊壓 20–30 cmH₂O、避免不必要的管路斷開。</li></ul>`,
+games:[
+{type:'sort',title:'高壓還是低壓警報？',desc:'把原因放到會觸發的警報',intro:'下列狀況最可能觸發哪一種警報？',bins:['高壓警報','低壓／低潮氣量警報'],items:[
+{t:'病人一直咳嗽、痰音很重',b:0,e:'分泌物增加氣道阻力 → 高壓。'},
+{t:'翻身時呼吸器管路從氣管內管脫開',b:1,e:'管路斷開 → 壓力與 Vt 下降。'},
+{t:'病人咬住氣管內管',b:0,e:'管腔受壓變窄 → 高壓。'},
+{t:'氣囊破損，聽到喉嚨有漏氣聲',b:1,e:'漏氣 → 低壓／低 Vt。'},
+{t:'突發張力性氣胸',b:0,e:'肺順應性驟降 → 高壓（合併低血壓、單側呼吸音消失）。'},
+{t:'管路積水下垂、扭折',b:0,e:'阻力增加 → 高壓。'},
+{t:'非計畫性拔管',b:1,e:'系統失去密閉 → 低壓。'},
+{t:'嚴重支氣管痙攣、聽到喘鳴',b:0,e:'呼吸道阻力上升 → 高壓。'}]},
+{type:'match',title:'模式 ↔ 特點配對',desc:'認識每種模式的關鍵差異',intro:'把模式和它最重要的特點配起來。',h:['模式','特點'],pairs:[['VC-AC','每一口都給足設定潮氣量'],['PC-AC','壓力固定，潮氣量隨順應性變'],['PSV','每口由病人觸發，用於脫離訓練'],['SIMV','強制呼吸之間允許自發呼吸'],['CPAP','全自發呼吸，持續正壓'],['PRVC','自動調壓以達目標潮氣量']]},
+{type:'scen',title:'夜班警報：12 床高壓',desc:'先看病人再看機器',nodes:{
+start:{v:'<span>VC-AC</span><span>Vt 450</span><span>PIP 48（原 26）</span><span>SpO₂ 86%</span>',t:'凌晨 3 點，12 床呼吸器高壓警報響個不停，SpO₂ 從 95% 掉到 86%。你到床邊第一件事？',c:[
+{t:'看病人：觀察胸部起伏、膚色、聽診，同時評估是否需手動給氣',ok:1,n:'s2',f:'先看病人再看機器。'},
+{t:'把高壓警報上限調高到 60',f:'調高警報只會掩蓋問題，還可能造成氣壓傷。'},
+{t:'按靜音後去寫紀錄',f:'SpO₂ 下降中，必須立即處理。'}]},
+s2:{t:'病人躁動，兩側都聽到粗濁痰音，呼吸音對稱，氣管位置居中，刻度與交班相同。最可能原因與處置？',c:[
+{t:'分泌物阻塞：給予高濃度氧氣後抽痰',ok:1,n:'s3',f:'對稱呼吸音＋痰音＋刻度不變，最可能是 O（阻塞）。'},
+{t:'氣胸：立刻準備胸管',f:'呼吸音對稱且氣管居中，氣胸可能性較低，但仍要持續評估。'},
+{t:'管路滑脫：立刻拔管重插',f:'刻度與交班一致，沒有移位證據。'}]},
+s3:{v:'<span>PIP 30</span><span>SpO₂ 92%</span><span>病人咬管</span>',t:'抽出大量黏稠痰，壓力下降到 30，但病人開始用力咬管，壓力又往上飄。接著？',c:[
+{t:'放置牙墊，評估疼痛與鎮靜程度並通知醫師',ok:1,n:'s4',f:'咬管造成阻塞，牙墊保護管路，並找出躁動原因（疼痛、缺氧、譫妄）。'},
+{t:'把病人雙手約束住就好',f:'約束不能解決咬管，且需符合約束規範。'},
+{t:'把 Vt 調到 800 讓他不要咬',f:'擅自更改設定不正確，大潮氣量也會傷肺。'}]},
+s4:{v:'<span>PIP 27</span><span>SpO₂ 95%</span>',t:'病人平穩下來。若剛才抽痰後 SpO₂ 仍持續下降、壓力仍高，且你無法立即找出原因，正確做法是？',c:[
+{t:'移除呼吸器，以 BVM 接 100% 氧氣手動給氣，同時呼叫醫師與呼吸治療師',ok:1,n:'end',f:'手動給氣能立即判斷是機器還是病人的問題，並維持氧合。'},
+{t:'繼續觀察 30 分鐘',f:'持續缺氧會導致心律不整甚至心停止。'},
+{t:'把 FiO₂ 調成 21%',f:'缺氧時應提高氧濃度。'}]},
+end:{end:1,t:'病人生命徵象穩定。<b>口訣：</b>先看病人 → 聽診找原因 → DOPE 排除 → 無法解決就 BVM 手動給氣 → 通知團隊。'}}}
+]},
+{id:'dz',name:'重症照護：COPD・敗血・呼衰・意識',sub:'ABG 判讀、GCS、Sepsis 第一小時處置',c:'#b42345',ic:I.brain,
+hand:`<h3>COPD 急性惡化</h3><ul><li>表現：喘、痰量增加或變膿、使用呼吸輔助肌、端坐呼吸，嚴重時嗜睡（CO₂ 麻醉）。</li><li>給氧目標 <b>SpO₂ 88–92%</b>，以 Venturi 面罩或低流量鼻導管精準給氧；過量給氧會加重 CO₂ 滯留。</li><li>短效支氣管擴張劑（SABA ± SAMA）、全身性類固醇（約 5 天）、痰液變膿時依醫囑給抗生素。</li><li>pH &lt;7.35 且 PaCO₂ &gt;45 mmHg：考慮 <b>BiPAP</b>；意識變差、無法保護呼吸道或 NIV 失敗 → 插管。</li><li>護理：半坐臥或前傾坐姿、噘嘴式呼吸、監測意識與 ABG、教導吸入器使用。</li></ul>
+<h3>敗血症與敗血性休克（SSC 2026）</h3><ul><li><b>篩檢</b>：住院病人建議用 NEWS／MEWS／SIRS 等工具，不建議單獨使用 qSOFA。</li><li><b>血液培養</b>：盡快抽，理想上在抗生素之前，但不可因此延誤抗生素。</li><li><b>抗生素</b>：疑似敗血性休克或高度可能敗血症，盡快給（目標 1 小時內）。</li><li><b>乳酸</b>：測量並追蹤下降。</li><li><b>輸液</b>：敗血引起的低灌流或休克，前 3 小時給予<b>至少 30 mL/kg</b> 晶體液，之後依動態評估調整。</li><li><b>升壓劑</b>：補液後仍低血壓，<b>Norepinephrine</b> 為第一線，目標 <b>MAP ≥65 mmHg</b>；需持續升壓劑時可考慮靜脈類固醇。</li></ul>
+<div class="key"><b>敗血性休克定義：</b>補足輸液後仍需升壓劑才能維持 MAP ≥65 mmHg，且乳酸 &gt;2 mmol/L。</div>
+<h3>急性呼吸衰竭</h3><div class="scroll"><table class="stack"><thead><tr><th>類型</th><th>血液氣體</th><th>常見原因</th><th>處置方向</th></tr></thead><tbody>
+<tr><td>第一型（低血氧）</td><td>PaO₂ &lt;60 mmHg，PaCO₂ 正常或偏低</td><td>肺炎、ARDS、肺水腫、肺栓塞</td><td>給氧、HFNC、PEEP</td></tr>
+<tr><td>第二型（高碳酸）</td><td>PaCO₂ &gt;50 mmHg 且 pH &lt;7.35</td><td>COPD、藥物抑制呼吸、神經肌肉疾病、胸廓異常</td><td>改善通氣：BiPAP、插管、逆轉藥物</td></tr></tbody></table></div>
+<ul><li>惡化徵象：RR &gt;30、說話不成句、呼吸輔助肌與胸腹矛盾呼吸、躁動轉嗜睡、SpO₂ 持續下降。</li></ul>
+<h3>ABG 判讀三步驟</h3><ol><li>看 pH：&lt;7.35 酸中毒，&gt;7.45 鹼中毒（正常 7.35–7.45）。</li><li>看 PaCO₂（35–45）與 HCO₃⁻（22–26）：誰跟 pH 同方向異常，誰就是主因（PaCO₂↑＝呼吸性酸，HCO₃⁻↓＝代謝性酸）。</li><li>看另一個值是否往反方向代償：pH 仍異常＝部分代償；pH 回到正常＝完全代償。</li></ol>
+<h3>意識改變</h3><ul><li><b>GCS</b>：睜眼 E1–4、語言 V1–5、運動 M1–6，總分 3–15；<b>≤8 分考慮保護呼吸道</b>。插管病人語言記為 T。</li><li>先 ABC，<b>立即測血糖</b>（&lt;70 mg/dL 依醫囑給葡萄糖；疑酒癮或營養不良先給 Thiamine），檢查瞳孔大小與對光反射。</li><li>原因記憶：<b>AEIOU-TIPS</b>（Alcohol、Epilepsy／Electrolytes／Encephalopathy、Insulin、Opiates／Oxygen、Uremia、Trauma／Temperature、Infection、Psychiatric／Poison、Stroke／Shock）。</li><li>中風快速辨識 <b>BE-FAST</b>：平衡、眼睛、臉、手臂、語言、時間；記錄<b>最後正常時間</b>並啟動中風團隊。</li><li>疑似鴉片類中毒且呼吸抑制：Naloxone；仍要支持通氣。</li></ul>`,
+games:[
+{type:'pick',title:'ABG 判讀挑戰',desc:'6 題血液氣體分析',intro:'正常值：pH 7.35–7.45、PaCO₂ 35–45 mmHg、HCO₃⁻ 22–26 mEq/L。',items:[
+{v:'<span>pH 7.28</span><span>PaCO₂ 62</span><span>HCO₃⁻ 28</span>',q:'COPD 病人喘了三天、越來越嗜睡。判讀？',o:['呼吸性酸中毒，腎臟部分代償','代謝性酸中毒','呼吸性鹼中毒','代謝性鹼中毒'],a:0,e:'pH↓、PaCO₂↑（同向）＝呼吸性酸中毒；HCO₃⁻ 上升代償但 pH 仍異常＝部分代償。'},
+{v:'<span>pH 7.25</span><span>PaCO₂ 30</span><span>HCO₃⁻ 13</span>',q:'敗血性休克病人，乳酸 5.8 mmol/L。判讀？',o:['呼吸性酸中毒','代謝性酸中毒，呼吸部分代償','代謝性鹼中毒','正常'],a:1,e:'pH↓、HCO₃⁻↓＝代謝性酸中毒（乳酸）；PaCO₂↓ 為呼吸代償（快而深的呼吸）。'},
+{v:'<span>pH 7.51</span><span>PaCO₂ 28</span><span>HCO₃⁻ 23</span>',q:'病人焦慮、手指發麻、呼吸很快。判讀？',o:['呼吸性鹼中毒，未代償','代謝性鹼中毒','呼吸性酸中毒','代謝性酸中毒'],a:0,e:'pH↑、PaCO₂↓＝呼吸性鹼中毒；HCO₃⁻ 正常＝未代償。'},
+{v:'<span>pH 7.49</span><span>PaCO₂ 47</span><span>HCO₃⁻ 34</span>',q:'持續嘔吐兩天、鼻胃管大量引流。判讀？',o:['代謝性鹼中毒，呼吸部分代償','呼吸性酸中毒','代謝性酸中毒','呼吸性鹼中毒'],a:0,e:'胃酸流失使 HCO₃⁻↑；PaCO₂ 輕度上升為代償。'},
+{v:'<span>pH 7.37</span><span>PaCO₂ 58</span><span>HCO₃⁻ 33</span>',q:'穩定期的慢性 COPD 病人門診 ABG。判讀？',o:['呼吸性酸中毒，完全代償','代謝性鹼中毒，未代償','正常 ABG','急性呼吸性酸中毒'],a:0,e:'pH 在正常範圍偏酸側，PaCO₂↑ 為主因，HCO₃⁻↑ 長期代償使 pH 回到正常。'},
+{v:'<span>PaO₂ 52</span><span>PaCO₂ 33</span><span>pH 7.46</span>',q:'肺炎病人在 NRM 下的 ABG，屬於哪一型呼吸衰竭？',o:['第一型（低血氧）','第二型（高碳酸）','不是呼吸衰竭','混合型代謝性酸中毒'],a:0,e:'PaO₂ <60 且 PaCO₂ 不高＝第一型；過度換氣讓 PaCO₂ 偏低。'}]},
+{type:'pick',title:'GCS 與意識改變',desc:'算分數並決定下一步',intro:'GCS：睜眼 E1–4、語言 V1–5、運動 M1–6。',items:[
+{q:'病人痛刺激才睜眼，只發出無意義聲音，痛刺激時會把手縮回。GCS？',o:['E2V2M4＝8','E2V3M5＝10','E1V2M4＝7','E3V2M4＝9'],a:0,e:'痛刺激睜眼 E2、無法理解的聲音 V2、縮回 M4，共 8 分，需考慮保護呼吸道。'},
+{q:'病人自己睜眼，回答時間地點錯亂，可以依指令舉手。GCS？',o:['E4V4M6＝14','E4V5M6＝15','E3V4M6＝13','E4V3M6＝13'],a:0,e:'自發睜眼 E4、混亂 V4、遵從指令 M6。'},
+{q:'病人完全不睜眼、沒有聲音，痛刺激時四肢伸直僵硬。GCS？',o:['E1V1M2＝4','E1V1M3＝5','E1V2M2＝5','E2V1M2＝5'],a:0,e:'伸直反應（去大腦姿勢）M2；屈曲異常（去皮質）是 M3。'},
+{v:'<span>糖尿病</span><span>意識模糊</span><span>冒冷汗</span>',q:'糖尿病病人突然意識模糊、冒冷汗、心跳快。你先做什麼？',o:['安排腦部 CT','立即測指尖血糖','給 Naloxone','讓他先睡一下'],a:1,e:'意識改變一律先測血糖，低血糖可快速矯正。'},
+{v:'<span>BE-FAST</span><span>右側無力</span><span>口齒不清</span>',q:'病人 30 分鐘前還正常，現在右側肢體無力、口齒不清。最重要的紀錄是？',o:['最後正常的時間','早餐吃什麼','家族史','體重'],a:0,e:'最後正常時間決定是否符合血栓溶解或取栓治療時間窗。'}]},
+{type:'scen',title:'夜班：發燒又低血壓的 15 床',desc:'敗血性休克第一小時處置',nodes:{
+start:{v:'<span>T 39.1°C</span><span>HR 124</span><span>BP 84/46</span><span>RR 26</span><span>SpO₂ 92%</span>',t:'15 床 72 歲女性，泌尿道感染住院，凌晨意識比平常混亂。你第一步？',c:[
+{t:'辨識疑似敗血性休克：通知醫師、啟動敗血症流程（Code Sepsis），同時評估 ABC',ok:1,n:'s2',f:'早期辨識與團隊啟動是改善預後的關鍵；SSC 2026 建議使用敗血症快速處置流程。'},
+{t:'先給退燒藥，天亮再告訴醫師',f:'低血壓＋意識改變是休克徵象，不能等。'},
+{t:'把病人約束避免她拔管',f:'意識混亂可能是灌流不足的表現，應處理根本原因。'}]},
+s2:{t:'醫師開立醫囑。你要先完成什麼，才不會影響培養結果、又不延誤治療？',c:[
+{t:'立刻抽兩套血液培養與乳酸，緊接著給抗生素，不因等待而延誤',ok:1,n:'s3',f:'血液培養最好在抗生素前抽，但不可延誤抗生素（目標 1 小時內）。'},
+{t:'先給抗生素，培養明天早上再抽',f:'抗生素後再抽培養會降低陽性率，影響後續降階治療。'},
+{t:'等胸部 X 光結果再決定',f:'影像不應延誤培養與抗生素。'}]},
+s3:{v:'<span>體重 60 kg</span><span>乳酸 4.6</span><span>BP 82/44</span>',t:'乳酸 4.6 mmol/L、仍低血壓。輸液建議為？',c:[
+{t:'前 3 小時給予至少 30 mL/kg 晶體液（約 1800 mL），並反覆評估反應',ok:1,n:'s4',f:'SSC 2026 建議敗血性低灌流或休克在前 3 小時給予至少 30 mL/kg 晶體液。'},
+{t:'給 5% 葡萄糖水 500 mL 慢慢滴',f:'葡萄糖水不適合作為復甦輸液。'},
+{t:'限水避免肺水腫，直接觀察',f:'低灌流需要輸液復甦，同時監測肺部聽診與氧合。'}]},
+s4:{v:'<span>輸液 1800 mL 後</span><span>MAP 58</span><span>尿量 15 mL/h</span>',t:'輸液後 MAP 仍 58 mmHg。下一步？',c:[
+{t:'依醫囑開始 Norepinephrine，目標 MAP ≥65，優先中心靜脈並監測外滲',ok:1,n:'s5',f:'補液後仍低血壓：Norepinephrine 為第一線升壓劑。'},
+{t:'給 Dopamine 為第一線',f:'Norepinephrine 是首選，Dopamine 心律不整風險較高。'},
+{t:'再追加 5000 mL 輸液',f:'過量輸液會造成肺水腫與組織水腫，應合併升壓劑並依動態指標評估。'}]},
+s5:{v:'<span>MAP 68</span><span>HR 108</span><span>乳酸 2.8</span><span>尿量 35 mL/h</span>',t:'MAP 回到 68，乳酸下降。接下來的護理監測重點？',c:[
+{t:'持續監測 MAP、心跳、尿量（≥0.5 mL/kg/h）、意識，追蹤乳酸與培養結果',ok:1,n:'end',f:'持續評估組織灌流指標，並依培養結果協助抗生素降階。'},
+{t:'血壓回來了，停掉升壓劑',f:'升壓劑需依醫囑逐步調降。'},
+{t:'不需再追蹤乳酸',f:'乳酸下降趨勢是復甦成效的重要指標。'}]},
+end:{end:1,t:'病人轉入加護病房持續治療。<b>敗血性休克第一小時：</b>辨識與啟動流程 → 血液培養＋乳酸 → 抗生素 → 30 mL/kg 晶體液 → Norepinephrine 維持 MAP ≥65 → 持續評估。'}}},
+{type:'scen',title:'COPD 病人的氧氣陷阱',desc:'高濃度給氧不是越多越好',nodes:{
+start:{v:'<span>COPD</span><span>SpO₂ 85%</span><span>RR 28</span><span>意識清楚</span>',t:'COPD 病人急性惡化，呼吸費力，SpO₂ 85%。家屬要求「氧氣開最大」。你的給氧目標是？',c:[
+{t:'Venturi 面罩，目標 SpO₂ 88–92%',ok:1,n:'s2',f:'精準低濃度給氧，避免 CO₂ 滯留。'},
+{t:'NRM 15 L/min，目標 SpO₂ 100%',f:'高濃度給氧可能抑制通氣驅動並惡化 V/Q 不配合，導致 PaCO₂ 上升。'},
+{t:'因為怕 CO₂ 滯留，先不要給氧',f:'缺氧更危險，應給予目標導向的控制性給氧。'}]},
+s2:{v:'<span>pH 7.29</span><span>PaCO₂ 66</span><span>SpO₂ 90%</span>',t:'ABG 顯示 pH 7.29、PaCO₂ 66，病人仍清醒能配合。醫師與你討論下一步？',c:[
+{t:'準備 BiPAP，並給支氣管擴張劑與類固醇',ok:1,n:'s3',f:'高碳酸酸中毒的 COPD 急性惡化，NIV 是首選通氣支持。'},
+{t:'立刻插管',f:'病人清醒可配合，先試 NIV；NIV 失敗或意識惡化才插管。'},
+{t:'把氧氣調高讓 SpO₂ 到 99%',f:'會加重 CO₂ 滯留。'}]},
+s3:{v:'<span>BiPAP 1 小時後</span><span>pH 7.25</span><span>PaCO₂ 78</span><span>叫不太醒</span>',t:'使用 BiPAP 1 小時後，病人變得叫不太醒，ABG 更差。',c:[
+{t:'判斷 NIV 失敗，通知醫師準備插管',ok:1,n:'end',f:'意識惡化、ABG 惡化是 NIV 失敗徵象，延誤插管會增加死亡率。'},
+{t:'他睡著了很好，讓他休息',f:'嗜睡是 CO₂ 麻醉的表現，不是休息。'},
+{t:'拿掉 BiPAP 改鼻導管',f:'會使通氣更差。'}]},
+end:{end:1,t:'病人插管後轉入 ICU。<b>重點：</b>COPD 目標 SpO₂ 88–92% → 精準給氧 → 高碳酸酸中毒用 BiPAP → 持續評估 NIV 成效，失敗及早插管。'}}}
+]}
+];
+
+const QS=[
+{m:'acls',q:'成人高品質 CPR 的壓胸深度為？',o:['3–4 公分','至少 5 公分、不超過 6 公分','7–8 公分','依體型隨意'],a:1,e:'深度 5–6 公分、速率 100–120 下/分、完全回彈。'},
+{m:'acls',q:'已建立高級呼吸道時，通氣頻率為？',o:['30:2','每 6 秒 1 次（10 次/分）','每 3 秒 1 次','每分鐘 30 次'],a:1,e:'插管後壓胸不中斷，每 6 秒給一次氣。'},
+{m:'acls',q:'CPR 中 ETCO₂ 持續 <10 mmHg 代表？',o:['已 ROSC','CPR 品質可能不足','需要電擊','過度通氣'],a:1,e:'應檢查壓胸深度、速率、回彈並輪換壓胸者。'},
+{m:'acls',q:'下列哪一個屬於可電擊心律？',o:['Asystole','PEA','無脈性 VT','竇性心搏過緩'],a:2,e:'VF 與無脈性 VT 屬可電擊。'},
+{m:'acls',q:'Asystole 的首要藥物處置？',o:['Amiodarone 300 mg','盡早 Epinephrine 1 mg','Atropine 1 mg','Adenosine 6 mg'],a:1,e:'不可電擊心律盡早給 Epinephrine。'},
+{m:'acls',q:'依 2025 AHA，心停止時給藥途徑應？',o:['IO 優先','周邊 IV 優先，失敗再改 IO','氣管內給藥優先','肌肉注射'],a:1,e:'2025 指引建議 IV 優先。'},
+{m:'acls',q:'ROSC 後的 SpO₂ 目標為？',o:['80–85%','88–90%','92–98%','100%'],a:2,e:'避免缺氧也避免高氧。'},
+{m:'acls',q:'ROSC 後仍無法遵從指令，溫度控制建議？',o:['不需處理','選定 32–37.5°C 間的溫度維持至少 36 小時','降到 28°C','積極升溫到 38.5°C'],a:1,e:'2025 指引：32–37.5°C 維持至少 36 小時，並避免發燒。'},
+{m:'acls',q:'可逆原因 H&T 中，下列哪一項不屬於 T？',o:['Tension pneumothorax','Tamponade','Toxins','Hypothermia'],a:3,e:'Hypothermia 屬於 H。'},
+{m:'drugs',q:'心停止時 Epinephrine 的給藥頻率？',o:['每 1 分鐘','每 3–5 分鐘','每 10 分鐘','只給一次'],a:1,e:'1 mg IV/IO，每 3–5 分鐘。'},
+{m:'drugs',q:'VF 第一劑 Amiodarone 劑量？',o:['150 mg','300 mg','450 mg','1 mg/kg'],a:1,e:'第一劑 300 mg，第二劑 150 mg。'},
+{m:'drugs',q:'Atropine 用於心搏過緩的總劑量上限？',o:['1 mg','2 mg','3 mg','5 mg'],a:2,e:'1 mg 每 3–5 分鐘，總量 3 mg。'},
+{m:'drugs',q:'Adenosine 給藥方式何者正確？',o:['稀釋後慢慢滴注','近心端靜脈快速推注並立刻 20 mL NS 沖洗','肌肉注射','口服'],a:1,e:'半衰期極短，需快速推注。'},
+{m:'drugs',q:'Torsades de pointes 的首選藥物？',o:['Magnesium sulfate','Adenosine','Atropine','Digoxin'],a:0,e:'硫酸鎂 1–2 g IV。'},
+{m:'drugs',q:'敗血性休克第一線升壓劑？',o:['Dopamine','Norepinephrine','Phenylephrine','Dobutamine'],a:1,e:'Norepinephrine 為第一線。'},
+{m:'drugs',q:'Calcium chloride 在心停止中的角色？',o:['常規每輪給予','只在高血鉀或鈣離子阻斷劑中毒等特定情況使用','取代 Epinephrine','用於 VF 第一線'],a:1,e:'不建議常規使用。'},
+{m:'drugs',q:'周邊 IV 推注急救藥物後應？',o:['靜待藥效','20 mL NS 沖洗並抬高肢體','熱敷','改走 IM'],a:1,e:'加速藥物到達中央循環。'},
+{m:'o2',q:'鼻導管每增加 1 L/min，FiO₂ 約增加？',o:['1%','4%','10%','20%'],a:1,e:'約從 24% 起，每 L 增加約 4%。'},
+{m:'o2',q:'簡單面罩流量至少要多少以避免 CO₂ 重吸？',o:['1 L/min','3 L/min','5 L/min','15 L/min'],a:2,e:'流量至少 5 L/min。'},
+{m:'o2',q:'COPD 病人最適合精準控制 FiO₂ 的裝置？',o:['NRM','Venturi 面罩','簡單面罩','BVM'],a:1,e:'Venturi 可精準提供 24–50%。'},
+{m:'o2',q:'確認氣管內管位置最可靠的方法？',o:['聽診','觀察胸部起伏','波形 ETCO₂','病人能說話'],a:2,e:'持續波形 ETCO₂ 最可靠。'},
+{m:'o2',q:'氣管內管氣囊壓力應維持在？',o:['5–10 cmH₂O','20–30 cmH₂O','40–50 cmH₂O','越高越好'],a:1,e:'太低易漏氣與吸入，太高壓迫氣管黏膜。'},
+{m:'o2',q:'DOPE 中的 "P" 指的是？',o:['Pressure','Pneumothorax','PEEP','Pain'],a:1,e:'Displacement、Obstruction、Pneumothorax、Equipment failure。'},
+{m:'o2',q:'成人氣管內抽吸每次時間應不超過？',o:['5 秒','10–15 秒','30 秒','1 分鐘'],a:1,e:'避免缺氧與迷走神經反射。'},
+{m:'vent',q:'VC-AC 模式的特點是？',o:['每口給足設定潮氣量','壓力固定潮氣量變動','完全自發呼吸','沒有備援呼吸'],a:0,e:'容積固定，壓力隨順應性變化。'},
+{m:'vent',q:'肺保護性通氣的潮氣量為？',o:['4–5 mL/kg 實際體重','6–8 mL/kg 理想體重','10–12 mL/kg','15 mL/kg'],a:1,e:'以理想體重計算，ARDS 目標 6 mL/kg。'},
+{m:'vent',q:'高原壓（Pplat）應維持在？',o:['≤30 cmH₂O','≤50 cmH₂O','≥35 cmH₂O','沒有限制'],a:0,e:'降低氣壓傷風險。'},
+{m:'vent',q:'下列何者最可能引起低壓警報？',o:['痰液阻塞','咬管','管路脫落','支氣管痙攣'],a:2,e:'斷開或漏氣造成低壓。'},
+{m:'vent',q:'呼吸器警報且病人缺氧，原因不明時應？',o:['調高警報上限','移除呼吸器，以 BVM 接 100% 氧氣手動給氣','把呼吸器關機重開','等呼吸治療師來'],a:1,e:'先確保氧合，再逐項排除。'},
+{m:'vent',q:'RSBI 多少以下較可能脫離成功？',o:['<50','<105','<200','>150'],a:1,e:'RSBI = RR ÷ Vt（L），<105 預測成功。'},
+{m:'vent',q:'預防呼吸器相關肺炎，床頭應抬高？',o:['0 度','10 度','30–45 度','90 度'],a:2,e:'床頭 30–45 度減少吸入。'},
+{m:'dz',q:'COPD 急性惡化的 SpO₂ 目標？',o:['80–85%','88–92%','95–98%','100%'],a:1,e:'避免高氧造成 CO₂ 滯留。'},
+{m:'dz',q:'COPD 合併 pH 7.30、PaCO₂ 65、病人清醒，首選通氣支持？',o:['插管','BiPAP','NRM','HFNC 60 L'],a:1,e:'高碳酸酸中毒 COPD 首選 NIV。'},
+{m:'dz',q:'SSC 2026 建議住院病人敗血症篩檢工具？',o:['單獨使用 qSOFA','NEWS、MEWS 或 SIRS 優於 qSOFA','只看體溫','只看白血球'],a:1,e:'qSOFA 敏感度較低，不建議作為單一篩檢工具。'},
+{m:'dz',q:'敗血性低灌流的初始晶體液建議？',o:['前 3 小時至少 30 mL/kg','前 1 小時 10 mL/kg','每天 1000 mL','不需要輸液'],a:0,e:'SSC 2026：前 3 小時至少 30 mL/kg。'},
+{m:'dz',q:'敗血症血液培養的時機？',o:['抗生素後 24 小時','盡快，理想上在抗生素前，但不可延誤抗生素','等發燒到 39°C','出院前'],a:1,e:'兼顧培養陽性率與抗生素時效。'},
+{m:'dz',q:'第二型呼吸衰竭的定義？',o:['PaO₂ <60、PaCO₂ 正常','PaCO₂ >50 且 pH <7.35','pH >7.45','SpO₂ 94%'],a:1,e:'高碳酸型呼吸衰竭。'},
+{m:'dz',q:'pH 7.25、PaCO₂ 30、HCO₃⁻ 14 的判讀？',o:['呼吸性酸中毒','代謝性酸中毒，呼吸部分代償','代謝性鹼中毒','正常'],a:1,e:'HCO₃⁻ 下降為主因，PaCO₂ 下降為代償。'},
+{m:'dz',q:'GCS 幾分以下應考慮保護呼吸道？',o:['≤13','≤10','≤8','≤3'],a:2,e:'GCS ≤8 常無法保護呼吸道。'},
+{m:'dz',q:'意識改變病人最先應做的床邊檢查之一？',o:['腦波','指尖血糖','腰椎穿刺','MRI'],a:1,e:'低血糖可快速矯正，必須優先排除。'}
+];
+
+const FLASH=[
+['壓胸速率','100–120 下/分'],['成人壓胸深度','5–6 公分'],['插管後通氣','每 6 秒 1 次'],['ETCO₂ CPR 品質警訊','<10 mmHg'],['ROSC 徵象','ETCO₂ 突升 ≥35–40'],['Epinephrine 心停止','1 mg q3–5 min'],['Amiodarone 心停止','300 mg → 150 mg'],['Lidocaine 心停止','1–1.5 → 0.5–0.75 mg/kg'],['Atropine','1 mg，上限 3 mg'],['Adenosine','6 mg → 12 mg 快推'],['Dopamine 輸注','5–20 mcg/kg/min'],['Epinephrine 輸注（心搏過緩）','2–10 mcg/min'],['Magnesium（Torsades）','1–2 g IV'],['ROSC 後 SpO₂','92–98%'],['ROSC 後 MAP','≥65 mmHg'],['ROSC 後溫度控制','32–37.5°C ≥36 小時'],['COPD SpO₂ 目標','88–92%'],['氣囊壓力','20–30 cmH₂O'],['肺保護 Vt','6–8 mL/kg 理想體重'],['高原壓上限','≤30 cmH₂O'],['RSBI 脫離預測','<105'],['敗血症輸液','前 3 小時 ≥30 mL/kg'],['敗血性休克 MAP','≥65 mmHg'],['GCS 保護呼吸道','≤8'],['ABG 正常 pH','7.35–7.45'],['PaCO₂ 正常','35–45 mmHg'],['HCO₃⁻ 正常','22–26 mEq/L']
+];
+
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S={g:{},q:{},w:[]};
+try{const raw=localStorage.getItem(SITE.key);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+const save=()=>{try{localStorage.setItem(SITE.key,JSON.stringify(S))}catch(e){}};
+const app=$('#app');
+let tab='hand';
+QS.forEach((q,i)=>q.id=q.m+'-'+i);
+
+/* ---------- ECG ---------- */
+const bump=(p,c,w,a)=>a*Math.exp(-((p-c)**2)/(2*w*w));
+const beat=p=>bump(p,.15,.025,6)-bump(p,.31,.006,6)+bump(p,.34,.008,46)-bump(p,.37,.007,14)+bump(p,.58,.045,12);
+const qrsOnly=p=>-bump(p,.31,.012,6)+bump(p,.36,.015,42)-bump(p,.41,.014,12)+bump(p,.62,.06,10);
+function ecg(type){
+  const W=600,H=120,mid=62;let d='';
+  for(let x=0;x<=W;x+=2){
+    let y=0;
+    switch(type){
+      case 'nsr':case 'pea':y=beat((x%100)/100);break;
+      case 'brady':y=(x%190)<100?beat((x%190)/100):0;break;
+      case 'svt':y=qrsOnly(((x%44)/44));break;
+      case 'vt':y=38*Math.sin(2*Math.PI*x/52)+10*Math.sin(4*Math.PI*x/52+1);break;
+      case 'vf':y=14*Math.sin(x/6.3)+9*Math.sin(x/2.9+1.3)+7*Math.sin(x/13+.4)*Math.sin(x/37);break;
+      case 'tdp':y=42*Math.sin(2*Math.PI*x/20)*(0.25+0.75*Math.abs(Math.sin(Math.PI*x/260)));break;
+      case 'asys':y=1.6*Math.sin(x/11)+0.8*Math.sin(x/4.3);break;
+      case 'af':{const beats=[0,70,118,205,262,350,431,470,560];let v=2.2*Math.sin(x/3.3)+1.5*Math.sin(x/5.1+2);for(const b of beats){v+=bump(x,b+10,1.3,-5)+bump(x,b+13,1.6,44)+bump(x,b+17,1.4,-12)+bump(x,b+38,6,9)}y=v;break}
+    }
+    d+=(x?'L':'M')+x+' '+(mid-y).toFixed(1);
+  }
+  return `<div class="ecgbox"><svg class="ecg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="心電圖波形"><path d="${d}"/></svg></div>`;
+}
+window.ECG=ecg;
+
+/* ---------- status ---------- */
+function stat(m){
+  const gs=m.games.map((g,i)=>S.g[m.id+i]||0);
+  const q=S.q[m.id]||0;
+  const done=gs.filter(x=>x>=70).length+(q>=80?1:0),total=m.games.length+1;
+  return{done,total,badge:done===total,q};
+}
+
+/* ---------- home ---------- */
+function home(){
+  const earned=MODS.filter(m=>stat(m).badge).length;
+  app.innerHTML=`<section class="band"><div class="wrap">
+  <h2>${esc(SITE.boardTitle)}</h2>
+  <p class="meter"><span>每個關卡：讀講義 → 玩遊戲（≥70 分）→ 小測驗（≥80 分）＝ 拿到徽章</span><span>已獲得徽章 ${earned} / ${MODS.length}</span></p>
+  <div class="grid">${MODS.map(m=>{const s=stat(m);return `<a class="mod${s.badge?' badge':''}" href="#${m.id}" style="--c:${m.c}"><span class="ic">${m.ic}</span><b>${esc(m.name)}</b><small>${esc(m.sub)}</small><span class="prog"><i style="width:${s.done/s.total*100}%"></i></span><em>${s.badge?'★ 已獲得徽章':s.done+' / '+s.total+' 項完成'}</em></a>`}).join('')}</div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap">
+  <h2>總複習</h2>
+  <div class="tools">
+   <a class="tool" href="#mock" style="text-decoration:none"><b>模擬考</b><span>全部單元隨機 ${SITE.mockN} 題，附詳解</span></a>
+   <a class="tool" href="#wrong" style="text-decoration:none"><b>錯題重練</b><span>目前 ${S.w.length} 題待複習，答對即移出</span></a>
+   <a class="tool" href="#flash" style="text-decoration:none"><b>必背數字卡</b><span>${FLASH.length} 張，點一下翻面</span></a>
+   <button class="tool" id="reset"><b>重設進度</b><span>清除這台裝置上的分數與錯題</span></button>
+  </div></div></section>`;
+  $('#reset').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){S={g:{},q:{},w:[]};save();home()}else{b.dataset.c=1;b.querySelector('span').textContent='再按一次確認清除'}};
+}
+
+/* ---------- module ---------- */
+function modView(m){
+  const s=stat(m);
+  app.innerHTML=`<section class="band"><div class="wrap">
+  <a class="back" href="#home">← 回關卡地圖</a>
+  <div class="mhead"><span class="ic" style="background:${m.c}">${m.ic}</span><div><h2 style="margin:0">${esc(m.name)}</h2><span class="meter">${s.badge?'★ 已獲得徽章':'完成 '+s.done+' / '+s.total+' 項'}</span></div></div>
+  <div class="tabs" role="tablist">
+   <button role="tab" data-t="hand" aria-selected="${tab==='hand'}">重點講義</button>
+   <button role="tab" data-t="game" aria-selected="${tab==='game'}">互動遊戲 ${m.games.length}</button>
+   <button role="tab" data-t="quiz" aria-selected="${tab==='quiz'}">小測驗</button>
+  </div><div id="pane"></div></div></section>`;
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;modView(m)});
+  const pane=$('#pane');
+  if(tab==='hand')pane.innerHTML=`<div class="hand">${m.hand}<div class="row"><button class="btn" id="go">去玩遊戲 →</button></div></div>`,$('#go').onclick=()=>{tab='game';modView(m)};
+  if(tab==='game')gameList(m,pane);
+  if(tab==='quiz'){const list=QS.filter(q=>q.m===m.id);quiz(shuffle(list),pane,m.id,()=>modView(m))}
+}
+function gameList(m,pane){
+  pane.innerHTML=`<div class="glist">${m.games.map((g,i)=>`<button class="gcard" data-g="${i}"><b>${esc(g.title)}</b><span>${esc(g.desc)}</span><i>${S.g[m.id+i]!=null?'最佳 '+S.g[m.id+i]+' 分':'尚未挑戰'}</i></button>`).join('')}</div>`;
+  pane.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.g,g=m.games[i];
+    pane.innerHTML=`<div class="stage"><button class="ghost" id="gb">← 遊戲列表</button><h3 style="margin-top:16px">${esc(g.title)}</h3><div id="gs"></div></div>`;
+    $('#gb').onclick=()=>gameList(m,pane);
+    const done=pct=>{pct=Math.round(pct);S.g[m.id+i]=Math.max(S.g[m.id+i]||0,pct);save();return pct};
+    GAMES[g.type](g,$('#gs'),done,()=>b.click());
+    pane.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+}
+function result(el,pct,msg,retry,extra=''){
+  el.insertAdjacentHTML('beforeend',`<div class="result" style="margin-top:16px"><div class="big">${pct}</div><p>${pct>=90?'太棒了！':pct>=70?'過關！再挑戰更高分吧':'還差一點，看完回饋再試一次'}${msg?'<br>'+msg:''}</p>${extra}<div class="row" style="justify-content:center"><button class="btn rt">再玩一次</button></div></div>`);
+  el.querySelector('.rt').onclick=retry;
+}
+
+/* ---------- games ---------- */
+const GAMES={
+ order(g,el,done,retry){
+  const opts=shuffle(g.steps.map((s,i)=>({s,i})));let picked=[];
+  const draw=()=>{
+   el.innerHTML=`<p class="lead">${g.intro}</p><ol class="picked">${picked.length?picked.map(p=>`<li>${esc(p.s)}</li>`).join(''):'<li class="ph">依序點選下方步驟</li>'}</ol>
+   <div class="opts">${opts.filter(o=>!picked.includes(o)).map(o=>`<button class="opt" data-i="${o.i}">${esc(o.s)}</button>`).join('')}</div>
+   <div class="row"><button class="ghost" id="ud" ${picked.length?'':'disabled'}>復原一步</button></div>`;
+   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{picked.push(opts.find(o=>o.i==b.dataset.i));picked.length===opts.length?end():draw()});
+   $('#ud',el).onclick=()=>{picked.pop();draw()};
+  };
+  const end=()=>{
+   const ok=picked.filter((p,k)=>p.i===k).length,pct=done(ok/picked.length*100);
+   el.innerHTML=`<p class="lead">你的順序與正確順序對照：</p><ol class="picked">${picked.map((p,k)=>`<li>${esc(p.s)} ${p.i===k?'<b style="color:var(--ok)">✓</b>':'<b style="color:var(--no)">✗ 應在第 '+(p.i+1)+' 步</b>'}</li>`).join('')}</ol>
+   <div class="fb ${pct>=70?'ok':'no'}"><b>正確順序</b><ol>${g.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${g.e||''}</div>`;
+   result(el,pct,'',retry);
+  };
+  draw();
+ },
+ sort(g,el,done,retry){
+  const items=shuffle(g.items);let k=0,ok=0;
+  const draw=()=>{
+   if(k>=items.length){el.innerHTML=`<p class="lead">${g.intro}</p>`;return result(el,done(ok/items.length*100),`答對 ${ok} / ${items.length}`,retry)}
+   const it=items[k];
+   el.innerHTML=`<p class="lead">${g.intro}</p><div class="meter"><span>第 ${k+1} / ${items.length} 張</span><span>答對 ${ok}</span></div><div class="card">${esc(it.t)}</div><div class="bins">${g.bins.map((b,i)=>`<button class="bin" data-b="${i}">${esc(b)}</button>`).join('')}</div><div id="fb"></div>`;
+   el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
+    const r=+b.dataset.b===it.b;if(r)ok++;
+    el.querySelectorAll('[data-b]').forEach(x=>{x.disabled=true;if(+x.dataset.b===it.b)x.style.background='color-mix(in srgb,var(--ok) 18%,var(--bg))'});
+    $('#fb',el).innerHTML=`<div class="fb ${r?'ok':'no'}"><b>${r?'答對了':'應放在「'+esc(g.bins[it.b])+'」'}</b>${it.e||''}</div><div class="row"><button class="btn" id="nx">下一張 →</button></div>`;
+    $('#nx',el).onclick=()=>{k++;draw()};$('#nx',el).focus();
+   });
+  };
+  draw();
+ },
+ scen(g,el,done,retry){
+  let id='start',hearts=3;
+  const draw=()=>{
+   const n=g.nodes[id];
+   const hud=`<div class="hud"><span class="hearts" aria-label="剩餘生命 ${hearts}">${'♥'.repeat(hearts)}${'♡'.repeat(3-hearts)}</span><span>${esc(g.title)}</span></div>`;
+   if(n.end){el.innerHTML=hud+(n.v?`<div class="vitals">${n.v}</div>`:'')+`<div class="story">${n.t}</div>`;return result(el,done(hearts/3*100),'剩餘生命越多，分數越高',retry)}
+   el.innerHTML=hud+(n.ecg?ECG(n.ecg):'')+(n.v?`<div class="vitals">${n.v}</div>`:'')+`<div class="story">${n.t}</div><div class="choices">${shuffle(n.c.map((c,i)=>({c,i}))).map(o=>`<button class="opt" data-c="${o.i}">${esc(o.c.t)}</button>`).join('')}</div><div id="fb"></div>`;
+   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+    const c=n.c[+b.dataset.c];
+    if(c.ok){
+     b.classList.add('ok');el.querySelectorAll('[data-c]').forEach(x=>x.disabled=true);
+     $('#fb',el).innerHTML=`<div class="fb ok"><b>正確決策</b>${c.f}</div><div class="row"><button class="btn" id="nx">繼續 →</button></div>`;
+     $('#nx',el).onclick=()=>{id=c.n;draw();el.scrollIntoView({block:'start',behavior:'smooth'})};$('#nx',el).focus();
+    }else{
+     hearts--;b.classList.add('no');b.disabled=true;
+     $('.hearts',el).textContent='♥'.repeat(hearts)+'♡'.repeat(3-hearts);
+     if(hearts<=0){el.querySelectorAll('[data-c]').forEach(x=>x.disabled=true);$('#fb',el).innerHTML=`<div class="fb no"><b>生命歸零</b>${c.f}</div>`;done(0);return result(el,0,'回講義複習後再挑戰',retry)}
+     $('#fb',el).innerHTML=`<div class="fb no"><b>這樣做有風險（扣一顆心）</b>${c.f}<br>再選一次。</div>`;
+    }
+   });
+  };
+  draw();
+ },
+ pick(g,el,done,retry){
+  const items=g.keep?g.items:shuffle(g.items);let k=0,ok=0;
+  const draw=()=>{
+   if(k>=items.length){el.innerHTML=`<p class="lead">${g.intro}</p>`;return result(el,done(ok/items.length*100),`答對 ${ok} / ${items.length}`,retry)}
+   const it=items[k];
+   el.innerHTML=`<p class="lead">${g.intro}</p><div class="meter"><span>第 ${k+1} / ${items.length} 題</span><span>答對 ${ok}</span></div>${it.ecg?ECG(it.ecg):''}${it.v?`<div class="vitals">${it.v}</div>`:''}<div class="story">${it.q}</div><div class="opts">${shuffle(it.o.map((o,i)=>i)).map(i=>`<button class="opt" data-o="${i}">${esc(it.o[i])}</button>`).join('')}</div><div id="fb"></div>`;
+   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+    const r=+b.dataset.o===it.a;if(r)ok++;
+    el.querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;if(+x.dataset.o===it.a)x.classList.add('ok')});if(!r)b.classList.add('no');
+    $('#fb',el).innerHTML=`<div class="fb ${r?'ok':'no'}"><b>${r?'答對了':'正確答案：'+esc(it.o[it.a])}</b>${it.e}</div><div class="row"><button class="btn" id="nx">下一題 →</button></div>`;
+    $('#nx',el).onclick=()=>{k++;draw()};$('#nx',el).focus();
+   });
+  };
+  draw();
+ },
+ match(g,el,done,retry){
+  const L=shuffle(g.pairs.map((p,i)=>({t:p[0],i}))),R=shuffle(g.pairs.map((p,i)=>({t:p[1],i})));
+  let sel=null,err=0,got=new Set();
+  const draw=()=>{
+   el.innerHTML=`<p class="lead">${g.intro}</p><div class="meter"><span>已配對 ${got.size} / ${g.pairs.length}</span><span>錯誤 ${err}</span></div><div class="match"><div class="col">${L.map(x=>`<button class="opt${got.has(x.i)?' done':''}${sel===x.i?' sel':''}" data-l="${x.i}" ${got.has(x.i)?'disabled':''}>${esc(x.t)}</button>`).join('')}</div><div class="col">${R.map(x=>`<button class="opt${got.has(x.i)?' done':''}" data-r="${x.i}" ${got.has(x.i)?'disabled':''}>${esc(x.t)}</button>`).join('')}</div></div><div id="fb"></div>`;
+   el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{sel=+b.dataset.l;draw()});
+   el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+    if(sel===null){$('#fb',el).innerHTML='<div class="fb no">先點左欄，再點右欄配對。</div>';return}
+    if(+b.dataset.r===sel){got.add(sel);sel=null;if(got.size===g.pairs.length)return end();draw()}
+    else{err++;b.classList.add('no');$('#fb',el).innerHTML='<div class="fb no">不是這一組，再想想。</div>';setTimeout(()=>b.classList.remove('no'),600)}
+   });
+  };
+  const end=()=>{el.innerHTML=`<p class="lead">全部配對完成！</p><div class="scroll"><table><tr><th>${esc(g.h[0])}</th><th>${esc(g.h[1])}</th></tr>${g.pairs.map(p=>`<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td></tr>`).join('')}</table></div>${g.e||''}`;result(el,done(g.pairs.length/(g.pairs.length+err)*100),`錯誤 ${err} 次`,retry)};
+  draw();
+ },
+ rhythm(g,el,done,retry){
+  let good=0,bad=0,taps=[],count=0,cycle=1,phase='c',breaths=0,pauseStart=0,pauses=[],ac=null,met=null;
+  const CY=g.cycles||2;
+  el.innerHTML=`<p class="lead">${g.intro}</p><div class="rate" id="rt">— 下/分</div><div class="gauge"><i id="gi"></i></div><div class="glab"><span>太慢 &lt;100</span><span>剛好 100–120</span><span>太快 &gt;120</span></div>
+  <p class="meter"><span id="st">第 1 / ${CY} 循環：壓胸 0 / 30</span><span>也可按空白鍵</span></p>
+  <button class="press" id="pr">壓！</button><div class="row" style="justify-content:center"><button class="ghost" id="mt">開啟節拍器（110 下/分）</button></div><div id="fb"></div>`;
+  const pr=$('#pr',el),st=$('#st',el),rt=$('#rt',el),gi=$('#gi',el);
+  const beep=()=>{try{const o=ac.createOscillator(),gn=ac.createGain();o.frequency.value=880;gn.gain.value=.08;o.connect(gn).connect(ac.destination);o.start();o.stop(ac.currentTime+.05)}catch(e){}};
+  $('#mt',el).onclick=e=>{if(met){clearInterval(met);met=null;e.target.textContent='開啟節拍器（110 下/分）';return}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();met=setInterval(beep,60000/110);e.target.textContent='關閉節拍器'}catch(x){e.target.textContent='此裝置不支援聲音'}};
+  const tap=()=>{
+   const now=performance.now();
+   if(phase==='c'){
+    if(pauseStart){pauses.push(now-pauseStart);pauseStart=0;taps=[]}
+    taps.push(now);count++;
+    if(taps.length>=2){const iv=taps.slice(-5),r=60000/((iv[iv.length-1]-iv[0])/(iv.length-1));rt.textContent=Math.round(r)+' 下/分';gi.style.left=`calc(${Math.min(Math.max((r-70)/90,0),1)*100}% - 3px)`;(r>=100&&r<=120)?good++:bad++}
+    st.textContent=`第 ${cycle} / ${CY} 循環：壓胸 ${count} / 30`;
+    if(count===30){phase='b';breaths=0;pauseStart=now;pr.textContent='吹氣（2 口）';pr.classList.add('breath');st.textContent=`第 ${cycle} / ${CY} 循環：吹氣 0 / 2（每口約 1 秒，看到胸部起伏）`}
+   }else{
+    breaths++;st.textContent=`第 ${cycle} / ${CY} 循環：吹氣 ${breaths} / 2`;
+    if(breaths===2){
+     if(cycle===CY){pauses.push(performance.now()-pauseStart);return end()}
+     cycle++;count=0;phase='c';pr.textContent='壓！';pr.classList.remove('breath');st.textContent=`第 ${cycle} / ${CY} 循環：壓胸 0 / 30`;
+    }
+   }
+  };
+  pr.onclick=tap;
+  const key=e=>{if(e.code==='Space'&&document.body.contains(pr)){e.preventDefault();tap()}else if(!document.body.contains(pr))document.removeEventListener('keydown',key)};
+  document.addEventListener('keydown',key);
+  const end=()=>{
+   if(met)clearInterval(met);document.removeEventListener('keydown',key);
+   const rp=good/Math.max(good+bad,1)*100,maxP=Math.max(...pauses)/1000;
+   const pp=maxP<=10?100:Math.max(0,100-(maxP-10)*10);
+   const pct=done(rp*.8+pp*.2);
+   pr.disabled=true;
+   $('#fb',el).innerHTML=`<div class="fb ${pct>=70?'ok':'no'}"><b>成績分析</b>速率落在 100–120 下/分的比例：${Math.round(rp)}%<br>吹氣造成的最長中斷：${maxP.toFixed(1)} 秒（目標 ≤10 秒）${g.e||''}</div>`;
+   result(el,pct,'',retry);
+  };
+ }
+};
+
+/* ---------- quiz ---------- */
+function quiz(list,el,key,back){
+  if(!list.length){el.innerHTML=`<div class="result"><p>${key==='wrong'?'錯題本是空的，太好了！去挑戰模擬考吧。':'沒有題目'}</p><div class="row" style="justify-content:center"><a class="btn" href="#home" style="text-decoration:none">回關卡地圖</a></div></div>`;return}
+  let k=0,ok=0;
+  const draw=()=>{
+   if(k>=list.length){
+    const pct=Math.round(ok/list.length*100);
+    if(key!=='wrong'&&key!=='mock'){S.q[key]=Math.max(S.q[key]||0,pct)}
+    if(key==='mock')S.q.mock=Math.max(S.q.mock||0,pct);save();
+    el.innerHTML='';return result(el,pct,`答對 ${ok} / ${list.length}`+(S.w.length?`<br>錯題本還有 ${S.w.length} 題`:''),()=>quiz(shuffle(key==='wrong'?QS.filter(q=>S.w.includes(q.id)):list),el,key,back));
+   }
+   const q=list[k];
+   const keepOrder=q.o.some(o=>/以上|皆/.test(o));
+   const ord=keepOrder?q.o.map((o,i)=>i):shuffle(q.o.map((o,i)=>i));
+   el.innerHTML=`<div class="stage"><div class="meter"><span>第 ${k+1} / ${list.length} 題</span><span>答對 ${ok}</span></div>${q.ecg?ECG(q.ecg):''}<div class="story">${esc(q.q)}</div><div class="opts">${ord.map((i,p)=>`<button class="opt" data-o="${i}">${String.fromCharCode(65+p)}. ${esc(q.o[i])}</button>`).join('')}</div><div id="fb"></div></div>`;
+   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+    const r=+b.dataset.o===q.a;
+    if(r){ok++;S.w=S.w.filter(x=>x!==q.id)}else if(!S.w.includes(q.id))S.w.push(q.id);save();
+    el.querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;if(+x.dataset.o===q.a)x.classList.add('ok')});if(!r)b.classList.add('no');
+    $('#fb',el).innerHTML=`<div class="fb ${r?'ok':'no'}"><b>${r?'答對了':'正確答案：'+String.fromCharCode(65+ord.indexOf(q.a))+'. '+esc(q.o[q.a])}</b>${esc(q.e)}</div><div class="row"><button class="btn" id="nx">${k+1<list.length?'下一題 →':'看成績'}</button></div>`;
+    $('#nx',el).onclick=()=>{k++;draw()};$('#nx',el).focus();
+   });
+  };
+  draw();
+}
+function page(title,sub){app.innerHTML=`<section class="band"><div class="wrap"><a class="back" href="#home">← 回關卡地圖</a><h2>${title}</h2><p class="meter">${sub}</p><div id="pane"></div></div></section>`;return $('#pane')}
+
+/* ---------- router ---------- */
+function route(){
+  const h=location.hash.slice(1)||'home';
+  const m=MODS.find(x=>x.id===h);
+  if(m){modView(m)}
+  else if(h==='mock'){quiz(shuffle(QS).slice(0,SITE.mockN),page('模擬考',`隨機 ${SITE.mockN} 題・最佳成績 ${S.q.mock||0} 分`),'mock')}
+  else if(h==='wrong'){quiz(shuffle(QS.filter(q=>S.w.includes(q.id))),page('錯題重練','答對的題目會自動移出錯題本'),'wrong')}
+  else if(h==='flash'){const p=page('必背數字卡','點卡片翻面，記到不用想');p.innerHTML=`<div class="flash">${FLASH.map((f,i)=>`<button class="fc" data-f="${i}"><b>${esc(f[0])}</b><strong>？</strong></button>`).join('')}</div>`;p.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=FLASH[+b.dataset.f];const on=b.classList.toggle('on');b.querySelector('strong').textContent=on?f[1]:'？'})}
+  else home();
+  if(h!=='home'&&document.getElementById('app'))document.getElementById('app').scrollIntoView({block:'start'});
+}
+window.addEventListener('hashchange',()=>{tab='hand';route()});
+route();
+}
+
+</script>
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="codeblue"></script>
+</body>
+</html>

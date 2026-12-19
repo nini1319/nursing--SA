@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>OR 新星：手術室護理師養成記</title>
+<meta name="claude:search" content="卡通動漫風的手術室護理師養成遊戲，第三人稱視角在模擬手術室中走動闖關。資深學姊先做環境介紹與分工，再依序完成接刀核對、局部麻醉手術、腹腔鏡腹部手術、骨科人工膝關節與開顱腦部手術五關。玩家輪流擔任刷手與流動護理師，練習器械傳遞、Time-out、清點與突發狀況處置。">
+<style>
+/* VOICE 明亮、可愛但臨床正確的養成遊戲
+   IDEA 動漫風的手術室模擬：一間真的手術室縮成可以走的小舞台
+   PICTURE 第三人稱可走動的手術室地圖＋視覺小說式對話立繪
+   COLOUR 手術室薄荷綠為主、手術衣藍為輔、急救紅與學姊粉為重點
+   TYPE 微軟正黑體／蘋方粗體標題，圓潤按鈕 */
+:root{--ink:#2b2a4a;--mint:#2fc4b2;--blue:#4a86e8;--pink:#ff8fc0;--red:#ff5d6c;--yel:#ffd166;--paper:#fffdf7}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a3358;color:var(--ink);font:16px/1.55 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:10px 18px;font-weight:800;box-shadow:0 4px 0 var(--ink);min-height:46px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.go{background:var(--mint);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.pk{background:var(--pink);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<style>
+#cv{position:fixed;inset:0;display:block}
+#wm{position:fixed;inset:0;z-index:4;pointer-events:none;background-repeat:repeat;background-size:260px 170px;opacity:.16}
+#hud{position:fixed;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) 10px 0;pointer-events:none;z-index:5}
+#hud .row{display:flex;gap:8px;align-items:center}
+.pill{pointer-events:auto;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:800;box-shadow:0 3px 0 var(--ink);font-size:14px;white-space:nowrap}
+#lvname{flex:1;overflow:hidden;text-overflow:ellipsis}
+#role{color:#fff}
+#obj{margin-top:8px;background:rgba(255,253,247,.95);border:3px solid var(--ink);border-radius:14px;padding:6px 12px;font-weight:700;font-size:14px;box-shadow:0 3px 0 var(--ink);max-width:560px}
+#obj b{color:#d6336c}
+#menuB{pointer-events:auto}
+#joy{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.28);border:3px solid rgba(43,42,74,.55);z-index:5;touch-action:none}
+#knob{position:absolute;left:39px;top:39px;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
+#act{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;z-index:5;border:4px solid var(--ink);background:#c9cfe0;color:#6b7290;font-weight:900;font-size:19px;box-shadow:0 5px 0 var(--ink)}
+#act.on{background:var(--yel);color:var(--ink);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:20;background:var(--yel);border:3px solid var(--ink);border-radius:16px;padding:10px 20px;font-weight:900;font-size:20px;box-shadow:0 4px 0 var(--ink);pointer-events:none;transition:opacity .3s;opacity:0}
+</style>
+<canvas id="cv"></canvas>
+<div id="wm" aria-hidden="true"></div>
+<div id="hud" class="hide">
+  <div class="row"><span class="pill" id="lvname">序章</span><span class="pill" id="role">導覽</span><span class="pill" id="sc">⭐ 0</span><button class="pill" id="menuB">選單</button></div>
+  <div id="obj">前往目標</div>
+</div>
+<div id="joy" class="hide"><div id="knob"></div></div>
+<button id="act" class="hide">互動</button>
+<div id="toast"></div>
+
+<style>
+#modal{position:fixed;inset:0;z-index:10;background:rgba(32,30,60,.55);display:flex;align-items:flex-end;justify-content:center;padding:10px;touch-action:auto}
+#card{width:100%;max-width:720px;max-height:calc(100% - 20px);overflow:auto;background:var(--paper);border:4px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:16px;touch-action:pan-y;user-select:text}
+@media(min-width:700px){#modal{align-items:center}}
+.vn{display:flex;gap:12px;align-items:flex-end}
+.vn .pt{width:112px;flex:none;filter:drop-shadow(0 3px 0 rgba(43,42,74,.4))}
+.bub{flex:1;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px 14px;position:relative;font-size:17px;min-height:90px}
+.bub .nm{position:absolute;top:-15px;left:12px;background:var(--ink);color:#fff;border-radius:10px;padding:1px 10px;font-size:13px;font-weight:800}
+.vnfoot{display:flex;justify-content:flex-end;margin-top:12px}
+.th{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.tag{border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;color:#fff;border:2px solid var(--ink)}
+.t-scrub{background:var(--blue)}.t-circ{background:var(--mint)}.t-recv{background:#f08c3c}.t-tour{background:var(--pink)}
+.th h3{margin:0;font-size:19px}
+.q{font-size:17px;font-weight:700;margin:6px 0 10px}
+.q table{border-collapse:collapse;margin:8px 0;font-size:15px;width:100%}
+.q td,.q th{border:2px solid var(--ink);padding:4px 8px;text-align:center}
+.q th{background:#e6f7f4}
+.opts{display:grid;gap:8px}
+.op{text-align:left;border:3px solid var(--ink);border-radius:14px;background:#fff;padding:10px 12px;font-size:16px;font-weight:600;box-shadow:0 3px 0 var(--ink);min-height:46px}
+.op.sel{background:#fff3c4}
+.op.ok{background:#d3f9e4;border-color:#1b8a5a}
+.op.no{background:#ffe0e3;border-color:#c92a3a}
+.op.miss{background:#fff;border-style:dashed;border-color:#1b8a5a}
+.fb{display:block;font-size:14px;font-weight:500;margin-top:4px;color:#384063}
+.op.ok .fb::before{content:"✔ "}.op.no .fb::before{content:"✘ "}.op.miss .fb::before{content:"漏選："}
+.foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.placed{display:grid;gap:6px;margin-bottom:10px;counter-reset:s}
+.placed div{background:#d3f9e4;border:2px solid #1b8a5a;border-radius:12px;padding:6px 10px;font-size:15px;font-weight:600}
+.placed div::before{counter-increment:s;content:counter(s) "　";font-weight:900;color:#1b8a5a}
+.ck{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ck .op{text-align:center;font-weight:800}
+.ck .op .ic{font-size:24px;display:block}
+.chart{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 12px;margin:8px 0;font-size:16px}
+.ptcard{display:flex;gap:10px;align-items:center;background:#fff4e0;border:3px solid var(--ink);border-radius:16px;padding:8px 12px;margin-bottom:10px}
+.ptcard .pt{width:64px}
+.pass-top{display:flex;gap:10px;align-items:center}
+.pass-top .pt{width:84px;flex:none}
+.tbar{height:12px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff;margin:8px 0}
+.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--yel),var(--mint))}
+.ins-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ins-grid .op{text-align:center;padding:6px;font-size:14px;font-weight:800}
+.ins{width:100%;height:auto;max-height:58px;display:block}
+.hearts{font-size:18px;letter-spacing:2px}
+.res h2{margin:0 0 4px;font-size:28px}
+.stars{font-size:40px;letter-spacing:6px}
+.res ul{padding-left:20px;margin:6px 0}
+.res li{margin:3px 0}
+.res .sum div{display:flex;justify-content:space-between;border-bottom:2px dashed #c9cfe0;padding:3px 0;font-size:15px}
+</style>
+<div id="modal" class="hide"><div id="card"></div></div>
+
+<style>
+#title{position:fixed;inset:0;z-index:15;overflow:auto;touch-action:pan-y;background:
+ radial-gradient(circle at 20% 10%,#fff6 0 60px,transparent 61px),
+ radial-gradient(circle at 85% 20%,#fff5 0 90px,transparent 91px),
+ linear-gradient(180deg,#7fe0d2 0%,#a8d8ff 55%,#ffd6ea 100%);padding:max(18px,env(safe-area-inset-top)) 16px 30px}
+.tw{max-width:960px;margin:0 auto}
+.logo{font-size:clamp(36px,7vw,60px);font-weight:900;line-height:1.1;color:#fff;margin:8px 0 6px;text-align:center;text-shadow:3px 0 0 var(--ink),-3px 0 0 var(--ink),0 3px 0 var(--ink),0 -3px 0 var(--ink),2px 2px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),0 7px 0 var(--ink)}
+.logo small{display:block;font-size:.46em;color:var(--yel);margin-top:6px}
+.cast{display:flex;gap:6px;justify-content:center;margin:10px 0 6px}
+.cast .pt{width:clamp(80px,18vw,130px)}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:10px}
+.lv{text-align:left;background:#fff;border:4px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:12px 14px;position:relative}
+.lv b{font-size:18px;display:block}
+.lv span{font-size:14px;color:#4b5275;display:block;margin-top:2px}
+.lv .st{position:absolute;right:12px;top:10px;font-size:18px}
+.lv.lock{opacity:.55;filter:grayscale(.6)}
+.how{background:rgba(255,255,255,.85);border:3px solid var(--ink);border-radius:16px;padding:10px 14px;margin-top:14px;font-size:15px}
+.unlock{background:none;border:0;text-decoration:underline;color:#2b2a4a;margin-top:10px;font-size:14px;min-height:44px}
+</style>
+<div id="title"><div class="tw">
+  <div class="cast" id="cast"></div>
+  <div class="logo">OR 新星<small>手術室護理師養成記</small></div>
+  <div class="lvl" id="lvl"></div>
+  <div class="how"><b>操作方式</b>　手機：左下搖桿移動、右下「互動」按鈕；電腦：WASD／方向鍵移動、空白鍵互動。跟著角色旁的黃色箭頭走到發光的地點開始任務。刷手任務時角色會穿上藍色無菌衣。</div>
+  <button class="unlock" id="unlockB">教師模式：全部關卡解鎖</button>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const WM_SVG=c=>'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="170"><text x="130" y="95" text-anchor="middle" transform="rotate(-24 130 85)" font-family="Microsoft JhengHei,PingFang TC,Noto Sans TC,sans-serif" font-size="26" font-weight="900" fill="${c}">老妖精老師</text></svg>`)+'")';
+document.getElementById('wm').style.backgroundImage=WM_SVG('#2b2a4a');
+{const t=document.getElementById('title');t.style.backgroundImage=WM_SVG('rgba(43,42,74,.13)')+','+getComputedStyle(t).backgroundImage;t.style.backgroundSize='260px 170px,auto,auto,auto';}
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let DPR=1,VW=0,VH=0,ZOOM=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';ZOOM=Math.max(.62,Math.min(1.3,Math.min(VW/620,VH/560)));}
+addEventListener('resize',resize);resize();
+
+/* ---------- 人物立繪 ---------- */
+const PEOPLE={
+ senior:{n:'林學姊（資深手術室護理師）',bg:'#ffe1ef',wear:'#4fb7a8',cap:'#ff8fc0',hair:'#8a4b3b',eye:'#8a4bd6'},
+ doctor:{n:'陳醫師（主刀）',bg:'#dfe8ff',wear:'#3a6fd1',cap:'#2d4a8f',hair:'#1f1f2e',eye:'#2b4a8b',glasses:1},
+ anes:{n:'張醫師（麻醉科）',bg:'#efe4ff',wear:'#6a9bd8',cap:'#9a7ae0',hair:'#5a3b2b',eye:'#6b3b1b'},
+ patient:{n:'病人',bg:'#fff3d6',wear:'#a9d4ff',cap:'#e6f2ff',hair:'#6a6a6a',eye:'#6b4a2b',nomask:1},
+ player:{n:'你（新進護理師）',bg:'#d9fbf4',wear:'#2fbfae',cap:'#ffd166',hair:'#3a2a20',eye:'#1f7a9b'}
+};
+function portrait(who,ex){
+ ex=ex||'normal';const p=PEOPLE[who];const sk='#ffe2cf',o='stroke="#2b2a4a" stroke-width="3"';
+ const eye=x=>ex==='happy'?`<path d="M${x-8} 69 Q${x} 58 ${x+8} 69" fill="none" stroke="#2b2a4a" stroke-width="4" stroke-linecap="round"/>`:
+  `<ellipse cx="${x}" cy="67" rx="7" ry="${ex==='angry'?7:9.5}" fill="${p.eye}" stroke="#2b2a4a" stroke-width="2"/><circle cx="${x-2.5}" cy="63" r="3" fill="#fff"/><circle cx="${x+2.5}" cy="70.5" r="1.4" fill="#fff"/><path d="M${x-9} 58 Q${x} 52 ${x+9} 58" stroke="#2b2a4a" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+ let brow='';
+ if(ex==='angry')brow='<path d="M37 50 L55 56 M83 50 L65 56" stroke="#2b2a4a" stroke-width="4" stroke-linecap="round"/><path d="M90 26 l8 8 M98 26 l-8 8 M86 30 h16 M94 22 v16" stroke="#ff4d6d" stroke-width="3" stroke-linecap="round"/>';
+ if(ex==='worried')brow='<path d="M38 54 L54 49 M82 54 L66 49" stroke="#2b2a4a" stroke-width="3.5" stroke-linecap="round"/><path d="M95 44 q6 10 0 14 q-6 -4 0 -14z" fill="#8fd3ff" stroke="#2b2a4a" stroke-width="2"/>';
+ const mouth=p.nomask?(ex==='worried'?'<path d="M52 92 q4 -4 8 0 q4 4 8 0" fill="none" stroke="#2b2a4a" stroke-width="3"/>':ex==='happy'?'<path d="M50 88 Q60 100 70 88Z" fill="#ff8f9e" stroke="#2b2a4a" stroke-width="2.5"/>':'<path d="M53 90 Q60 95 67 90" fill="none" stroke="#2b2a4a" stroke-width="3"/>'):
+  `<path d="M28 80 Q60 73 92 80 L89 97 Q60 110 31 97Z" fill="#cfe8ff" ${o}/><path d="M34 86 Q60 81 86 86 M35 92 Q60 88 85 92" fill="none" stroke="#8fb4dc" stroke-width="2"/><path d="M28 80 L22 70 M92 80 L98 70" stroke="#2b2a4a" stroke-width="2"/>`;
+ const gl=p.glasses?'<rect x="35" y="56" width="24" height="20" rx="8" fill="rgba(255,255,255,.25)" stroke="#2b2a4a" stroke-width="2.8"/><rect x="61" y="56" width="24" height="20" rx="8" fill="rgba(255,255,255,.25)" stroke="#2b2a4a" stroke-width="2.8"/><path d="M59 64 h2" stroke="#2b2a4a" stroke-width="2.8"/>':'';
+ return `<svg viewBox="0 0 120 130" class="pt" aria-hidden="true"><circle cx="60" cy="62" r="58" fill="${p.bg}"/>
+ <rect x="51" y="88" width="18" height="14" fill="${sk}"/>
+ <path d="M12 130 Q16 96 60 96 Q104 96 108 130Z" fill="${p.wear}" ${o}/><path d="M46 97 L60 113 L74 97" fill="none" ${o}/>
+ <path d="M27 56 Q24 82 34 90 L37 58Z M93 56 Q96 82 86 90 L83 58Z" fill="${p.hair}" ${o}/>
+ <ellipse cx="60" cy="64" rx="31" ry="33" fill="${sk}" ${o}/>
+ <ellipse cx="41" cy="79" rx="6" ry="3.5" fill="#ff9fb0" opacity=".7"/><ellipse cx="79" cy="79" rx="6" ry="3.5" fill="#ff9fb0" opacity=".7"/>
+ <path d="M30 56 Q38 42 50 52 Q58 40 66 52 Q78 42 90 56 Q60 48 30 56Z" fill="${p.hair}" ${o}/>
+ <path d="M24 56 Q20 14 60 13 Q100 14 96 56 Q60 42 24 56Z" fill="${p.cap}" ${o}/>
+ <circle cx="44" cy="30" r="3" fill="#fff" opacity=".7"/><circle cx="62" cy="24" r="3" fill="#fff" opacity=".7"/><circle cx="78" cy="34" r="3" fill="#fff" opacity=".7"/><circle cx="54" cy="40" r="2.5" fill="#fff" opacity=".6"/>
+ ${eye(47)}${eye(73)}${brow}${mouth}${gl}</svg>`;
+}
+function sysIcon(){return '<svg viewBox="0 0 120 130" class="pt"><rect x="12" y="26" width="96" height="72" rx="12" fill="#2b2a4a"/><rect x="20" y="34" width="80" height="50" rx="6" fill="#0f2a2a"/><path d="M24 62 h16 l6 -14 l8 26 l6 -12 h34" fill="none" stroke="#39ff9f" stroke-width="3"/><text x="60" y="80" fill="#ffd166" font-size="11" text-anchor="middle" font-weight="700">MONITOR</text><rect x="50" y="98" width="20" height="18" fill="#2b2a4a"/></svg>'}
+
+/* ---------- 器械圖示 ---------- */
+const RING='<circle cx="14" cy="18" r="9" fill="#fff"/><circle cx="14" cy="42" r="9" fill="#fff"/>';
+const SH='<rect x="26" y="27" width="72" height="6" rx="2"/>';
+const IC={
+ scalpel:'<rect x="6" y="27" width="60" height="8" rx="3"/><path d="M66 26 L100 21 Q114 28 102 36 L66 35Z" fill="#f4f8fc"/>',
+ forceps:'<path d="M8 23 L112 29 M8 37 L112 31" stroke-width="5"/><path d="M104 26 l6 3 l-6 3" fill="none"/>',
+ forceps2:'<path d="M8 23 L112 29 M8 37 L112 31" stroke-width="5"/><path d="M60 26 v8 M70 27 v6" />',
+ scissors:RING+'<path d="M22 21 L60 30 Q90 34 114 26 M22 39 L60 30 Q90 30 114 34" fill="none" stroke-width="4"/><circle cx="60" cy="30" r="3" fill="#2f3a56"/>',
+ scissors2:RING+'<path d="M22 21 L60 30 L114 25 M22 39 L60 30 L114 35" fill="none" stroke-width="5"/><circle cx="60" cy="30" r="3" fill="#2f3a56"/>',
+ scissors3:'<path d="M8 22 Q50 18 70 28 M8 38 Q50 42 70 32" fill="none" stroke-width="4"/><path d="M70 28 L112 29 M70 32 L112 31" stroke-width="2"/><path d="M30 22 Q24 30 30 38" fill="none"/>',
+ clamp:RING+'<path d="M22 21 L70 30 L22 39" fill="none" stroke-width="4"/><path d="M70 29 L104 29 M70 31 L104 31" stroke-width="3"/><path d="M30 29 h12" stroke-dasharray="2 2"/>',
+ clamp2:RING+'<path d="M22 21 L64 30 L22 39" fill="none" stroke-width="5"/><path d="M64 29 Q96 28 114 20 M64 31 Q96 32 114 24" fill="none" stroke-width="4"/><path d="M30 29 h12" stroke-dasharray="2 2"/>',
+ holder:RING+'<path d="M22 21 L70 30 L22 39" fill="none" stroke-width="4"/><path d="M70 27 L104 28 L104 32 L70 33Z" fill="#8a96ad"/>',
+ retractor:'<rect x="8" y="26" width="70" height="9" rx="4"/><path d="M78 26 L102 26 L102 52 L92 52 L92 35 L78 35Z"/>',
+ retractor2:'<path d="M8 32 L80 30 Q100 28 104 12 L112 14 Q110 38 86 40 L8 40Z"/>',
+ suture:'<path d="M18 42 Q28 12 56 18" fill="none" stroke-width="4"/><path d="M56 18 Q80 26 96 44 Q104 54 114 46" fill="none" stroke="#5b7bd6" stroke-width="2.5"/>',
+ esu:'<path d="M10 26 L80 24 L104 29 L80 34 L10 32Z" fill="#fff"/><rect x="30" y="20" width="12" height="5" fill="#ffd166"/><rect x="46" y="20" width="12" height="5" fill="#7bd389"/><path d="M10 29 Q2 42 14 52 Q30 58 42 50" fill="none"/>',
+ gauze:'<rect x="30" y="6" width="60" height="48" rx="4" fill="#fff"/><path d="M30 18h60M30 30h60M30 42h60M45 6v48M60 6v48M75 6v48" stroke-width="1"/><path d="M34 50 L86 10" stroke="#3a7bd5" stroke-width="3"/>',
+ syringe:'<rect x="20" y="22" width="56" height="16" rx="3" fill="#fff"/><path d="M30 22v16M38 22v16M46 22v16" stroke-width="1.2"/><path d="M76 30 L112 30" stroke-width="2"/><rect x="6" y="26" width="14" height="8"/><path d="M4 19v22"/>',
+ needle:'<rect x="8" y="22" width="30" height="16" rx="5" fill="#9ad0ff"/><path d="M38 30 L112 30" stroke-width="4"/><circle cx="20" cy="30" r="3"/>',
+ trocar:'<rect x="8" y="16" width="34" height="28" rx="8" fill="#9ad0ff"/><rect x="42" y="25" width="62" height="10" rx="3"/><path d="M104 25 L114 30 L104 35Z"/><circle cx="25" cy="30" r="6" fill="#fff"/>',
+ scope:'<rect x="6" y="18" width="30" height="24" rx="6" fill="#56607c"/><rect x="36" y="26" width="76" height="8" rx="3"/><path d="M18 42 Q14 56 32 56" fill="none"/>',
+ lapgrasp:'<circle cx="12" cy="40" r="8" fill="#fff"/><path d="M12 20 L26 30 L12 48" fill="#8bd3c7"/>'+SH+'<path d="M98 28 L114 22 M98 32 L114 38" stroke-width="3"/>',
+ lapgrasp2:'<circle cx="12" cy="40" r="8" fill="#fff"/><path d="M12 20 L26 30 L12 48" fill="#f7b3c4"/>'+SH+'<path d="M98 27 L114 23 L114 28Z M98 33 L114 37 L114 32Z"/>',
+ hook:'<rect x="6" y="23" width="24" height="14" rx="5" fill="#ffd166"/><rect x="30" y="27" width="72" height="6" rx="2"/><path d="M102 30 L110 30 L110 18" fill="none" stroke-width="3"/>',
+ clip:'<circle cx="12" cy="40" r="8" fill="#fff"/><path d="M12 20 L26 30 L12 48" fill="#c5a3ff"/>'+SH+'<path d="M100 23 l12 7 l-12 7" fill="none" stroke="#b7791f" stroke-width="3.5"/>',
+ lapscis:'<circle cx="12" cy="40" r="8" fill="#fff"/><path d="M12 20 L26 30 L12 48" fill="#ffd166"/>'+SH+'<path d="M98 30 Q108 22 116 21 M98 30 Q108 34 116 31" fill="none" stroke-width="3"/>',
+ bag:'<path d="M30 14 Q60 6 90 14 L84 52 Q60 58 36 52Z" fill="#e8f6ff"/><path d="M30 14 Q60 22 90 14" fill="none"/><path d="M90 14 L112 8"/>',
+ suction:'<path d="M8 30 L70 30 Q90 30 96 42 L104 52" fill="none" stroke-width="8"/><path d="M8 30 L70 30 Q90 30 96 42 L104 52" fill="none" stroke="#fff" stroke-width="3"/>',
+ suction2:'<rect x="8" y="22" width="26" height="16" rx="4" fill="#fff"/><circle cx="22" cy="25" r="2.5" fill="#2f3a56"/><path d="M34 30 L90 30 L110 44" fill="none" stroke-width="3"/>',
+ saw:'<path d="M10 18 Q8 46 20 50 L60 50 L64 30 L30 16Z" fill="#ffb86b"/><rect x="64" y="25" width="26" height="10"/><path d="M90 20 L110 20 L110 40 L90 40Z" fill="#fff"/><path d="M110 20 l4 3 -4 3 4 3 -4 3 4 3 -4 3" fill="none"/>',
+ mallet:'<rect x="70" y="10" width="26" height="40" rx="5" fill="#a7b4c9"/><rect x="8" y="26" width="62" height="8" rx="3" fill="#ffd166"/>',
+ rongeur:'<path d="M8 20 Q50 24 80 30 M8 40 Q50 36 80 30" fill="none" stroke-width="5"/><path d="M80 30 Q96 16 112 24 Q104 30 112 36 Q96 44 80 30Z" fill="#a7b4c9"/>',
+ drill:'<path d="M14 10 L60 10 Q70 10 70 22 L70 30 L40 30 L36 54 L20 54 L22 30 L14 30Z" fill="#7bd389"/><rect x="70" y="16" width="14" height="10"/><path d="M84 21 L114 21" stroke-width="3"/>',
+ drill2:'<rect x="8" y="22" width="70" height="16" rx="7" fill="#7bc8f6"/><path d="M78 26 L98 28 L98 36 L78 34Z"/><path d="M98 36 L110 42 L112 30" fill="none" stroke-width="3"/>',
+ cement:'<path d="M10 16 L70 16 L70 34 L10 34Z" fill="#fff4c2"/><path d="M70 21 L106 24 L106 28 L70 30Z"/><path d="M30 34 L26 54 L40 54 L44 34Z" fill="#f7b3c4"/>',
+ lavage:'<path d="M12 16 L56 16 Q64 16 64 24 L64 30 L40 30 L36 52 L22 52 L24 30 L12 30Z" fill="#9ad0ff"/><path d="M64 23 L110 23" stroke-width="4"/><path d="M108 17 L116 23 L108 29" fill="none"/>',
+ trial:'<path d="M20 14 Q60 4 100 14 L96 30 Q60 22 24 30Z" fill="#e3e8f0"/><path d="M40 34 L80 34 L76 52 L44 52Z" fill="#c7d0dd"/>',
+ bipolar:'<path d="M8 26 L106 30 M8 34 L106 31" stroke-width="5"/><path d="M8 30 Q0 44 14 52 L40 52" fill="none" stroke="#3a7bd5"/>',
+ cotton:'<rect x="30" y="18" width="44" height="22" rx="3" fill="#fff"/><path d="M30 29 L74 29" stroke="#3a7bd5" stroke-width="2"/><path d="M74 29 Q92 20 112 34" fill="none" stroke-width="1.6"/>',
+ dissector:'<path d="M20 30 L100 30" stroke-width="5"/><path d="M100 30 Q110 25 116 30 Q110 35 100 30" fill="#a7b4c9"/><path d="M20 30 Q10 25 4 30 Q10 35 20 30" fill="#a7b4c9"/>',
+ raney:'<path d="M14 20 L34 20 L34 40 L14 40" fill="#9ad0ff"/><path d="M50 20 L70 20 L70 40 L50 40" fill="#9ad0ff"/><path d="M86 20 L106 20 L106 40 L86 40" fill="#9ad0ff"/>',
+ foam:'<path d="M24 18 L84 14 L96 26 L96 46 L36 50 L24 38Z" fill="#fff0d6"/><circle cx="44" cy="30" r="2"/><circle cx="60" cy="36" r="2"/><circle cx="74" cy="26" r="2"/>',
+ wax:'<rect x="30" y="16" width="60" height="30" rx="4" fill="#f7f0d0"/><path d="M30 25 h60" stroke="#c7a54a"/>'
+};
+const INS={
+ scalpel:['手術刀（15 號刀片）','scalpel','切開皮膚'],tforceps:['有齒鑷','forceps','夾持皮膚等較韌組織'],
+ metz:['Metzenbaum 組織剪','scissors','剪開、分離細緻組織'],mayo:['Mayo 剪','scissors2','剪縫線與較厚組織'],
+ mosq:['Mosquito 蚊式止血鉗','clamp','夾住小血管止血'],kelly:['Kelly 止血鉗','clamp2','夾住較大血管或組織'],
+ needleh:['持針器','holder','夾住縫針進行縫合'],senn:['Senn 小拉鉤','retractor','拉開淺層小傷口'],
+ esu:['電燒筆','esu','切割與止血'],gauze:['紗布','gauze','擦拭吸血（有顯影線）'],syringe:['空針（局麻藥）','syringe','注射／追加局部麻醉'],
+ veress:['Veress 氣腹針','needle','打入 CO₂ 建立氣腹'],trocar:['Trocar 套管','trocar','建立腹腔鏡器械通道'],scope:['腹腔鏡鏡頭','scope','提供腹腔內影像'],
+ maryland:['Maryland 分離鉗','lapgrasp','分離膽囊三角的細小組織'],grasper:['腹腔鏡抓鉗','lapgrasp2','抓住膽囊牽引'],hook:['電燒鉤','hook','電燒分離膽囊床'],
+ clip:['施夾器','clip','夾閉膽囊管與膽囊動脈'],lapscis:['腹腔鏡剪刀','lapscis','剪斷已夾好的管道'],bag:['標本袋','bag','裝取膽囊取出體外'],suction:['抽吸沖洗管','suction','抽吸血液並沖洗'],
+ saw:['擺動鋸','saw','依截骨導板切骨'],mallet:['骨槌','mallet','敲擊使植入物就位'],hohmann:['Hohmann 拉鉤','retractor2','撐開暴露骨頭'],rongeur:['咬骨鉗','rongeur','咬除骨贅'],
+ drill:['電鑽','drill','鑽孔、放置定位桿'],cementgun:['骨水泥槍','cement','注入骨水泥'],lavage:['脈衝沖洗器','lavage','沖洗清潔骨面'],trial:['試模','trial','試裝確認植入物尺寸'],
+ craniotome:['開顱器','drill2','沿骨孔鋸開骨瓣'],burr:['高速氣鑽','drill','在顱骨鑽孔'],bipolar:['雙極電燒鑷','bipolar','腦組織精細止血'],cottonoid:['腦棉','cotton','保護腦組織、吸血止血'],
+ penfield:['Penfield 剝離子','dissector','分離硬腦膜與顱骨'],raney:['Raney 頭皮夾','raney','夾住頭皮邊緣止血'],frazier:['Frazier 吸引管','suction2','精細抽吸'],
+ gelfoam:['止血材料（Gelfoam）','foam','覆蓋填塞止血'],bonewax:['骨蠟','wax','封住骨緣滲血'],microsc:['顯微剪','scissors3','顯微鏡下剪開蜘蛛膜']
+};
+function insSvg(k){return `<svg viewBox="0 0 120 60" class="ins" aria-hidden="true"><g fill="#cfd9e6" stroke="#2f3a56" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${IC[INS[k][1]]}</g></svg>`}
+
+/* ---------- 關卡資料 ---------- */
+const OK=1,NO=0;
+const LEVELS=[
+{name:'序章｜認識手術室',sub:'學姊帶你逛一圈、分配今天的工作',spawn:[200,1030],decor:'none',
+ brief:[['senior','歡迎來到手術室！我是林學姊，今天由我帶你。','happy'],['senior','手術室有接刀區、限制區、器械室、刷手台和手術房。跟著你身邊的黃色箭頭走，我一站一站介紹。'],['player','好的，學姊！','happy']],
+ tasks:[
+ {st:'holding',role:'tour',title:'認識接刀區',type:'dialog',lines:[['senior','這裡是「接刀區」。病房把病人推來後，接刀護理師在這裡逐項核對：身分、手術部位標記、同意書、NPO、過敏、病史、用藥與自費耗材。'],['senior','任何一項有疑問，就先不送進手術室。病人安全永遠排第一。']]},
+ {st:'redline',role:'tour',title:'認識限制區紅線',type:'dialog',lines:[['senior','看到地上這條紅線嗎？紅線以內是「限制區」。'],['senior','跨過紅線前要換上手術室衣褲、戴好手術帽把頭髮全部包住、戴口罩。外出服不能進來。']]},
+ {st:'supply',role:'tour',title:'認識無菌器械室',type:'dialog',lines:[['senior','這裡是無菌器械室。拿器械包要確認三件事：包裝完整沒有破損或潮濕、滅菌指示帶已經變色、在有效期限內。'],['senior','只要有一項不符合，就當作「不無菌」，不能使用。']]},
+ {st:'sink',role:'tour',title:'認識刷手台',type:'dialog',lines:[['senior','這是刷手台。刷手護理師上台前在這裡做外科洗手。'],['senior','記得：雙手要一直高於手肘，水從指尖流向手肘，洗好的手不能再碰任何東西。']]},
+ {st:'table',role:'tour',title:'認識手術房',type:'dialog',lines:[['senior','這就是手術房！中間是手術台，上方是無影燈，頭端是麻醉機，腳端是器械台（Mayo），旁邊是後檯。'],['senior','穿上無菌衣後，只有「胸前到腰部」和「手套到手肘上方」算無菌，背後與腰部以下都不算。'],['senior','所以刷手的人雙手要放在胸前、腰部以上，不可以背對無菌區，也不可以把手夾在腋下。']]},
+ {st:'board',role:'tour',title:'認識計數白板',type:'dialog',lines:[['senior','這是計數白板。紗布、縫針、器械在劃刀前、關閉體腔前、縫皮前都要清點，交接班時也要清點。'],['senior','清點一定是刷手和流動「兩個人一起」唸、一起看。數目不對，就不能關傷口。']]},
+ {st:'table',role:'tour',title:'學姊分配工作',type:'single',say:[['senior','最後來分配工作！手術室護理師有兩種角色——'],['senior','🧤 刷手護理師（Scrub）：穿無菌衣、戴無菌手套，在無菌區準備與傳遞器械、維持無菌、和流動一起清點。'],['senior','🏃 流動護理師（Circulating）：不穿無菌衣，在無菌區外照顧病人：擺位、Time-out、記錄、補給用物、配合麻醉、處理突發狀況。'],['senior','今天兩種角色你都要學。先考你三題，確認你聽懂了！','happy']],
+  qs:[
+  {p:'醫師要一包新的縫線，誰去拿，並用無菌技術打開遞入無菌區？',o:[['流動護理師',OK,'對！流動在無菌區外，負責補給並以無菌技術開啟遞入。'],['刷手護理師自己離開去拿',NO,'刷手穿著無菌衣，離開無菌區就可能汙染。'],['麻醉醫師',NO,'麻醉醫師要專心照顧病人的呼吸與循環。'],['等手術結束再拿',NO,'手術中需要的用物要即時補給。']]},
+  {p:'穿好無菌衣後，下列哪個部位「不算」無菌？',o:[['背部',OK,'正確！背後看不到、無法維持無菌，一律視為不無菌。'],['胸前',NO,'胸前到腰部是無菌區。'],['戴好的手套',NO,'戴好的無菌手套是無菌的。'],['手套到手肘上方的袖子',NO,'這段袖子屬於無菌範圍。']]},
+  {p:'下列哪個時機「不需要」清點紗布、縫針與器械？',o:[['病人剛推進手術室時',OK,'沒錯！清點時機是劃刀前、關閉體腔前、縫皮前，以及交接班時。'],['劃刀前',NO,'劃刀前要做第一次清點，作為基準。'],['關閉體腔前',NO,'關閉前一定要清點，避免異物遺留。'],['刷手或流動交接班時',NO,'換人時要清點交接，責任才清楚。']]}]}
+ ],
+ learn:['紅線內是限制區：手術衣褲、帽子、口罩穿戴整齊。','無菌物品三確認：包裝完整、指示帶變色、在效期內。','無菌衣的無菌範圍：胸前到腰部、手套到手肘上方。','刷手顧無菌區與器械；流動顧無菌區外的病人安全與補給。','清點時機：劃刀前、關閉體腔前、縫皮前、交接班。']},
+
+{name:'第一關｜接刀核對',sub:'核對病人所有術前準備，無誤才送入手術室',spawn:[200,1030],decor:'none',
+ patient:{name:'李大明',age:67,sex:'男',op:'左側全膝關節置換術'},
+ brief:[['senior','第一關：接刀！病房剛把李先生推到接刀區，你是接刀護理師。'],['senior','每一項都要「親自看、親自問」，不能只看病房交班單。發現問題要處理好，才能送進手術室。']],
+ tasks:[
+ {st:'holding',role:'recv',title:'核對病人術前準備',type:'check',say:[['patient','護理師你好……我有點緊張。','worried'],['player','李先生您好，我是手術室護理師，等一下要跟您核對一些資料喔。']],
+  items:[
+  {k:'身分辨識',ic:'🪪',info:'手圈：李大明／病歷號 1234567。請病人自己說出姓名與出生日期：「李大明，民國 48 年 3 月 2 日。」與手圈、手術排程一致。',ab:0,why:'至少用兩種辨識方式（姓名＋出生日期或病歷號），並請病人主動說出，三方一致。'},
+  {k:'手術部位標記',ic:'🖊️',info:'手術排程與同意書：「左側」全膝關節置換。查看標記：標記畫在「右膝」。病人說：「是左邊在痛啦。」',ab:1,why:'標記側別與同意書不一致，是開錯邊的高風險。',
+   act:{p:'部位標記錯誤，你要怎麼做？',o:[['暫停送入，立即通知主刀醫師到場，與病人共同確認後重新標記',OK,'正確！部位標記由執行手術的醫師親自完成，確認無誤才送入。'],['自己用筆幫他改畫在左膝',NO,'護理師不可代替醫師標記。'],['同意書寫左膝就好，先送進去',NO,'不一致就要停！這是預防開錯邊的關卡。'],['擦掉右膝的標記就好',NO,'沒有正確標記，手術時就無法核對部位。']]}},
+  {k:'手術／麻醉同意書',ic:'📄',info:'手術同意書：病人與醫師都已簽名、日期完整，術式「左側全膝關節置換術」。麻醉同意書：已簽署。',ab:0,why:'兩份同意書都完整：術式、側別、雙方簽名與日期都要看。'},
+  {k:'自費耗材同意書',ic:'💳',info:'醫囑使用：自費高屈曲型人工膝關節、含抗生素骨水泥。自費同意書：品項與金額都已填寫，但「病人／家屬簽名欄空白」。',ab:1,why:'自費品項必須在使用前說明並完成簽署。',
+   act:{p:'自費同意書沒有簽名，怎麼處理？',o:[['聯絡主治醫師或病房，向病人與家屬說明後完成簽署，再使用自費品',OK,'正確！自費項目要先告知並取得同意，避免醫療與財務爭議。'],['先用了再請家屬補簽',NO,'未經同意就使用自費品，容易產生糾紛。'],['直接改用健保品，不用告訴醫師',NO,'更換植入物要由醫師決定並告知病人。'],['請病人在推床上隨便簽一下',NO,'沒有充分說明的簽名，不是真正的知情同意。']]}},
+  {k:'NPO 禁食',ic:'🍽️',info:'病人：「昨晚 10 點後就沒吃東西了。今天早上 6 點，護理師叫我用一小口水吞降血壓藥。」手術預定 09:00。',ab:0,why:'依麻醉醫囑以少量開水服用降壓藥是可接受的；仍要記錄並告知麻醉團隊服藥時間。'},
+  {k:'藥物過敏史',ic:'⚠️',info:'病歷過敏欄：「無」，沒有過敏手圈。病人說：「之前打 Cefazolin 全身起紅疹。」病房帶來的術前預防性抗生素：Cefazolin 1 g。',ab:1,why:'病人自述的藥物過敏和病歷、帶來的藥物互相衝突。',
+   act:{p:'病人對帶來的預防性抗生素有過敏史，下一步？',o:[['先不給藥，立即告知麻醉與主刀醫師更換抗生素，並更新過敏紀錄、加戴過敏手圈',OK,'正確！過敏資訊要做到：通知、更換、記錄、標示。'],['只是起疹子而已，照常給',NO,'藥物過敏可能進展成嚴重過敏反應，不能冒險。'],['口頭跟病人說會注意就好',NO,'沒有通知醫師與更新紀錄，下一個人仍可能給錯藥。'],['把藥退回病房就結束',NO,'還要通知醫師開立替代抗生素並更新紀錄。']]}},
+  {k:'內外科病史',ic:'🩺',info:'高血壓（服藥控制）、第二型糖尿病（口服藥＋睡前胰島素）。今早 06:30 指尖血糖 62 mg/dL。病人說：「現在手有點抖、一直冒冷汗。」',ab:1,why:'禁食中的糖尿病病人出現低血糖與症狀。',
+   act:{p:'血糖 62 mg/dL，病人手抖、冒冷汗，怎麼處理？',o:[['立即通知麻醉科／主治醫師，依醫囑給予靜脈葡萄糖，約 15 分鐘後複測血糖並記錄',OK,'正確！禁食病人不宜自行口服，依醫囑靜脈矯正並複測。'],['讓病人喝一杯果汁',NO,'病人準備麻醉需要禁食，經口補充要由醫師決定。'],['等進手術室麻醉後再說',NO,'低血糖可能造成意識改變與心律不整，要立即處理。'],['再打一次胰島素控制血糖',NO,'低血糖時給胰島素非常危險！']]}},
+  {k:'抗凝血藥物',ic:'💊',info:'平時服用 Warfarin（心房顫動）。主治醫師醫囑術前 5 天停藥，病人確認最後一次服藥是 5 天前。今早 INR 1.1。',ab:0,why:'已依醫囑停藥，凝血檢驗在可接受範圍。'},
+  {k:'特殊藥物與帶入物品',ic:'🧳',info:'醫囑術中使用 Tranexamic acid（止血藥），病房已帶入並核對；病歷、膝關節 X 光影像已帶。',ab:0,why:'醫囑藥物、病歷與影像都要確認有帶入。'},
+  {k:'移除物品',ic:'💍',info:'活動假牙已取下交給家屬；眼鏡、手錶、髮夾已移除；沒有指甲油；身上沒有金屬飾品。',ab:0,why:'假牙可能阻塞呼吸道，金屬飾品可能在電燒時造成灼傷。'},
+  {k:'備血與檢驗',ic:'🩸',info:'血型與交叉試驗已完成，備紅血球 2 單位。Hb 13.2 g/dL、血小板 21 萬、腎功能正常。',ab:0,why:'備血與術前檢驗完成，數值正常。'},
+  {k:'生命徵象與排空',ic:'📈',info:'BP 138/82 mmHg、HR 78 次/分、SpO₂ 98%、體溫 36.6°C。07:30 已解小便。',ab:0,why:'生命徵象穩定，術前已排空膀胱。'}]},
+ {st:'door',role:'recv',title:'送入手術室並交班',type:'single',say:[['senior','四個問題都處理好了：醫師到場重新標記左膝、家屬聽完說明補簽自費同意書、抗生素改為 Clindamycin、血糖複測 112 mg/dL。','happy'],['senior','現在可以推進手術室了。到門口要跟流動護理師交班。']],
+  qs:[
+  {p:'推到手術室門口，你要怎麼交班給流動護理師？',o:[['用 ISBAR：病人身分、術式與部位、過敏與更換的抗生素、低血糖處理經過與最新血糖、帶入藥物與備血',OK,'完整！剛剛發生的問題與處理結果，一定要交清楚。'],['說「都 OK 了」就好',NO,'沒有內容的交班，等於沒交班。'],['把病歷丟給流動自己看',NO,'書面資料要搭配口頭重點交班，避免漏看。'],['只交代病人名字和床號',NO,'過敏、血糖等安全資訊都沒交到。']]},
+  {p:'推進手術室前，病人握著你的手說：「我好怕醒不過來。」你怎麼回應？',o:[['蹲低到病人視線高度，說明接下來的流程，告訴他麻醉醫師會全程守在旁邊，有不舒服隨時說',OK,'很好！具體說明流程、陪伴，比空泛的安慰更能降低焦慮。'],['別想太多，睡一覺就好了',NO,'否定病人的感受，焦慮不會減少。'],['不回應，趕快推進去',NO,'忽略病人的情緒，會讓他更緊張。'],['保證絕對不會有任何風險',NO,'不可以給不實的保證。']]}]}
+ ],
+ learn:['接刀核對要「看、問、對」：手圈、病人口述、病歷與同意書三方一致。','部位標記由主刀醫師親自完成，側別不一致一定暫停。','自費品項使用前要說明並完成簽署。','過敏要通知、更換、記錄、標示。','禁食中的糖尿病病人小心低血糖，依醫囑處理並複測。','處理過的問題，交班時要說清楚。']},
+
+{name:'第二關｜局部麻醉手術',sub:'背部脂肪瘤切除：流動當監測者、刷手上台傳器械',spawn:[440,600],decor:'local',
+ patient:{name:'張小姐',age:42,sex:'女',op:'背部脂肪瘤切除術（局部麻醉）'},
+ brief:[['senior','第二關：局部麻醉手術。局麻手術通常沒有麻醉醫師在場，流動護理師就是病人生命徵象的守門員。'],['senior','今天你先當流動準備用物，再去刷手上台傳器械。加油！','happy']],
+ tasks:[
+ {st:'supply',role:'circ',title:'準備局麻手術用物',type:'multi',p:'這台是背部脂肪瘤切除（局部麻醉）。請選出需要準備的用物。',o:[['局部麻醉藥（依醫囑種類與濃度，如 Lidocaine）',OK,'局麻手術的主角，要核對濃度並記錄總量。'],['10 mL 空針與細針頭',OK,'抽藥與局部浸潤注射用。'],['15 號刀片與小手術器械包',OK,'切除皮下腫瘤的基本器械。'],['電燒機與電極貼片',OK,'止血用，貼片要貼在肌肉豐厚處。'],['生理監視器（BP、SpO₂、ECG）',OK,'局麻也要持續監測，及早發現局麻中毒。'],['皮膚縫線（如 4-0 Nylon）',OK,'縫合皮膚用。'],['把氣管內管與喉頭鏡放上手術台',NO,'局麻不需要放在無菌台上；插管用物在急救車備用即可。'],['骨水泥',NO,'骨水泥用於人工關節等骨科手術。'],['腦棉',NO,'腦棉是神經外科保護腦組織用的。']]},
+ {st:'sink',role:'scrub',title:'外科刷手與穿無菌衣',type:'order',say:[['senior','用物備好了，換你去刷手上台。刷手順序很重要，點錯會扣分喔！']],p:'請依正確順序點選外科刷手與穿戴步驟。',steps:['取下飾品，戴好手術帽與口罩','檢查指甲短而乾淨、手部皮膚沒有傷口','雙手與前臂沾濕，手持續高於手肘','依院內規範用刷手液搓洗：指尖→手掌手背→前臂→手肘上方','由指尖往手肘方向沖水，指尖朝上','雙手舉在胸前進入手術室，用無菌擦手巾擦乾','穿上無菌手術衣','用閉式戴手套法戴上無菌手套']},
+ {st:'mayo',role:'scrub',title:'整理器械台',type:'single',qs:[
+  {p:'整理器械台時，哪一個是正確的無菌原則？',o:[['只有器械台檯面以上算無菌，垂到檯面以下的布單視為不無菌',OK,'正確！檯面以下看不到也無法控制，掉下去的東西不能撿回來。'],['布單垂到檯面下的部分也算無菌',NO,'檯面以下一律視為不無菌。'],['器械掉到地上，用酒精擦一擦就可以放回去',NO,'掉落的器械視為汙染，要換新的或重新滅菌。'],['布好器械台後可以先離開，等醫師來再回來',NO,'無菌區要一直有人看顧，否則無法保證無菌。']]},
+  {p:'醫師要手術刀時，最安全的傳遞方式是？',o:[['把刀放在彎盆中用「中立區」傳遞，刀刃朝下、遠離雙方',OK,'正確！利器用免手傳遞（hands-free），大幅降低割傷與針扎。'],['刀刃朝醫師，直接遞到醫師手上',NO,'刀刃朝人非常危險。'],['用丟的比較快',NO,'絕對不行！'],['握住刀片，刀柄朝醫師遞過去',NO,'握刀片傳遞容易割傷自己。']]}]},
+ {st:'table',role:'circ',title:'局麻病人的監測',type:'multi',say:[['doctor','我要開始打局麻了，流動幫我看著病人喔。'],['patient','醫師……我會不會痛啊？','worried']],p:'局部麻醉時，流動護理師要做哪些事？',o:[['術前測量基準生命徵象，術中持續監測並記錄',OK,'有基準值，才看得出變化。'],['記錄局麻藥的種類、濃度與累積總量',OK,'局麻藥有最大劑量，累積過多容易中毒。'],['觀察局麻中毒早期徵象：口周麻、耳鳴、金屬味、頭暈、躁動',OK,'及早發現就能及早停藥處理。'],['確認急救車與脂肪乳劑的位置',OK,'局麻中毒的處置會用到脂肪乳劑。'],['病人一直喊痛，就請他忍耐',NO,'疼痛要告訴醫師評估，而不是要病人忍。'],['自行給鎮靜藥讓病人睡著',NO,'鎮靜藥要有醫囑，並需要更嚴密的呼吸監測。'],['把監視器聲音關掉，避免病人緊張',NO,'警報聲是安全保障，不能關掉。']]},
+ {st:'mayo',role:'scrub',title:'器械傳遞',type:'pass',time:10},
+ {st:'table',role:'circ',title:'突發：病人不太對勁',type:'single',say:[['patient','護理師……我嘴巴周圍麻麻的，耳朵一直嗡嗡叫，嘴巴有金屬味……','worried'],['sys','監視器：HR 112、BP 150/92、SpO₂ 97%。醫師剛追加了第 3 支局麻藥。']],
+  qs:[
+  {p:'你第一個反應是？',o:[['立即請醫師停止注射局麻藥，呼叫支援（麻醉科），給氧並持續監測',OK,'正確！這是局麻全身毒性（LAST）的早期徵象：停藥、求援、給氧。'],['這是緊張，安撫病人繼續手術',NO,'口周麻、耳鳴、金屬味是典型的局麻中毒早期表現。'],['請醫師再多打一點局麻，病人就不會不舒服',NO,'追加局麻會讓中毒更嚴重！'],['先記錄下來，手術結束再處理',NO,'局麻中毒可能快速進展成抽搐甚至心跳停止。']]},
+  {p:'如果病人開始抽搐、出現心律不整，依局麻中毒處置流程，關鍵的解毒藥物是？',o:[['20% 脂肪乳劑（Lipid emulsion），依醫囑與流程給予',OK,'正確！同時維持呼吸道，必要時依流程 CPR。'],['Naloxone',NO,'Naloxone 是鴉片類藥物的拮抗劑。'],['Flumazenil',NO,'Flumazenil 拮抗的是 Benzodiazepine。'],['再給一些 Lidocaine 治療心律不整',NO,'會讓中毒更嚴重！']]}],
+  after:[['senior','處理得好！及早停藥、給氧，病人的症狀緩解了，手術順利完成。','happy']]},
+ {st:'board',role:'circ',title:'結束前清點利器',type:'single',say:[['doctor','皮縫好了，可以結束了嗎？']],
+  qs:[
+  {p:'清點白板如下，你發現什麼？<table><tr><th>項目</th><th>開出</th><th>回收</th></tr><tr><td>紗布</td><td>10</td><td>10</td></tr><tr><td>刀片</td><td>1</td><td>1</td></tr><tr><td>縫針</td><td>2</td><td>1</td></tr></table>',o:[['縫針少 1 根',OK,'對！開出 2 根，只回收 1 根。'],['紗布少 1 片',NO,'紗布 10／10，數目相符。'],['刀片多 1 片',NO,'刀片 1／1，數目相符。'],['全部正確，可以結束',NO,'再看一次縫針那一列。']]},
+  {p:'縫針數目不符，你要？',o:[['立即告訴醫師「縫針數目不符」、暫停結束，刷手與流動一起在手術區、布單、地面、垃圾中尋找；找不到依規範照 X 光',OK,'正確！清點不符的原則：停、說、找、照。'],['應該是掉到地上了，記錄數目正確',NO,'不能用猜的，也絕不能記錄不實的數目。'],['只告訴學姊，不要讓醫師知道',NO,'隱瞞會讓病人承擔異物遺留的風險。'],['病人是局麻，直接問病人有沒有感覺',NO,'病人無法感覺針是否留在傷口裡。']]}],
+  after:[['senior','找到了！縫針卡在布單的皺摺裡。停、說、找、照——這就是病人的最後防線。','happy']]}
+ ],
+ learn:['局麻手術時，流動護理師是監測者：基準值、持續監測、記錄局麻總量。','局麻中毒早期：口周麻、耳鳴、金屬味、躁動 → 停藥、求援、給氧；嚴重時依流程給脂肪乳劑。','外科刷手：手高於肘、水由指尖流向手肘、閉式戴手套。','利器用中立區傳遞，刀刃朝下。','清點不符：停、說、找、照（X 光）。']},
+
+{name:'第三關｜腹部手術',sub:'腹腔鏡膽囊切除：設備、Time-out、器械與紗布清點',spawn:[440,600],decor:'lap',
+ patient:{name:'王美華',age:52,sex:'女',op:'腹腔鏡膽囊切除術（全身麻醉）'},
+ brief:[['senior','第三關：腹部手術——腹腔鏡膽囊切除，全身麻醉。'],['senior','腹腔鏡的設備多、器械長，刷手要熟悉每一支的用途；流動要顧好設備和 Time-out。']],
+ tasks:[
+ {st:'supply',role:'circ',title:'準備腹腔鏡設備',type:'multi',p:'請選出這台腹腔鏡膽囊切除需要準備的項目。',o:[['腹腔鏡主機、光源與攝影系統',OK,'沒有影像就看不到腹腔內。'],['CO₂ 氣腹機，並確認氣瓶存量足夠',OK,'氣腹撐開腹腔，氣瓶不足會中斷手術。'],['腹腔鏡器械：Trocar、抓鉗、分離鉗、施夾器、電燒鉤',OK,'腹腔鏡專用的長器械。'],['標本袋',OK,'把膽囊裝袋取出，減少汙染與膽汁外漏。'],['開腹器械包（備而不開）',OK,'可能需要中轉開腹，要隨時拿得到。'],['骨鋸與骨槌',NO,'這是骨科器械。'],['Mayfield 頭架',NO,'神經外科固定頭部用。'],['氣動止血帶',NO,'用於四肢手術。']]},
+ {st:'anes',role:'circ',title:'麻醉誘導',type:'single',say:[['anes','病人監測都接好了，我要開始麻醉誘導。']],qs:[
+  {p:'全身麻醉誘導時，流動護理師應該？',o:[['留在病人身旁，保持手術室安靜，協助麻醉並備好抽吸',OK,'正確！誘導是高風險時刻，可能需要協助插管或處理嘔吐吸入。'],['趁空檔去器械室拿東西',NO,'誘導時要留在病人身邊隨時協助。'],['開始幫病人消毒皮膚',NO,'要等麻醉醫師說可以了再開始。'],['跟刷手大聲清點紗布',NO,'誘導時保持安靜，讓病人和麻醉團隊專心。']]}]},
+ {st:'table',role:'circ',title:'貼電燒回路貼片',type:'single',qs:[
+  {p:'電燒回路電極貼片要貼在哪裡？',o:[['靠近手術部位、肌肉豐厚、乾燥無毛的地方（如大腿）',OK,'正確！貼合好、面積夠，電流才會分散，避免灼傷。'],['骨頭突出的地方，比較好貼',NO,'骨突處接觸面積小，容易灼傷。'],['有金屬植入物的位置',NO,'電流可能經金屬集中，造成灼傷。'],['有疤痕或毛髮多的地方',NO,'接觸不良、阻抗高，容易灼傷。']]}]},
+ {st:'table',role:'circ',title:'帶領 Time-out',type:'order',say:[['senior','劃刀前，流動護理師要帶領全團隊做 Time-out。照世界衛生組織手術安全查核表的順序排排看！']],p:'請依 Time-out 的順序點選。',steps:['團隊成員介紹自己的姓名與角色','確認病人姓名、手術名稱與手術部位','主刀醫師：說明關鍵步驟、預估時間與出血量','麻醉人員：說明病人特殊注意事項','護理人員：確認器械滅菌合格、設備沒有問題','確認預防性抗生素已在劃刀前 60 分鐘內給予','確認必要的影像已經展示']},
+ {st:'mayo',role:'scrub',title:'腹腔鏡器械傳遞',type:'pass',time:9},
+ {st:'mayo',role:'scrub',title:'突發：手套破了',type:'single',say:[['doctor','啊！我的手套好像被縫針扎破了。','worried']],qs:[
+  {p:'身為刷手護理師，你要？',o:[['請醫師退離無菌區更換手套（必要時連手術衣一起換），把那根針移出並列入清點，提醒依規範做針扎通報',OK,'正確！手套破損就是無菌屏障失效，也要照顧醫師的針扎暴露。'],['在外面再套一層手套繼續',NO,'破掉的手套已汙染，套在外面仍不安全。'],['用酒精噴一下手套就好',NO,'酒精補不了破洞，也無法讓手套恢復無菌。'],['手術結束再換',NO,'汙染的手套會持續汙染傷口。']]}]},
+ {st:'board',role:'circ',title:'關閉前清點',type:'single',say:[['doctor','要關傷口了，清點一下。']],qs:[
+  {p:'清點白板如下，哪一項不符？<table><tr><th>項目</th><th>術前</th><th>追加</th><th>關閉前</th></tr><tr><td>紗布</td><td>10</td><td>10</td><td>19</td></tr><tr><td>縫針</td><td>4</td><td>0</td><td>4</td></tr><tr><td>器械</td><td>32</td><td>0</td><td>32</td></tr></table>',o:[['紗布少 1 片',OK,'對！10＋10＝20，只數到 19。'],['縫針少 1 根',NO,'縫針 4＋0＝4，相符。'],['器械多 1 支',NO,'器械 32＋0＝32，相符。'],['全部正確',NO,'把術前和追加加起來再算一次紗布。']]},
+  {p:'紗布少 1 片，下一步？',o:[['立即告知主刀醫師暫停關閉，刷手與流動共同重新清點，搜尋腹腔、傷口、布單、地面與垃圾桶；仍找不到依規範照 X 光',OK,'正確！紗布有顯影線，X 光找得到。'],['可能數錯了，記錄正確就好',NO,'不能用猜的！紗布留在體內會造成感染，甚至要再開刀。'],['先關傷口，結束後再找',NO,'關了再找就太遲了。'],['只請刷手自己再數一次',NO,'清點一定要兩個人共同確認。']]}],
+  after:[['senior','找到了！紗布被捲在取膽囊的傷口旁。很棒，你守住了病人！','happy']]}
+ ],
+ learn:['腹腔鏡手術前確認：影像系統、CO₂ 存量、器械齊全，開腹器械備而不開。','電燒貼片：靠近術野、肌肉豐厚、乾燥無毛；避開骨突、金屬、疤痕。','Time-out：團隊介紹→病人／術式／部位→醫師、麻醉、護理各自報告→抗生素→影像。','手套破損立即更換，利器移出並列入清點。','紗布不符：停止關閉、共同清點、全面搜尋、照 X 光。']},
+
+{name:'第四關｜骨科手術',sub:'左膝人工關節置換：止血帶、植入物、骨水泥',spawn:[440,600],decor:'ortho',
+ patient:{name:'李大明',age:67,sex:'男',op:'左側全膝關節置換術（脊髓麻醉）'},
+ brief:[['senior','第四關：骨科手術。還記得第一關的李先生嗎？今天就是他的左膝人工關節置換。'],['senior','骨科重點：止血帶、植入物、骨水泥和感染控制。植入物一旦感染，後果非常嚴重！']],
+ tasks:[
+ {st:'table',role:'circ',title:'止血帶安全',type:'multi',say:[['doctor','大腿先綁止血帶，等我說充氣再充。']],p:'使用氣動止血帶，下列哪些正確？',o:[['綁在大腿近端，底下墊棉捲並保持平整無皺摺',OK,'保護皮膚，避免壓傷與水泡。'],['依醫囑設定壓力，記錄充氣時間',OK,'時間與壓力都要記錄，才能掌握缺血時間。'],['消毒時避免消毒液流到止血帶下方',OK,'消毒液積在止血帶下會造成化學性灼傷。'],['定時提醒主刀醫師止血帶已使用的時間',OK,'時間過長會造成神經與肌肉損傷。'],['壓力越高越好，完全不會出血',NO,'壓力過高會傷害神經與軟組織，要依醫囑設定。'],['綁在膝蓋骨頭突出的地方',NO,'應綁在肌肉較多的大腿近端。'],['充氣後就不用管它了',NO,'要持續注意時間與皮膚狀況。']]},
+ {st:'supply',role:'circ',title:'植入物核對與開啟',type:'order',say:[['senior','人工關節要從植入物櫃拿。順序錯了，可能浪費一顆昂貴的假體，甚至放錯病人身上！']],p:'請依正確順序點選植入物的核對與開啟步驟。',steps:['確認自費同意書已簽署（接刀時已補簽）','與主刀醫師確認植入物品項、側別與尺寸','檢查包裝完整、滅菌指示與有效期限','以無菌技術開啟並遞給刷手護理師','將植入物條碼／批號黏貼在手術紀錄上']},
+ {st:'mayo',role:'scrub',title:'植入物手術的感染控制',type:'multi',p:'刷手護理師在植入物手術中，哪些做法能降低感染？',o:[['依院內規範戴雙層手套',OK,'骨科器械尖銳，雙層手套可降低破損暴露。'],['植入物在要使用時才開啟',OK,'減少暴露在空氣中的時間。'],['減少手術室開門與人員走動',OK,'開門與走動會增加空氣中的微粒與細菌。'],['手套破損或碰到不無菌物品，立即更換',OK,'有疑慮就當作汙染。'],['為了節省時間，提早把植入物全部打開',NO,'開啟後暴露時間變長，選錯尺寸也浪費。'],['器械放在腰部以下比較順手',NO,'腰部以下不屬於無菌區。'],['手套碰到口罩，擦一下就好',NO,'口罩不是無菌的，碰到要更換手套。']]},
+ {st:'mayo',role:'scrub',title:'骨科器械傳遞',type:'pass',time:8},
+ {st:'anes',role:'circ',title:'骨水泥時刻',type:'single',say:[['doctor','準備上骨水泥了！']],qs:[
+  {p:'醫師說要上骨水泥，流動護理師第一件事？',o:[['清楚告知麻醉醫師「準備上骨水泥」，並記錄時間',OK,'正確！骨水泥植入可能引起血壓下降與低血氧，麻醉要提前準備。'],['趕快去拿下一台的器械',NO,'這是高風險時刻，要留在現場。'],['把室溫調低讓骨水泥快點乾',NO,'不是優先事項，也不應擅自調整。'],['那是刷手的事，不用管',NO,'團隊溝通與監測是流動的責任。']]},
+  {p:'骨水泥植入後 1 分鐘，監視器：BP 82/48、SpO₂ 88%、HR 118。你怎麼做？',o:[['懷疑骨水泥植入症候群：立即告知麻醉醫師，協助給 100% 氧氣、依醫囑輸液與升壓劑，記錄時間並持續監測',OK,'正確！早期辨識，立即支持循環與氧合。'],['應該是血氧夾鬆了，重新夾一下就好',NO,'血壓、血氧、心跳同時異常，要先當作真的處理。'],['請醫師加快縫合',NO,'先處理病人的循環與呼吸。'],['給病人喝點水',NO,'手術中不能經口進食。']]}],
+  after:[['anes','幸好你提早通知，升壓劑早就備好，血壓回來了。','happy']]},
+ {st:'board',role:'circ',title:'止血帶時間與器械完整',type:'single',qs:[
+  {p:'止血帶 09:10 充氣，現在 10:40。你要？',o:[['已使用 90 分鐘：告知主刀醫師並記錄，由醫師決定是否放氣',OK,'正確！依院內規範定時提醒，使用過久會增加神經與肌肉損傷。'],['醫師沒問就不用講',NO,'主動提醒是流動的責任。'],['自己把止血帶放氣',NO,'放氣會出血，要與醫師溝通後執行。'],['手術結束再記錄總時間就好',NO,'過程中就要定時提醒。']]},
+  {p:'清點器械時，刷手發現電鑽鑽頭前端少了一小截，你們應該？',o:[['立即告知主刀醫師，在術野與器械中尋找斷片；找不到以 X 光確認沒有遺留體內並記錄',OK,'正確！器械的小零件、斷片也在清點範圍內。'],['一小截而已，沒關係',NO,'金屬斷片留在體內可能造成疼痛、感染或再次手術。'],['偷偷換一支新鑽頭補上數量',NO,'隱瞞不但違反倫理，也讓病人承擔風險。'],['手術結束後再跟醫師說',NO,'關傷口前就要處理。']]}]}
+ ],
+ learn:['止血帶：大腿近端＋棉捲、依醫囑壓力、記錄時間、定時提醒、避免消毒液積聚。','植入物：同意書→醫師確認品項側別尺寸→包裝與效期→無菌開啟→條碼記錄。','上骨水泥前先通知麻醉；植入後低血壓、低血氧要想到骨水泥植入症候群。','植入物手術的感染控制：雙層手套、晚開植入物、少開門走動。','器械的小零件與斷片也要清點。']},
+
+{name:'第五關｜腦部手術',sub:'開顱腦腫瘤切除：擺位、腦棉、大出血',spawn:[440,600],decor:'neuro',
+ patient:{name:'黃先生',age:48,sex:'男',op:'開顱腦腫瘤切除術（全身麻醉）'},
+ brief:[['senior','最終關：腦部手術——開顱腦腫瘤切除。'],['senior','神經外科手術時間長、器械精細，腦棉清點是重中之重。這關過了，你就能獨當一面了！','happy']],
+ tasks:[
+ {st:'table',role:'circ',title:'長時間手術擺位',type:'multi',say:[['doctor','要上 Mayfield 頭架了，流動來幫忙。']],p:'開顱手術擺位，流動護理師要做哪些？',o:[['協助醫師安裝頭架並確認固定穩妥',OK,'頭架固定後頭部不能移動，避免頭皮撕裂或頸部受傷。'],['雙眼點眼藥膏並貼上眼貼保護',OK,'長時間全身麻醉眼睛可能閉合不全，造成角膜損傷。'],['在骨突處（手肘、腳跟、薦尾）加墊，預防壓力性損傷',OK,'手術時間長，壓傷風險高。'],['使用保溫設備監測體溫，依醫囑放置導尿管',OK,'預防低體溫，並監測尿量（尤其使用脫水劑時）。'],['手臂外展超過 90 度，方便麻醉打針',NO,'外展超過 90 度容易造成臂神經叢損傷。'],['頭架固定後，可以自己移動病床調整高度',NO,'移動病床前要與醫師、麻醉確認。'],['手術時間長，眼睛不用特別處理',NO,'眼睛保護是長時間手術的基本照護。']]},
+ {st:'mayo',role:'scrub',title:'腦棉管理',type:'multi',p:'關於腦棉，刷手護理師哪些做法正確？',o:[['只使用帶有 X 光顯影線與拉線的腦棉',OK,'萬一遺留，X 光才找得到；拉線方便取出。'],['使用前後都要清點，並放在固定區域',OK,'腦棉小又會吸血變色，固定位置才不會遺失。'],['用生理食鹽水沾濕再傳遞',OK,'乾的腦棉會黏住腦組織造成損傷。'],['留意醫師放入術野的數量與位置',OK,'刷手要隨時掌握「腦內現在有幾片」。'],['把腦棉剪成更小塊比較好用',NO,'剪開會失去顯影線與拉線，絕對不可以！'],['用過的腦棉丟到地上最快',NO,'用過的也要收集清點。'],['腦棉很小，不用列入清點',NO,'越小越要數！']]},
+ {st:'mayo',role:'scrub',title:'神經外科器械傳遞',type:'pass',time:7},
+ {st:'table',role:'circ',title:'突發：大出血',type:'single',say:[['doctor','靜脈竇破了！大出血！','angry'],['sys','監視器：BP 88/50、HR 128。抽吸罐的量快速上升。']],qs:[
+  {p:'【刷手】你要立即？',o:[['馬上遞上沾濕的腦棉與吸引管，備妥止血材料，配合醫師壓迫止血',OK,'正確！刷手要預判醫師下一步，讓止血用物「一伸手就有」。'],['先數一下腦棉再遞',NO,'先止血救命，清點同步記錄即可。'],['離開無菌區去叫人',NO,'刷手不可離開無菌區，求援交給流動。'],['先把器械收起來',NO,'醫師正需要器械止血。']]},
+  {p:'【流動】同一時間，你要？',o:[['通知麻醉醫師並求援，確認備血、依醫囑取血，計算抽吸罐與紗布的出血量',OK,'正確！即時估算出血量，是輸血決策的重要依據。'],['在旁邊等醫師處理好',NO,'流動要同步行動，支援輸血與用物。'],['先寫護理紀錄',NO,'先處理病人，紀錄事後依時間序補寫。'],['打電話向家屬說明',NO,'病情說明由醫師進行，現在要先搶救。']]},
+  {p:'出血控制後，醫師說：「腦有點腫，Mannitol 給下去。」這是口頭醫囑，你要？',o:[['複誦藥名、劑量與途徑，醫師確認後由麻醉醫師給藥，記錄時間並依規範補開醫囑',OK,'正確！口頭醫囑要複誦確認，事後補開。'],['聽到就趕快去拿，不用確認',NO,'緊急時更容易聽錯，複誦是防錯關鍵。'],['等醫師開正式醫囑再給',NO,'緊急情況可依口頭醫囑處理，事後補開。'],['自己決定劑量給藥',NO,'劑量必須由醫師確認。']]}],
+  after:[['doctor','出血控制住了，腦壓也降下來了。剛剛配合得很好！','happy']]},
+ {st:'board',role:'circ',title:'關閉硬腦膜前清點',type:'single',say:[['doctor','準備關硬腦膜，清點。']],qs:[
+  {p:'清點白板如下，哪一項不符？<table><tr><th>項目</th><th>術前</th><th>追加</th><th>關閉前</th></tr><tr><td>腦棉</td><td>20</td><td>10</td><td>29</td></tr><tr><td>紗布</td><td>20</td><td>0</td><td>20</td></tr><tr><td>縫針</td><td>6</td><td>2</td><td>8</td></tr></table>',o:[['腦棉少 1 片',OK,'對！20＋10＝30，只數到 29。'],['紗布少 1 片',NO,'紗布 20＋0＝20，相符。'],['縫針少 2 根',NO,'縫針 6＋2＝8，相符。'],['全部正確',NO,'再算一次腦棉。']]},
+  {p:'腦棉少 1 片，你要？',o:[['告知醫師暫停關閉硬腦膜，在術野、吸引罐、器械台、布單與垃圾中尋找；仍找不到依規範照 X 光',OK,'正確！顱內異物後果嚴重，絕不能讓它留在裡面。'],['腦棉很小，遺留也沒關係',NO,'任何異物遺留都可能造成感染與發炎。'],['可能被吸走了，直接記錄正確',NO,'要真的在吸引罐找到才算數。'],['關完頭皮再說',NO,'關閉前就要處理。']]}],
+  after:[['senior','在吸引罐的濾網裡找到了！恭喜你，已經能獨當一面了！','happy']]}
+ ],
+ learn:['長時間手術擺位：頭架穩固、眼睛保護、骨突加墊、保溫、導尿。','腦棉要有顯影線、沾濕傳遞、固定位置、全程清點，不可剪。','大出血：刷手預判遞止血用物；流動求援、備血、估算出血量。','口頭醫囑要複誦確認，事後補開。','關閉硬腦膜前清點不符：停、說、找、照。']}
+];
+const PASS={
+ 2:[['我要先追加一點局麻，空針給我。','syringe'],['刀！','scalpel'],['有齒鑷，我要夾皮緣。','tforceps'],['把傷口拉開一點，小拉鉤。','senn'],['腫瘤周圍要分離，給我細的組織剪。','metz'],['這裡有個小出血點——要最小的止血鉗。','mosq'],['縫皮了，持針器上 4-0 Nylon。','needleh'],['剪線！','mayo']],
+ 3:[['肚臍先劃個小切口，刀。','scalpel'],['要建立氣腹，給我氣腹針。','veress'],['放第一支套管。','trocar'],['鏡頭給我！','scope'],['把膽囊底往頭側抓起來。','grasper'],['要分離 Calot 三角——細的分離鉗。','maryland'],['膽囊管和動脈要夾起來。','clip'],['夾好了，剪斷。','lapscis'],['把膽囊從肝床剝下來。','hook'],['有點滲血，抽吸沖洗。','suction'],['把膽囊裝起來拿出去。','bag']],
+ 5:[['切頭皮，刀。','scalpel'],['頭皮邊緣在流血，頭皮夾！','raney'],['要鑽骨孔。','burr'],['把硬腦膜從骨頭剝開。','penfield'],['把骨瓣鋸下來。','craniotome'],['骨緣在滲血。','bonewax'],['細的吸引管。','frazier'],['腦表面有出血點，雙極。','bipolar'],['腦棉，保護旁邊的腦組織。','cottonoid'],['要剪開蜘蛛膜。','microsc'],['用止血材料蓋一下。','gelfoam']]
+};
+PASS[4]=[['刀，切皮。','scalpel'],['電燒，止血分離。','esu'],['把脛骨撐開。','hohmann'],['要放髓內定位桿，鑽孔。','drill'],['截骨導板固定好了，鋸子。','saw'],['後面有骨贅，咬掉它。','rongeur'],['先試尺寸。','trial'],['上骨水泥前把骨面沖乾淨。','lavage'],['骨水泥好了嗎？給我。','cementgun'],['假體放上去，敲緊。','mallet']];
+const POOL={2:['syringe','scalpel','tforceps','senn','metz','mosq','needleh','mayo','kelly','gauze','esu'],3:['scalpel','veress','trocar','scope','grasper','maryland','clip','lapscis','hook','suction','bag','gauze'],4:['scalpel','esu','hohmann','drill','saw','rongeur','trial','lavage','cementgun','mallet','kelly','gauze'],5:['scalpel','raney','burr','penfield','craniotome','bonewax','frazier','bipolar','cottonoid','microsc','gelfoam','mosq']};
+
+/* ---------- 地圖 ---------- */
+const WORLD={w:1800,h:1200};
+const WALK=[[80,720,780,1130],[80,470,800,722],[80,80,520,482],[540,270,780,482],[770,480,850,712],[820,70,1710,890]];
+const OBST=[[1205,360,1335,590],[1300,200,1395,292],[990,670,1150,738],[100,80,500,150],[230,865,430,945],[555,262,765,298],[1455,520,1520,585],[1460,300,1545,385]];
+const ST={holding:{x:470,y:900,n:'接刀區病床'},redline:{x:430,y:745,n:'限制區紅線'},supply:{x:300,y:205,n:'無菌器械室'},sink:{x:660,y:340,n:'刷手台'},door:{x:780,y:600,n:'手術室門口'},table:{x:1150,y:470,n:'手術台旁'},anes:{x:1245,y:320,n:'麻醉機旁'},mayo:{x:1180,y:640,n:'器械台（Mayo）'},board:{x:1620,y:205,n:'計數白板'}};
+const ROOMS=[[80,720,780,1130,'#fff1dc','接刀區'],[80,470,800,722,'#e3ecf8','走廊'],[80,80,520,482,'#e6f0ff','無菌器械室'],[540,270,780,482,'#def5f1','刷手區'],[770,480,850,712,'#dde8f2',''],[820,70,1710,890,'#d4f2eb','第 3 手術室']];
+function walkable(x,y){const r=13,inside=(px,py)=>WALK.some(a=>px>=a[0]&&px<=a[2]&&py>=a[1]&&py<=a[3]);if(!(inside(x,y)&&inside(x-r,y)&&inside(x+r,y)&&inside(x,y-6)&&inside(x-r,y-6)&&inside(x+r,y-6)))return false;return !OBST.some(o=>x+r>o[0]&&x-r<o[2]&&y>o[1]&&y-10<o[3])}
+
+const zone=(x,y)=>x>815?'or':y>722?'hold':y<470?(x<530?'sup':'scr'):'cor';
+const EXIT={or:[790,600],hold:[430,690],sup:[300,520],scr:[660,500]},ENTRY={or:[870,600],hold:[430,760],sup:[300,440],scr:[660,455]};
+/* ---------- 狀態 ---------- */
+let store={stars:[0,0,0,0,0,0],best:[0,0,0,0,0,0],all:false};
+try{const s=JSON.parse(localStorage.getItem('orNurseGame_v1')||'null');if(s&&s.stars)store=Object.assign(store,s)}catch(e){}
+function save(){try{localStorage.setItem('orNurseGame_v1',JSON.stringify(store))}catch(e){}}
+let G=null,busy=false,playing=false;
+const P={x:200,y:1030,dir:'d',moving:false,t:0};
+const SEN={x:260,y:1000,dir:'d',moving:false,t:0};
+const keys={};let jv={x:0,y:0};
+const cam={x:0,y:0};
+
+/* ---------- 繪圖 ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function box(x,y,w,h,r,fill,line){rr(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=line||3;ctx.strokeStyle='#2b2a4a';ctx.stroke()}
+function shadow(x,y,rx,ry){ctx.fillStyle='rgba(43,42,74,.18)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill()}
+function label(x,y,txt,bg,fg){ctx.font='800 14px "Microsoft JhengHei","PingFang TC",sans-serif';const w=ctx.measureText(txt).width+16;box(x-w/2,y-12,w,22,11,bg||'#fff',2.5);ctx.fillStyle=fg||'#2b2a4a';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,y)}
+
+function drawFloor(){
+ ctx.fillStyle='#3a4470';ctx.fillRect(-400,-400,WORLD.w+800,WORLD.h+800);
+ for(const r of ROOMS){const[x1,y1,x2,y2,c]=r;ctx.fillStyle=c;ctx.fillRect(x1,y1,x2-x1,y2-y1)}
+ ctx.strokeStyle='rgba(43,42,74,.07)';ctx.lineWidth=2;
+ for(const r of ROOMS){const[x1,y1,x2,y2]=r;ctx.beginPath();for(let x=x1;x<=x2;x+=40){ctx.moveTo(x,y1);ctx.lineTo(x,y2)}for(let y=y1;y<=y2;y+=40){ctx.moveTo(x1,y);ctx.lineTo(x2,y)}ctx.stroke()}
+ // 牆面（第三人稱的立體感）
+ const walls=[[80,40,520,80],[540,232,780,270],[820,22,1710,70]];
+ for(const w of walls){const g=ctx.createLinearGradient(0,w[1],0,w[3]);g.addColorStop(0,'#c7d3f0');g.addColorStop(1,'#9fb0dc');ctx.fillStyle=g;ctx.fillRect(w[0],w[1],w[2]-w[0],w[3]-w[1]);ctx.fillStyle='#2b2a4a';ctx.fillRect(w[0],w[3]-3,w[2]-w[0],3)}
+ // 手術室中央的乾淨區光暈
+ const g=ctx.createRadialGradient(1270,480,40,1270,480,420);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(820,70,890,820);
+ // 紅線
+ ctx.fillStyle='#ff4d5e';ctx.fillRect(80,716,700,9);ctx.fillStyle='#fff';for(let x=90;x<780;x+=60)ctx.fillRect(x,719,24,3);
+ ctx.globalAlpha=.9;label(150,700,'紅線｜限制區','#ff4d5e','#fff');ctx.globalAlpha=1;
+ // 房間名稱
+ ctx.font='900 34px "Microsoft JhengHei","PingFang TC",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(43,42,74,.12)';
+ ctx.fillText('接刀區',430,1080);ctx.fillText('走廊',300,560);ctx.fillText('無菌器械室',300,420);ctx.fillText('刷手區',660,440);ctx.fillText('第 3 手術室',1270,840);
+ // 門
+ ctx.fillStyle='#8fd3ff';ctx.fillRect(812,488,10,222);
+}
+function stretcher(x,y,pt){shadow(x,y+44,105,12);box(x-100,y-30,200,64,14,'#e8eef8');box(x-92,y-22,184,48,12,'#ffffff');ctx.fillStyle='#9fb0dc';ctx.fillRect(x-100,y+34,8,12);ctx.fillRect(x+92,y+34,8,12);
+ if(pt){box(x-40,y-18,120,40,14,'#a9d4ff');ctx.fillStyle='#ffe2cf';ctx.beginPath();ctx.arc(x-62,y+2,17,0,7);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#2b2a4a';ctx.stroke();ctx.fillStyle='#e6f2ff';ctx.beginPath();ctx.arc(x-64,y-4,15,Math.PI*.9,Math.PI*2.1);ctx.fill();ctx.stroke();ctx.fillStyle='#2b2a4a';ctx.beginPath();ctx.arc(x-56,y+4,2.2,0,7);ctx.arc(x-56,y-4,2.2,0,7);ctx.fill()}}
+function orTable(pt){const x=1270,y=475;shadow(x,y+120,90,16);ctx.fillStyle='#7e8aa8';ctx.fillRect(x-24,y+40,48,80);box(x-60,y-115,120,230,20,'#5c6b94');box(x-52,y-107,104,214,16,'#6fa8ff');
+ if(pt){ctx.fillStyle='#ffe2cf';ctx.beginPath();ctx.arc(x,y-80,20,0,7);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#2b2a4a';ctx.stroke();ctx.fillStyle='#e6f2ff';ctx.beginPath();ctx.arc(x,y-86,19,Math.PI,0);ctx.fill();ctx.stroke();box(x-50,y-56,100,160,14,'#3fbf9f');ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-40,y-20);ctx.lineTo(x+40,y-20);ctx.stroke();
+  box(x-14,y+10,28,22,6,'#ffd9d9',2)}}
+function anesMachine(t){const x=1345,y=245;shadow(x,y+50,52,10);box(x-46,y-60,92,108,10,'#e7ecf7');box(x-38,y-52,76,46,6,'#18323a');ctx.strokeStyle='#39ff9f';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<70;i++){const p=(i+t*40)%70;const yy=y-29+(p%23<3?-12:p%23<5?8:0);i?ctx.lineTo(x-35+i,yy):ctx.moveTo(x-35+i,yy)}ctx.stroke();ctx.fillStyle='#ffd166';ctx.font='700 10px sans-serif';ctx.fillText('HR 78',x+20,y-44);box(x-30,y+4,24,30,5,'#8fd3ff',2);box(x+6,y+4,24,30,5,'#c5a3ff',2)}
+function backTable(){const x=1070,y=700;shadow(x,y+42,90,10);box(x-82,y-32,164,66,8,'#3f74d6');ctx.fillStyle='#cfd9e6';for(let i=0;i<6;i++){ctx.fillRect(x-66+i*22,y-18,4,36)}box(x+28,y-22,40,30,6,'#fff',2)}
+function mayo(){const x=1270,y=640;ctx.fillStyle='#7e8aa8';ctx.fillRect(x+48,y-10,6,40);box(x-60,y-26,120,40,8,'#3f74d6');ctx.strokeStyle='#e9f0fa';ctx.lineWidth=3;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(x-46+i*22,y-16);ctx.lineTo(x-38+i*22,y+6);ctx.stroke()}}
+function board(){const x=1620,y=110;box(x-70,y-38,140,76,8,'#ffffff');ctx.fillStyle='#2b2a4a';ctx.font='800 13px "Microsoft JhengHei",sans-serif';ctx.textAlign='center';ctx.fillText('清點紀錄',x,y-22);ctx.strokeStyle='#8fa0c8';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(x-56,y-4+i*14);ctx.lineTo(x+56,y-4+i*14);ctx.stroke()}}
+function shelves(){for(let i=0;i<4;i++){const x=120+i*95;box(x,92,86,58,6,'#f3f6fb');const cs=['#8fd3ff','#ffd166','#c5a3ff','#7bd389','#ffb3c7'];for(let j=0;j<3;j++){box(x+6+j*26,100,22,18,3,cs[(i+j)%5],2);box(x+6+j*26,124,22,18,3,cs[(i+j+2)%5],2)}}}
+function sinks(){for(let i=0;i<2;i++){const x=600+i*110;box(x-46,262,92,36,10,'#d6dde9');box(x-38,268,76,22,8,'#9fb0dc');ctx.fillStyle='#7e8aa8';ctx.fillRect(x-3,250,6,16);ctx.fillStyle='rgba(143,211,255,.8)';ctx.fillRect(x-2,266,4,10)}}
+function esu(){const x=1488,y=552;shadow(x,y+30,36,8);box(x-32,y-32,64,60,8,'#eef2f8');ctx.fillStyle='#ffd166';ctx.fillRect(x-22,y-22,14,10);ctx.fillStyle='#7bd389';ctx.fillRect(x-4,y-22,14,10);ctx.fillStyle='#2b2a4a';ctx.font='800 11px sans-serif';ctx.textAlign='center';ctx.fillText('電燒',x,y+8)}
+function decor(d,t){const x=1502,y=340;if(d==='lap'){shadow(x,y+46,46,10);box(x-42,y-40,84,86,8,'#e7ecf7');box(x-36,y-34,72,44,5,'#2b1a24');const g=ctx.createRadialGradient(x,y-12,2,x,y-12,30);g.addColorStop(0,'#ffb3a7');g.addColorStop(1,'#a8384b');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y-12,30,18,0,0,7);ctx.fill();label(x,y+30,'腹腔鏡','#ff8fc0','#fff')}
+ else if(d==='ortho'){shadow(x,y+46,46,10);box(x-42,y-30,84,76,10,'#ffb86b');box(x-30,y-20,60,30,6,'#fff');label(x,y+30,'骨科動力','#ffd166')}
+ else if(d==='neuro'){shadow(x,y+46,46,10);box(x-30,y-10,60,56,10,'#e7ecf7');ctx.strokeStyle='#2b2a4a';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x,y-10);ctx.lineTo(x-60,y-80);ctx.lineTo(x-150,y-40);ctx.stroke();ctx.strokeStyle='#e7ecf7';ctx.lineWidth=6;ctx.stroke();box(x-170,y-56,40,34,8,'#56607c');label(x,y+30,'顯微鏡','#c5a3ff','#fff')}
+ else if(d==='local'){shadow(x,y+46,30,8);box(x-28,y-36,56,42,6,'#18323a');ctx.strokeStyle='#39ff9f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-22,y-14);ctx.lineTo(x-6,y-14);ctx.lineTo(x,y-28);ctx.lineTo(x+6,y-4);ctx.lineTo(x+22,y-14);ctx.stroke();ctx.fillStyle='#7e8aa8';ctx.fillRect(x-3,y+6,6,40);label(x,y+30,'監視器','#2fc4b2','#fff')}}
+function lights(){for(const[lx,ly,r]of[[1235,420,58],[1310,520,46]]){const g=ctx.createRadialGradient(lx,ly,4,lx,ly,r);g.addColorStop(0,'rgba(255,255,240,.95)');g.addColorStop(.5,'rgba(230,240,255,.55)');g.addColorStop(1,'rgba(200,215,240,.25)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(lx,ly,r,0,7);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='rgba(43,42,74,.45)';ctx.stroke()}ctx.strokeStyle='rgba(43,42,74,.35)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(1235,420);ctx.lineTo(1270,90);ctx.lineTo(1310,520);ctx.stroke()}
+function plant(x,y){shadow(x,y+4,18,6);box(x-12,y-18,24,22,5,'#f0a868');ctx.fillStyle='#4fbf7a';for(const[a,b]of[[-10,-30],[8,-34],[0,-44],[-14,-40],[12,-24]]){ctx.beginPath();ctx.ellipse(x+a,y+b,9,14,a/20,0,7);ctx.fill();ctx.strokeStyle='#2b2a4a';ctx.lineWidth=2;ctx.stroke()}}
+
+function chibi(x,y,o){
+ const t=o.t||0,mv=o.moving,sw=mv?Math.sin(t*14)*4:0,bob=mv?Math.abs(Math.sin(t*14))*2:Math.sin(t*2)*.8;
+ shadow(x,y,17,6);ctx.lineWidth=2.5;ctx.strokeStyle='#2b2a4a';
+ ctx.fillStyle='#55618a';rr(x-9+sw*.5,y-16,7,16,3);ctx.fill();ctx.stroke();rr(x+2-sw*.5,y-16,7,16,3);ctx.fill();ctx.stroke();
+ const bodyH=o.gown?34:28,by=y-14-bodyH-bob+(o.gown?6:0);
+ box(x-15,by,30,bodyH,10,o.gown?'#4a86e8':o.wear,2.5);
+ if(o.gown){ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x-2,by+4,4,bodyH-8)}
+ const hc=o.gown?'#e9dfa6':'#ffe2cf';ctx.fillStyle=hc;ctx.beginPath();
+ if(o.gown){ctx.arc(x-8,by+10,6,0,7);ctx.arc(x+8,by+10,6,0,7)}else{ctx.arc(x-17,by+14+sw*.3,5.5,0,7);ctx.moveTo(x+22,by+14);ctx.arc(x+17,by+14-sw*.3,5.5,0,7)}ctx.fill();ctx.stroke();
+ const hy=by-18;ctx.fillStyle='#ffe2cf';ctx.beginPath();ctx.arc(x,hy,20,0,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle=o.hair;ctx.beginPath();ctx.ellipse(x,hy-2,21,9,0,Math.PI,0);ctx.fill();
+ ctx.fillStyle=o.cap;ctx.beginPath();ctx.ellipse(x,hy-9,23,15,0,Math.PI*1.02,Math.PI*1.98);ctx.lineTo(x+22,hy-4);ctx.quadraticCurveTo(x,hy-10,x-22,hy-4);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.65)';ctx.beginPath();ctx.arc(x-8,hy-16,2.3,0,7);ctx.arc(x+6,hy-19,2.3,0,7);ctx.fill();
+ if(o.dir!=='u'){const fx=o.dir==='l'?-5:o.dir==='r'?5:0;
+  for(const ex of[-7,7]){ctx.fillStyle=o.eye;ctx.beginPath();ctx.ellipse(x+fx+ex,hy+1,3.6,5,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+fx+ex-1.2,hy-1.2,1.5,0,7);ctx.fill()}
+  ctx.fillStyle='rgba(255,140,160,.55)';ctx.beginPath();ctx.ellipse(x+fx-11,hy+7,3.5,2,0,0,7);ctx.ellipse(x+fx+11,hy+7,3.5,2,0,0,7);ctx.fill();
+  if(o.mask){ctx.fillStyle='#cfe8ff';rr(x+fx-12,hy+6,24,11,5);ctx.fill();ctx.lineWidth=2;ctx.stroke()}
+  if(o.glasses){ctx.lineWidth=2;ctx.strokeStyle='#2b2a4a';ctx.strokeRect(x+fx-13,hy-4,11,9);ctx.strokeRect(x+fx+2,hy-4,11,9)}}
+ if(o.name)label(x,hy-38,o.name,o.tag||'#fff',o.tagc);
+ if(o.emote){ctx.font='900 22px sans-serif';ctx.textAlign='center';ctx.fillText(o.emote,x+24,hy-28)}
+}
+function look(p){return{wear:p.wear,cap:p.cap,hair:p.hair,eye:p.eye,mask:!p.nomask,glasses:p.glasses}}
+
+/* ---------- 遊戲迴圈 ---------- */
+let last=performance.now(),T=0;
+function curTask(){return G&&G.L.tasks[G.ti]}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+ if(playing&&!busy){let vx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0)+jv.x,vy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0)+jv.y;const m=Math.hypot(vx,vy);
+  if(m>.15){vx/=Math.max(1,m);vy/=Math.max(1,m);const sp=240*dt,nx=P.x+vx*sp,ny=P.y+vy*sp;if(walkable(nx,P.y))P.x=nx;if(walkable(P.x,ny))P.y=ny;P.moving=true;P.dir=Math.abs(vx)>Math.abs(vy)?(vx>0?'r':'l'):(vy>0?'d':'u')}else P.moving=false}else P.moving=false;
+ P.t+=dt;SEN.t+=dt;
+ if(G&&G.lv===0){const t=curTask();if(t){const s=ST[t.st];let tx=s.x+55,ty=s.y-10;const zs=zone(SEN.x,SEN.y),zt=zone(tx,ty);if(zs!==zt){const w=zs==='cor'?(zt==='scr'&&SEN.x<545?[660,500]:ENTRY[zt]):EXIT[zs];tx=w[0];ty=w[1]}const dx=tx-SEN.x,dy=ty-SEN.y,d=Math.hypot(dx,dy);if(d>6){const sp=Math.min(d,200*dt);const nx=SEN.x+dx/d*sp,ny=SEN.y+dy/d*sp;SEN.x=nx;SEN.y=ny;SEN.moving=true;SEN.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')}else{SEN.moving=false;SEN.dir='d'}}}
+ const vw=VW/ZOOM,vh=VH/ZOOM;cam.x+=(P.x-vw/2-cam.x)*Math.min(1,dt*6);cam.y+=(P.y-30-vh/2-cam.y)*Math.min(1,dt*6);
+ cam.x=Math.max(-60,Math.min(WORLD.w+60-vw,cam.x));cam.y=Math.max(-100,Math.min(WORLD.h+60-vh,cam.y));if(vw>WORLD.w)cam.x=(WORLD.w-vw)/2;
+ draw();
+ if(playing){const t=curTask(),near=t&&!busy&&Math.hypot(P.x-ST[t.st].x,P.y-ST[t.st].y)<80;const a=$('#act');a.classList.toggle('on',!!near);a.textContent=near?'開始！':'互動'}
+ requestAnimationFrame(frame)}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+ ctx.setTransform(DPR*ZOOM,0,0,DPR*ZOOM,-cam.x*DPR*ZOOM,-cam.y*DPR*ZOOM);
+ drawFloor();
+ const lv=G?G.lv:0,L=G?G.L:LEVELS[0],t=curTask();
+ if(t){const s=ST[t.st];const pr=1+Math.sin(T*4)*.12;ctx.fillStyle='rgba(255,209,102,.35)';ctx.beginPath();ctx.ellipse(s.x,s.y,46*pr,18*pr,0,0,7);ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#ffb400';ctx.stroke()}
+ const D=[];
+ D.push([150,shelves],[300,sinks],[945,()=>stretcher(330,905,lv===1)],[985,()=>stretcher(600,960,false)],[1100,()=>plant(120,1095)],[1100,()=>plant(745,1095)],[150,board],[292,()=>anesMachine(T)],[590,()=>orTable(lv>=2)],[738,backTable],[660,mayo],[585,esu],[386,()=>decor(L.decor,T)]);
+ const isScrub=t&&t.role==='scrub';
+ D.push([P.y,()=>chibi(P.x,P.y,Object.assign(look(PEOPLE.player),{t:P.t,moving:P.moving,dir:P.dir,gown:isScrub,mask:P.y<722,name:'你',tag:'#ffd166'}))]);
+ if(lv===0)D.push([SEN.y,()=>chibi(SEN.x,SEN.y,Object.assign(look(PEOPLE.senior),{t:SEN.t,moving:SEN.moving,dir:SEN.dir,mask:SEN.y<722,name:'林學姊',tag:'#ff8fc0',tagc:'#fff'}))]);
+ if(lv===1){D.push([880,()=>chibi(560,880,Object.assign(look(PEOPLE.senior),{t:T,dir:'l',mask:false,name:'林學姊',tag:'#ff8fc0',tagc:'#fff'}))]);D.push([1000,()=>chibi(170,1000,{wear:'#ffb86b',cap:'#ffe08a',hair:'#3a2a20',eye:'#3a2a20',t:T,dir:'r',name:'病房護理師'})])}
+ if(lv>=2){D.push([540,()=>chibi(990,540,Object.assign(look(PEOPLE.senior),{t:T,dir:'r',name:'林學姊',tag:'#ff8fc0',tagc:'#fff'}))]);
+  D.push([470,()=>chibi(1395,470,Object.assign(look(PEOPLE.doctor),{t:T,dir:'l',gown:true,name:'陳醫師',tag:'#3a6fd1',tagc:'#fff'}))]);
+  D.push([250,()=>chibi(1220,250,Object.assign(look(PEOPLE.anes),{t:T,dir:'d',name:'麻醉 張醫師',tag:'#9a7ae0',tagc:'#fff'}))])}
+ D.sort((a,b)=>a[0]-b[0]).forEach(d=>d[1]());
+ lights();
+ if(t){const s=ST[t.st];ctx.save();ctx.translate(s.x,s.y-70+Math.sin(T*5)*6);ctx.fillStyle='#ffd166';ctx.strokeStyle='#2b2a4a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,-14);ctx.lineTo(12,-14);ctx.lineTo(0,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();label(s.x,s.y+34,s.n,'#fff');
+  const dx=s.x-P.x,dy=s.y-P.y,d=Math.hypot(dx,dy);if(d>110&&playing){const a=Math.atan2(dy,dx);ctx.save();ctx.translate(P.x+Math.cos(a)*52,P.y-30+Math.sin(a)*52);ctx.rotate(a);ctx.fillStyle='#ffd166';ctx.strokeStyle='#2b2a4a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-8,-12);ctx.lineTo(-3,0);ctx.lineTo(-8,12);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}}
+}
+requestAnimationFrame(frame);
+
+/* ---------- 輸入 ---------- */
+addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;if((k===' '||k==='Enter'||k==='e')&&playing&&!busy){e.preventDefault();tryAct()}});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
+const joy=$('#joy'),knob=$('#knob');let jid=null;
+function jmove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const m=Math.hypot(dx,dy),R=48;if(m>R){dx*=R/m;dy*=R/m}knob.style.transform=`translate(${dx}px,${dy}px)`;jv={x:dx/R,y:dy/R}}
+joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);jmove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jmove(e)});
+const jend=e=>{if(e.pointerId===jid){jid=null;jv={x:0,y:0};knob.style.transform=''}};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+$('#act').addEventListener('click',tryAct);
+function tryAct(){const t=curTask();if(!t||busy)return;if(Math.hypot(P.x-ST[t.st].x,P.y-ST[t.st].y)<80)runTask(t);else toast('先走到發光的地點喔！')}
+
+/* ---------- 共用 UI ---------- */
+let AC=null;
+function beep(ok){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const n=AC.currentTime;[ok?660:220,ok?990:170].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'triangle':'square';o.frequency.value=f;g.gain.setValueAtTime(.06,n+i*.09);g.gain.exponentialRampToValueAtTime(.001,n+i*.09+.18);o.connect(g);g.connect(AC.destination);o.start(n+i*.09);o.stop(n+i*.09+.2)})}catch(e){}}
+let tt=0;function toast(m){const e=$('#toast');e.textContent=m;e.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>e.style.opacity=0,1300)}
+const card=$('#card'),modal=$('#modal');
+function open(html){card.innerHTML=html;modal.classList.remove('hide');card.scrollTop=0}
+function close(){modal.classList.add('hide')}
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const ROLE={scrub:['刷手護理師','t-scrub'],circ:['流動護理師','t-circ'],recv:['接刀護理師','t-recv'],tour:['環境導覽','t-tour']};
+const head=t=>`<div class="th"><span class="tag ${ROLE[t.role][1]}">${ROLE[t.role][0]}</span><h3>${t.title}</h3></div>`;
+function dialog(lines,cb){let i=0;const show=()=>{const[w,txt,ex]=lines[i];const p=w==='sys'?null:PEOPLE[w];let nm=w==='sys'?'監視器／狀況':p.n;if(w==='patient'&&G&&G.L.patient)nm=`病人 ${G.L.patient.name}（${G.L.patient.age} 歲）`;
+ open(`<div class="vn">${w==='sys'?sysIcon():portrait(w,ex)}<div class="bub"><span class="nm">${nm}</span>${txt}</div></div><div class="vnfoot"><button class="btn go" id="nx">${i<lines.length-1?'下一句 ▶':'繼續 ▶'}</button></div>`);
+ $('#nx').onclick=()=>{i++;if(i<lines.length)show();else cb()}};show()}
+
+/* ---------- 任務類型 ---------- */
+const UI={};
+UI.dialog=(t,cb)=>dialog(t.lines,()=>cb(0,0));
+UI.single=(t,cb)=>{let qi=0,sc=0;const mx=t.qs.length*10;
+ const show=()=>{const q=t.qs[qi];let tries=0,done=false;const opts=shuf(q.o.map((o,i)=>({o,i})));
+  open(`${head(t)}<div class="q">${qi+1}／${t.qs.length}　${q.p}</div><div class="opts">${opts.map((x,j)=>`<button class="op" data-j="${j}">${x.o[0]}<span class="fb hide"></span></button>`).join('')}</div><div class="foot"><button class="btn go hide" id="nx">${qi<t.qs.length-1?'下一題 ▶':'完成任務 ▶'}</button></div>`);
+  card.querySelectorAll('.op').forEach(b=>b.onclick=()=>{if(done||b.classList.contains('no'))return;const x=opts[+b.dataset.j];const f=b.querySelector('.fb');f.textContent=x.o[2];f.classList.remove('hide');
+   if(x.o[1]){b.classList.add('ok');done=true;sc+=tries===0?10:tries===1?4:0;beep(1);$('#nx').classList.remove('hide');$('#nx').scrollIntoView({block:'nearest'})}else{b.classList.add('no','shake');tries++;beep(0)}});
+  $('#nx').onclick=()=>{qi++;if(qi<t.qs.length)show();else cb(sc,mx)}};show()};
+UI.multi=(t,cb)=>{const opts=shuf(t.o);const k=opts.filter(o=>o[1]).length;const sel=new Set();
+ open(`${head(t)}<div class="q">${t.p}<br><small>請選出所有正確的項目（共 ${k} 項）</small></div><div class="opts">${opts.map((o,j)=>`<button class="op" data-j="${j}">${o[0]}<span class="fb hide">${o[2]}</span></button>`).join('')}</div><div class="foot"><button class="btn go" id="sub">送出答案</button></div>`);
+ let done=false;card.querySelectorAll('.op').forEach(b=>b.onclick=()=>{if(done)return;const j=+b.dataset.j;sel.has(j)?sel.delete(j):sel.add(j);b.classList.toggle('sel')});
+ $('#sub').onclick=()=>{if(done){cb(sc,10*k);return}if(!sel.size){toast('至少選一項喔');return}done=true;let hit=0,bad=0;
+  card.querySelectorAll('.op').forEach(b=>{const j=+b.dataset.j,o=opts[j],s=sel.has(j);b.classList.remove('sel');b.querySelector('.fb').classList.remove('hide');if(o[1]&&s){b.classList.add('ok');hit++}else if(!o[1]&&s){b.classList.add('no');bad++}else if(o[1]){b.classList.add('miss')}else b.querySelector('.fb').classList.add('hide')});
+  sc=Math.max(0,hit*10-bad*5);beep(bad===0&&hit===k);$('#sub').textContent=`得分 ${sc}／${10*k}　完成任務 ▶`};let sc=0};
+UI.order=(t,cb)=>{const n=t.steps.length;const opts=shuf(t.steps.map((s,i)=>({s,i})));let nx=0,wrong=0;
+ open(`${head(t)}<div class="q">${t.p}</div><div class="placed" id="pl"></div><div class="opts" id="ol">${opts.map(x=>`<button class="op" data-i="${x.i}">${x.s}</button>`).join('')}</div><div class="foot"><button class="btn go hide" id="nx">完成任務 ▶</button></div>`);
+ card.querySelectorAll('#ol .op').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i===nx){const d=document.createElement('div');d.textContent=t.steps[i];$('#pl').appendChild(d);b.remove();nx++;beep(1);if(nx===n){$('#nx').classList.remove('hide');$('#nx').textContent=`順序完成！得分 ${Math.max(0,5*n-3*wrong)}／${5*n}　繼續 ▶`}}else{wrong++;beep(0);b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast('這一步還不是現在喔')}});
+ $('#nx').onclick=()=>cb(Math.max(0,5*n-3*wrong),5*n)};
+UI.check=(t,cb)=>{const pt=G.L.patient;const st=t.items.map(()=>0);let sc=0;const mx=t.items.length*5+t.items.filter(x=>x.ab).length*10;
+ const list=()=>{const n=st.filter(Boolean).length;open(`${head(t)}<div class="ptcard">${portrait('patient','worried')}<div><b>${pt.name}</b>　${pt.sex}／${pt.age} 歲<br>預定手術：${pt.op}</div></div><div class="q">逐項點開核對，判斷「符合」或「有問題」。已核對 ${n}／${t.items.length}</div><div class="ck">${t.items.map((x,i)=>`<button class="op ${st[i]===1?'ok':st[i]===2?'no':''}" data-i="${i}"><span class="ic">${x.ic}</span>${x.k}${st[i]===2?'<br><small>已處理</small>':st[i]===1?'<br><small>符合</small>':''}</button>`).join('')}</div><div class="foot">${n===t.items.length?'<button class="btn go" id="nx">全部核對完成 ▶</button>':''}</div>`);
+  card.querySelectorAll('.ck .op').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(!st[i])item(i)});if($('#nx'))$('#nx').onclick=()=>cb(sc,mx)};
+ const item=i=>{const x=t.items[i];open(`${head(t)}<div class="q"><span style="font-size:26px">${x.ic}</span> ${x.k}</div><div class="chart">${x.info}</div><div class="opts"><button class="op" id="y">✔ 符合，可以通過</button><button class="op" id="n">⚠ 有問題，需要處理</button></div><div id="fb"></div>`);
+  const judge=ab=>{const right=(ab===!!x.ab);$('#y').disabled=$('#n').disabled=true;(ab?$('#n'):$('#y')).classList.add(right?'ok':'no');beep(right);if(right)sc+=5;
+   if(x.ab){$('#fb').innerHTML=`<div class="chart" style="background:${right?'#d3f9e4':'#ffe0e3'}">${right?'答對了！':'其實這項有問題：'}${x.why}</div><div class="foot"><button class="btn pk" id="go">處理這個問題 ▶</button></div>`;$('#go').onclick=()=>fix(i)}
+   else{$('#fb').innerHTML=`<div class="chart" style="background:${right?'#d3f9e4':'#ffe0e3'}">${right?'正確，這項符合。':'這項其實沒有問題：'}${x.why}</div><div class="foot"><button class="btn go" id="go">回到清單 ▶</button></div>`;$('#go').onclick=()=>{st[i]=1;list()}}};
+  $('#y').onclick=()=>judge(false);$('#n').onclick=()=>judge(true)};
+ const fix=i=>{const x=t.items[i],q=x.act;const opts=shuf(q.o);let tries=0,done=false;open(`${head(t)}<div class="q">${x.ic} ${q.p}</div><div class="opts">${opts.map((o,j)=>`<button class="op" data-j="${j}">${o[0]}<span class="fb hide">${o[2]}</span></button>`).join('')}</div><div class="foot"><button class="btn go hide" id="nx">回到清單 ▶</button></div>`);
+  card.querySelectorAll('.op').forEach(b=>b.onclick=()=>{if(done||b.classList.contains('no'))return;const o=opts[+b.dataset.j];b.querySelector('.fb').classList.remove('hide');if(o[1]){b.classList.add('ok');done=true;if(!tries)sc+=10;beep(1);$('#nx').classList.remove('hide')}else{b.classList.add('no');tries++;beep(0)}});
+  $('#nx').onclick=()=>{st[i]=2;list()}};
+ list()};
+UI.pass=(t,cb)=>{const R=PASS[G.lv],pool=POOL[G.lv];let i=0,sc=0,trust=5,timer=null;const mx=R.length*15;
+ const round=()=>{const[ask,ans]=R[i];const opts=shuf([ans,...shuf(pool.filter(k=>k!==ans)).slice(0,5)]);let left=t.time,done=false;
+  const render=ex=>`${head(t)}<div class="pass-top">${portrait('doctor',ex)}<div class="bub" style="min-height:0"><span class="nm">陳醫師　第 ${i+1}／${R.length} 次</span>「${ask}」</div></div><div class="tbar"><i id="tb" style="width:100%"></i></div><div class="th"><span class="hearts">${'💙'.repeat(trust)}${'🤍'.repeat(5-trust)}</span><small>醫師信任度</small></div><div class="ins-grid">${opts.map(k=>`<button class="op" data-k="${k}">${insSvg(k)}${INS[k][0]}</button>`).join('')}</div><div id="fb"></div>`;
+  open(render('normal'));
+  const fin=(k)=>{if(done)return;done=true;clearInterval(timer);const right=k===ans;card.querySelectorAll('.ins-grid .op').forEach(b=>{if(b.dataset.k===ans)b.classList.add('ok');else if(b.dataset.k===k)b.classList.add('no')});
+   let msg;if(right){const pts=10+Math.round(5*left/t.time);sc+=pts;trust=Math.min(5,trust+ (trust<5?1:0));msg=`<b>陳醫師：</b>「好！」（+${pts}）　${INS[ans][0]}：${INS[ans][2]}`;beep(1)}
+   else{trust=Math.max(0,trust-1);msg=k?`<b>陳醫師：</b>「這是${INS[k][0]}！我要的是${INS[ans][0]}——${INS[ans][2]}。」`:`<b>陳醫師：</b>「太慢了！我要的是${INS[ans][0]}——${INS[ans][2]}。」`;beep(0)}
+   card.querySelector('.pass-top .pt').outerHTML=portrait('doctor',right?'happy':'angry');
+   $('#fb').innerHTML=`<div class="chart" style="background:${right?'#d3f9e4':'#ffe0e3'}">${msg}</div><div class="foot"><button class="btn go" id="nx">${i<R.length-1?'下一個 ▶':'完成傳遞 ▶'}</button></div>`;$('#nx').onclick=()=>{i++;if(i<R.length)round();else cb(sc,mx)};$('#nx').scrollIntoView({block:'nearest'})};
+  card.querySelectorAll('.ins-grid .op').forEach(b=>b.onclick=()=>fin(b.dataset.k));
+  timer=setInterval(()=>{left-=.1;const e=$('#tb');if(e)e.style.width=Math.max(0,left/t.time*100)+'%';if(left<=0)fin(null)},100)};
+ dialog([['doctor','開始了，器械要跟上我的節奏！看我要什麼就遞什麼。'],['senior','提示：醫師有時說名稱，有時只說用途。時間越短得分越高！','happy']],round)};
+
+/* ---------- 流程 ---------- */
+function runTask(t){busy=true;const go=()=>UI[t.type](t,(sc,mx)=>finishTask(t,sc,mx));if(t.say)dialog(t.say,go);else go()}
+function finishTask(t,sc,mx){G.score+=sc;G.max+=mx;G.log.push([t.title,sc,mx]);
+ const next=()=>{close();busy=false;G.ti++;if(G.ti>=G.L.tasks.length)endLevel();else{if(mx)toast(`任務完成 +${sc}`);hud()}};if(t.after)dialog(t.after,next);else next()}
+function hud(){const t=curTask();$('#lvname').textContent=G.L.name;$('#sc').textContent='⭐ '+G.score;
+ if(t){const r=ROLE[t.role];const e=$('#role');e.textContent=r[0];e.style.background={scrub:'#4a86e8',circ:'#2fc4b2',recv:'#f08c3c',tour:'#ff8fc0'}[t.role];
+  $('#obj').innerHTML=`任務 ${G.ti+1}／${G.L.tasks.length}：${t.title}　→ 前往<b>「${ST[t.st].n}」</b>`}}
+function startLevel(i){G={lv:i,L:LEVELS[i],ti:0,score:0,max:0,log:[]};P.x=G.L.spawn[0];P.y=G.L.spawn[1];P.dir='u';SEN.x=P.x+60;SEN.y=P.y-20;
+ const vw=VW/ZOOM,vh=VH/ZOOM;cam.x=P.x-vw/2;cam.y=P.y-vh/2;
+ $('#title').classList.add('hide');['#hud','#joy','#act'].forEach(s=>$(s).classList.remove('hide'));playing=true;busy=true;hud();
+ dialog(G.L.brief,()=>{close();busy=false})}
+function endLevel(){playing=false;busy=true;const pct=G.max?G.score/G.max:1;const s=G.lv===0?3:pct>=.9?3:pct>=.7?2:pct>=.5?1:0;
+ if(s>store.stars[G.lv])store.stars[G.lv]=s;if(G.score>store.best[G.lv])store.best[G.lv]=G.score;save();
+ const fin=G.lv===5&&s>0;
+ open(`<div class="res"><div class="vn">${portrait('senior',s>=2?'happy':s?'normal':'worried')}<div class="bub"><span class="nm">林學姊</span>${s===3?'太厲害了！完美的表現！':s===2?'做得很好，再多注意幾個細節就完美了。':s===1?'過關了！回頭看看下面的學習重點。':'這關還要再練習，別灰心，再來一次！'}</div></div>
+ <h2 style="margin-top:12px">${G.L.name}</h2><div class="stars">${'★'.repeat(s)}${'☆'.repeat(3-s)}</div>
+ ${G.max?`<p><b>得分 ${G.score}／${G.max}</b>（${Math.round(pct*100)}%）</p>`:''}
+ ${G.max?`<div class="sum">${G.log.filter(l=>l[2]).map(l=>`<div><span>${l[0]}</span><b>${l[1]}／${l[2]}</b></div>`).join('')}</div>`:''}
+ <h3>📌 本關學習重點</h3><ul>${G.L.learn.map(x=>`<li>${x}</li>`).join('')}</ul>
+ ${fin?'<div class="chart" style="background:#fff3c4;text-align:center"><b style="font-size:20px">🎓 恭喜完成手術室護理師養成五關！</b><br>你已經走過接刀、局麻、腹部、骨科到腦部手術。</div>':''}
+ <div class="foot"><button class="btn" id="m">回選單</button><button class="btn pk" id="r">再玩一次</button>${G.lv<5&&s>0?'<button class="btn go" id="n">下一關 ▶</button>':''}</div></div>`);
+ $('#m').onclick=()=>{close();toTitle()};$('#r').onclick=()=>{close();startLevel(G.lv)};if($('#n'))$('#n').onclick=()=>{close();startLevel(G.lv+1)}}
+function toTitle(){playing=false;busy=true;close();['#hud','#joy','#act'].forEach(s=>$(s).classList.add('hide'));$('#title').classList.remove('hide');renderTitle()}
+function renderTitle(){$('#cast').innerHTML=portrait('senior','happy')+portrait('player','happy')+portrait('doctor','normal');
+ $('#lvl').innerHTML=LEVELS.map((L,i)=>{const lock=!(store.all||i===0||store.stars[i-1]>0);return `<button class="lv ${lock?'lock':''}" data-i="${i}"><span class="st">${lock?'🔒':'★'.repeat(store.stars[i])+'☆'.repeat(3-store.stars[i])}</span><b>${L.name}</b><span>${L.sub}</span></button>`}).join('');
+ document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{if(b.classList.contains('lock')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}startLevel(+b.dataset.i)});
+ $('#unlockB').textContent=store.all?'教師模式已開啟（全部解鎖）':'教師模式：全部關卡解鎖'}
+$('#unlockB').onclick=()=>{store.all=true;save();renderTitle()};
+$('#menuB').onclick=()=>{if(busy&&!modal.classList.contains('hide'))return;busy=true;open(`<div class="vn">${portrait('senior','normal')}<div class="bub"><span class="nm">林學姊</span>要暫停一下嗎？</div></div><div class="foot"><button class="btn" id="q">回選單</button><button class="btn go" id="c">繼續遊戲 ▶</button></div>`);$('#q').onclick=toTitle;$('#c').onclick=()=>{close();busy=false}};
+renderTitle();
+}
+</script>
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="or-star"></script>
+</body>
+</html>

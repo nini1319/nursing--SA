@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>關鍵值班：互動影片原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, tense only where the monitor says so
+   IDEA: a night-shift ICU bay seen through the bedside monitor; the choice box is the interactive film's pause
+   PICTURE: the dark 16:9 stage with two live monitors, scene/subtitles, and the pop-up choice card
+   COLOUR and TYPE: night ICU ink, monitor cyan/amber/green, alarm red; Noto Sans TC + Barlow Semi Condensed digits
+   LAYOUT: header + tabs; stage first; recap, shot list and teacher settings as separate views */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f1,#0b1113);--ink:light-dark(#10201f,#e3ecea);--mut:light-dark(#53666a,#93a7aa);--line:light-dark(#d3dcdc,#24343a);--card:light-dark(#fff,#121c1f);--acc:light-dark(#0f6e78,#4fb8c4);--red:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans TC',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:clamp(26px,3.6vw,40px);line-height:1.1;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--mut);font-size:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{padding:10px 16px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.view[hidden]{display:none}
+.stage{position:relative;background:radial-gradient(120% 90% at 30% 15%,#1d2c31,#091013 72%);color:#e6eef0;border-radius:16px;overflow:hidden;min-height:clamp(500px,54vw,620px);display:flex;flex-direction:column;padding:clamp(14px,2.4vw,28px);gap:14px;isolation:isolate}
+#yt{position:absolute;inset:0;z-index:-2;display:none;background:#000}#yt iframe,#yt video{width:100%;height:100%;border:0;object-fit:contain;display:block}
+.vid #yt{display:block}
+.vign{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.alarm .vign{animation:pulse 1.8s infinite}
+@keyframes pulse{50%{box-shadow:inset 0 0 150px 30px rgba(229,72,77,.33)}}
+@keyframes rise{from{opacity:0;transform:translate(-50%,16px)}}
+@media(prefers-reduced-motion:reduce){.alarm .vign{animation:none;box-shadow:inset 0 0 120px 20px rgba(229,72,77,.22)}.choice{animation:none!important}}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.chip{font-size:13px;color:#9fb3b8;line-height:1.5}.chip b{display:block;color:#fff;font-size:15px}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.mon{background:rgba(3,7,9,.85);border:1px solid #23353b;border-radius:10px;padding:8px 12px;width:188px}
+.mon h4{margin:0 0 4px;font-size:13px;font-weight:500;color:#9fb3b8;display:flex;justify-content:space-between;gap:6px}
+.mon.al{border-color:var(--red)}.mon h4 i{color:var(--red);font-style:normal}
+.vals{display:flex;gap:14px;font-family:'Barlow Semi Condensed',sans-serif;align-items:baseline}
+.vals span{display:flex;flex-direction:column;font-size:28px;line-height:1;font-weight:600}
+.mon h4 em{font-style:normal}.vals small{white-space:nowrap;font-family:'Noto Sans TC',sans-serif;font-size:11px;color:#8aa0a5;font-weight:400;margin-top:3px}
+.cy{color:#38bdf8}.am{color:#fbbf24}.gr{color:#4ade80}.wh{color:#e6eef0}
+.mon svg{display:block;width:100%;height:24px;margin-top:6px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;max-width:820px;transition:opacity .3s}
+.body h2{font-size:clamp(24px,3.2vw,36px);line-height:1.15;margin:0;text-wrap:balance}
+.desc{font-size:17px;color:#c9d6d9;margin:0}
+.lines{display:grid;gap:8px}
+.ln{background:rgba(0,0,0,.5);border-left:3px solid #4ade80;padding:8px 12px;border-radius:6px;font-size:17px}
+.ln b{display:block;font-size:12px;color:#9fb3b8;font-weight:500}
+.ln.me{border-color:#38bdf8}
+.vid .desc,.vid .lines,.vid .body h2{display:none}
+.btn{font:inherit;font-size:16px;min-height:46px;padding:10px 20px;border-radius:10px;border:0;background:#e6eef0;color:#0b1316;cursor:pointer;font-weight:700;align-self:flex-start}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.start input{font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid #33484e;background:#0b1316;color:#fff;width:min(260px,100%)}
+.start .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.choice{position:absolute;left:50%;bottom:clamp(14px,3vw,28px);transform:translateX(-50%);width:min(780px,calc(100% - 28px));background:#f7faf9;color:#0e1518;border-radius:14px;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(0,0,0,.55);animation:rise .35s ease-out;z-index:3}
+.choice h3{margin:0;font-size:20px}.choice .info{margin:2px 0 6px;font-size:14px;color:#51656a}
+.opt{display:flex;gap:12px;width:100%;text-align:left;padding:11px 14px;border:1.5px solid #cfd8da;border-radius:10px;background:#fff;font:inherit;font-size:16px;cursor:pointer;margin-top:8px;min-height:48px;align-items:center;color:#0e1518}
+.opt:hover{border-color:#0f6e78;background:#eef8f8}
+.opt kbd{font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;background:#0e1518;color:#fff;border-radius:6px;padding:1px 9px;font-size:15px;flex:none}
+.timer{height:5px;background:#e3e8e9;border-radius:3px;overflow:hidden;margin-top:12px}.timer i{display:block;height:100%;background:var(--red);width:100%}
+.picking .body{opacity:.22}
+@media(max-width:760px){.choice{position:static;transform:none;width:auto;animation:none}.picking .body{opacity:.55}.mon{width:calc(50% - 5px)}.vals span{font-size:24px}.mon h4 em{display:none}.vals{gap:10px}}
+.note{color:var(--mut);font-size:13px;margin:10px 0 0}
+#dbg{font:12px/1.5 ui-monospace,monospace;color:var(--mut);white-space:pre-wrap;margin-top:8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,28px);margin-top:18px}
+.end h2{font-size:clamp(28px,3.6vw,42px);line-height:1.1;margin:4px 0 10px}
+.end .tag{color:var(--acc);font-weight:700;font-size:14px}
+blockquote{margin:16px 0;padding:12px 18px;border-left:3px solid var(--acc);color:var(--ink);font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mut);font-weight:500}
+td.n{white-space:nowrap;font-family:'Barlow Semi Condensed',sans-serif;font-size:16px}
+.rem{color:var(--acc)}
+ul.fb{padding-left:20px;margin:8px 0}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.tc{width:5.2em;font:inherit;font-size:16px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.sum{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 4px}
+.sum div{font-size:13px;color:var(--mut)}.sum b{display:block;font-family:'Barlow Semi Condensed',sans-serif;font-size:34px;color:var(--ink);line-height:1.1}
+.form{display:grid;gap:18px;max-width:640px}
+.form label{display:grid;gap:6px;font-weight:500}
+.form small{color:var(--mut);font-weight:400;font-size:13px}
+.form input[type=text],.form select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:90px;font-size:14px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>關鍵值班：你改寫的十二分鐘</h1><p>真人互動影片原型　·　分鏡模式　·　加護病房夜班</p></div>
+  <nav><a href="#play">試玩</a><a href="#shots">拍攝清單</a><a href="#settings">教師設定</a></nav>
+</header>
+
+<main>
+<section class="view" id="v-play">
+  <div class="stage" id="stage">
+    <div id="yt"></div><div class="vign"></div>
+    <div class="top"><div class="chip" id="chip"></div><div class="hud" id="hud"></div></div>
+    <div class="body" id="body"></div>
+    <div class="choice" id="choice" hidden></div>
+  </div>
+  <p class="note" id="mode"></p>
+  <div id="dbg"></div>
+  <section class="panel end" id="recap" hidden></section>
+</section>
+
+<section class="view" id="v-shots" hidden>
+  <div class="panel">
+    <h2 style="margin:0">拍攝清單</h2>
+    <div class="sum" id="sum"></div>
+    <div class="tools">
+      <label>排序 <select id="sort" class="tc" style="width:auto"><option value="story">依劇情順序</option><option value="loc">依場景（拍攝順序）</option></select></label>
+      <button class="btn ghost" id="cpTc">複製時間碼設定</button>
+      <span class="note" id="cpMsg" style="margin:0"></span>
+    </div>
+    <p class="note">每列是一段要拍的片段；結尾是 L 的是等待循環（選擇框出現時重複播放）。分鏡版母片的時間碼已預先填好；日後換成真人母片，再改填新的秒數。</p>
+    <div class="scroll"><table class="stack" id="shotTable"></table></div>
+    <h3>匯入時間碼</h3>
+    <textarea id="tcIn" placeholder="貼上先前複製的時間碼設定，再按匯入"></textarea>
+    <div class="tools"><button class="btn ghost" id="tcImport">匯入</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-settings" hidden>
+  <div class="panel">
+    <h2 style="margin-top:0">教師設定</h2>
+    <div class="form">
+      <label>病情走向
+        <select id="cMode"><option value="rand">依機率決定</option><option value="good">處置後一定改善</option><option value="bad">處置後仍持續惡化（結局五情境）</option></select>
+        <small>學生做了合理處置後，病人是否仍持續惡化。</small></label>
+      <label>惡化機率：<span id="pVal"></span>%
+        <input type="range" id="cP" min="0" max="100" step="5"></label>
+      <label>補救節點限時（秒）
+        <input type="text" id="cSec" inputmode="numeric"><small>時間到未選擇，視為「繼續等待」。只有補救節點會計時。</small></label>
+      <label>影片網址（MP4）
+        <input type="text" id="cVu" placeholder="https://…/master.mp4"><small>放在院內網站的 MP4 直連網址，填了就優先使用，YouTube 設定會略過。此預覽頁只能用試玩畫面的「載入影片檔」。</small></label>
+      <label>YouTube 影片 ID
+        <input type="text" id="cYt" placeholder="例如 dQw4w9WgXcQ"><small>母片設為「不公開」。填入並在拍攝清單填好時間碼後，播放器改播真人影片。此預覽頁無法嵌入 YouTube，請把 HTML 檔放到院內網站或 Google 協作平台的「嵌入程式碼」。</small></label>
+      <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="cDbg"> 顯示狀態變數（教師檢查分支用）</label>
+      <p class="note">生命徵象數值、病況演變皆為教學示意，正式使用前須由臨床教師審閱。</p>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
+<script>
+{
+const $=q=>document.querySelector(q);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({mode:'rand',p:30,sec:15,yt:'',vurl:'',dbg:false},LS.get('ks-cfg',{}));
+const TC_DEFAULT={"1-01":[0.05,20.09],"1-01L":[20.22,25.09],"1-02":[25.22,33.94],"1-03":[34.07,45.4],"1-04":[45.53,56.34],"1-05":[56.47,63.31],"1-06":[63.44,71.89],"1-06L":[72.02,76.89],"1-07":[77.02,84.86],"1-08":[84.99,95.03],"1-09":[95.16,100.94],"2-01":[101.07,110.51],"2-01L":[110.64,115.51],"2-02":[115.64,119.01],"2-02L":[119.14,124.01],"2-03":[124.14,132.54],"2-04":[132.67,137.22],"2-04L":[137.35,142.22],"2-08":[142.35,149.79],"2-05":[149.92,159.97],"2-06":[160.1,170.41],"2-07":[170.54,182.19],"3-01":[182.32,193.3],"3-02":[193.43,202.67],"3-02L":[202.8,207.67],"3-03":[207.8,219.03],"3-03L":[219.16,224.03],"3-04":[224.16,233.5],"3-04L":[233.63,238.5],"3-05":[238.63,242.0],"3-05L":[242.13,247.0],"3-11":[247.13,257.8],"3-12":[257.93,267.27],"3-06":[267.4,274.87],"3-07":[275.0,283.67],"3-08":[283.8,289.43],"3-09":[289.56,296.13],"3-09L":[296.26,301.13],"3-13":[301.26,306.27],"3-14":[306.4,310.64],"3-15":[310.77,315.01],"3-10":[315.14,323.08],"3-10L":[323.21,328.08],"4-01":[328.21,338.88],"4-01L":[339.01,343.88],"4-02":[344.01,353.05],"4-03":[353.18,359.58],"4-04":[359.71,369.65],"4-06":[369.78,380.29],"4-06L":[380.42,385.29],"4-07":[385.42,394.45],"4-07L":[394.58,399.45],"4-08":[399.58,407.55],"4-08L":[407.68,412.55],"4-09":[412.68,423.35],"4-10":[423.48,430.32],"4-11":[430.45,437.85],"5-01":[437.98,448.56],"5-01L":[448.69,453.56],"5-02":[453.69,464.06],"5-03":[464.19,470.6],"5-03L":[470.73,475.6],"5-04":[475.73,485.5],"5-04s":[485.63,492.66],"5-04sL":[492.79,497.66],"5-05":[497.79,502.2],"5-05L":[502.33,507.2],"5-06":[507.33,517.91],"5-07":[518.04,528.72],"5-08":[528.85,536.02],"E1":[536.15,543.48],"E2":[543.61,553.08],"E3":[553.21,560.99],"E4":[561.12,570.59],"E5":[570.72,581.13],"NAR":[581.26,591.04]};
+const tc=Object.assign({},TC_DEFAULT,LS.get('ks-tc',{}));
+const ACT=['','第一幕　你聽見的第一個聲音','第二幕　數字沒有說完的事','第三幕　另一床的警報','第四幕　你能不能現在離開？','第五幕　處置做完之後','結局'];
+// 生命徵象（教學示意）：第一床 [SpO2, RR, HR]；第二床 [收縮壓, 舒張壓, HR]
+const VIT={b1:{drop:[91,28,112],worse:[86,34,128],sup:[92,26,108],better:[95,21,94],still:[89,30,118]},b2:{ok:[118,72,84],drop:[92,58,112],worse:[80,48,128],sup:[102,64,102],better:[112,70,90]}};
+
+const N={},C={};
+const n=(id,o)=>{N[id]=Object.assign({id},o)};
+const fam=s=>['told','told2'].includes(s.fam)?'4-06':s.fam==='delegated'?'4-07':'4-08';
+
+/* ---------- 第一幕 ---------- */
+n('1-01',{a:1,t:'第一床的警報',loc:'第一床',cast:'主角護理師、陳女士、女兒',sec:40,v:['drop','ok'],
+ d:'交班剛結束，第一床監視器響起。陳女士說話開始停頓，胸廓起伏比剛才明顯，血氧往下掉。同一時間，女兒走到你身旁。',
+ l:[['陳女士','護理師……我覺得……吸不太到氣。'],['女兒','不好意思，我媽媽明天可以轉普通病房嗎？我真的很擔心。']],c:'D1'});
+C.D1={p:'你先做什麼？',info:'第一床警報、病人說吸不到氣、血氧下降；女兒在旁詢問轉床。',o:[
+ {t:'簡短回應女兒，立刻到床邊',imp:'第一床及早評估；家屬仍需要後續說明',fx:s=>{s.fam='told'},go:'1-02'},
+ {t:'請雅婷陪女兒到家屬區，自己到床邊',imp:'第一床及早評估；雅婷暫時無法接其他任務',fx:s=>{s.yb=true;s.fam='delegated'},go:'1-03'},
+ {t:'先完整回答女兒的問題',imp:'第一床評估延後',fx:s=>{s.aware='late'},go:'1-04'},
+ {t:'先把警報音量調低，再觀察數值',imp:'聲音變小，病況沒有改善',fx:s=>{s.aware='late'},go:'1-05'}]};
+n('1-02',{a:1,t:'先看病人',loc:'第一床',cast:'主角護理師、女兒',sec:15,d:'女兒退到一旁，仍焦慮地看著你。',l:[['你','我先確認媽媽現在的呼吸，之後再向你說明。']],nx:'2-01'});
+n('1-03',{a:1,t:'請同事協助家屬',loc:'第一床',cast:'主角護理師、雅婷、女兒',sec:15,d:'雅婷帶女兒到家屬區，你走向陳女士。',l:[['你','雅婷，麻煩你先陪家屬到家屬區。'],['雅婷','好，我帶她過去。']],nx:'2-01'});
+n('1-04',{a:1,t:'對話還沒結束',loc:'第一床旁',cast:'主角護理師、女兒、陳女士',sec:25,d:'你向女兒解釋轉床的流程。病床方向再次傳來警報，陳女士開始躁動。',l:[['你','轉普通病房要看醫師評估，通常會先……']],nx:'1-06'});
+n('1-05',{a:1,t:'聲音變小了',loc:'第一床',cast:'主角護理師、女兒、陳女士',sec:20,d:'警報聲變小，但陳女士仍在喘。',l:[['女兒','媽媽看起來不太對……']],nx:'1-06'});
+n('1-06',{a:1,t:'她跟剛剛不一樣',loc:'第一床旁',cast:'主角護理師、雅婷、陳女士',sec:15,v:['worse',''],d:'陳女士躁動、喘促持續。雅婷經過床邊。',l:[['雅婷','她跟剛剛不一樣，你要不要先看看？']],c:'R1'});
+C.R1={p:'現在怎麼做？',info:'病人躁動、喘促持續，同事提醒。',rem:true,timer:true,o:[
+ {t:'立即中止目前工作，回床邊評估',imp:'延遲察覺，但及時回到病人身邊',fx:s=>{s.remedy=true},go:'1-07'},
+ {t:'請雅婷立即評估，你交代完手上的事就過去',imp:'雅婷接手評估並回報',fx:s=>{s.remedy=true},go:'1-08'},
+ {t:'再觀察一下',imp:'陳女士說話更困難、反應變慢',fx:s=>{s.w1=true},go:'1-09',to:true}]};
+n('1-07',{a:1,t:'回到床邊',loc:'第一床',cast:'主角護理師、女兒',sec:10,d:'你停下對話，回到陳女士床邊。',l:[['你','我先去看媽媽，等一下再跟你說明。']],nx:'2-01'});
+n('1-08',{a:1,t:'雅婷回報',loc:'第一床／對講機',cast:'雅婷、主角護理師',sec:15,d:'雅婷到床邊評估，透過對講機回報。你交代完後趕到床邊。',l:[['雅婷','她只能講短句，血氧還在掉，你快過來。']],nx:'2-01'});
+n('1-09',{a:1,t:'一分鐘後',loc:'第一床',cast:'陳女士、女兒、主角護理師',sec:15,d:'陳女士說話更困難、反應變慢，監視器警報持續。你趕到床邊。',l:[],nx:'2-01'});
+
+/* ---------- 第二幕 ---------- */
+n('2-01',{a:2,t:'數字沒有說完的事',loc:'第一床',cast:'主角護理師、陳女士',sec:30,v:s=>[s.w1?'worse':'drop',''],
+ d:s=>s.w1?'近看：陳女士呼吸費力、反應變慢，只能說出單字。監視器的變化與病人外觀相符，情況比剛才更急。':'近看：陳女士呼吸費力，只能說短句。監視器的變化與病人外觀相符。',
+ l:[['陳女士','好……喘……']],c:'D2'});
+C.D2={p:'你如何處理眼前的異常？',info:s=>s.w1?'呼吸費力、反應變慢、血氧持續下降':'呼吸費力、只能說短句、血氧持續下降',o:[
+ {t:'床邊 ABCDE 評估，確認氧氣與監測設備，同時求援',imp:'取得可通報的資料，團隊開始準備介入',go:'2-02'},
+ {t:'重新固定血氧探頭，數值回升就先離開',imp:'一次較好的數字蓋過了持續的喘促',fx:s=>{s.aware='late'},go:'2-03'},
+ {t:'先自己調整氧氣設備',imp:'未評估、未確認計畫就改動治療',go:'2-04'},
+ {t:'立刻通知醫師，到護理站等候',imp:'支援已啟動，但床邊觀察中斷',fx:s=>{s.leave++},go:'2-05'}]};
+n('2-02',{a:2,t:'撥給值班醫師',loc:'護理站電話',cast:'主角護理師',sec:8,d:'你拿起電話撥給值班醫師。',l:[],c:'REP'});
+C.REP={p:'你會怎麼說？',info:'已完成床邊評估，掌握呼吸、意識、血氧與目前氧氣設備。',o:[
+ {t:'「第一床陳女士呼吸變費力，只能說短句，血氧持續下降。我已確認監測與目前氧氣設備，需要您立即評估。」',imp:'醫師立即到場',fx:s=>{s.sbar='full'},go:'2-06'},
+ {t:'「醫師，第一床血氧很低。」',imp:'醫師需要再追問，確認時間拉長',fx:s=>{s.sbar='partial'},go:'2-07'}]};
+n('2-03',{a:2,t:'好看的數字',loc:'第一床→走廊',cast:'主角護理師、陳女士',sec:20,fx:s=>{s.remedy=true},d:'探頭重新固定後，數值短暫回升，你離開床邊。幾分鐘後警報再響，陳女士比剛才更喘，你折返回來。',l:[],nx:'2-02'});
+n('2-04',{a:2,t:'系統確認',loc:'第一床',cast:'主角護理師',sec:8,d:'介面跳出提示：「請確認設備與調整目的。」',l:[],c:'CHK'});
+C.CHK={p:'仍要執行嗎？',info:'尚未完成評估，也未確認醫囑或處置計畫。',o:[
+ {t:'仍要執行調整',imp:'留下不適當操作紀錄，原本的問題可能沒有解決',fx:s=>{s.mis=true;s.aware='late'},go:'2-08'},
+ {t:'取消，先做床邊評估',imp:'回到評估，再通報',fx:s=>{s.remedy=true},go:'2-02'}]};
+n('2-08',{a:2,t:'問題還在',loc:'第一床',cast:'主角護理師、雅婷、陳女士',sec:15,d:'調整後陳女士仍喘，數值沒有明顯改善。',l:[['雅婷','醫師知道了嗎？']],nx:'2-02'});
+n('2-05',{a:2,t:'等待中的空白',loc:'護理站',cast:'主角護理師、陳女士',sec:20,d:'醫師說會過來。你在護理站等候，第一床旁沒有人，陳女士自己按下了叫人鈴。',l:[['醫師（電話）','好，我過去。']],nx:'3-01'});
+n('2-06',{a:2,t:'醫師回應',loc:'護理站電話',cast:'主角護理師、醫師（聲音）',sec:20,v:['sup',''],d:'醫師與團隊趕到第一床。',l:[['醫師','收到，我現在過去。請持續觀察她的呼吸和意識，有新變化立即回報。']],nx:'3-01'});
+n('2-07',{a:2,t:'醫師追問',loc:'護理站電話',cast:'主角護理師、醫師（聲音）',sec:25,v:['sup',''],d:'你補上評估結果，醫師確認後到場，比預期多花了一些時間。',l:[['醫師','她現在意識如何？呼吸有沒有變化？目前用什麼氧氣設備？']],nx:'3-01'});
+
+/* ---------- 第三幕 ---------- */
+n('3-01',{a:3,t:'另一床的警報',loc:'第二床',cast:'林先生',sec:20,v:['','drop'],d:'正當你處理第一床，第二床監視器響起。林先生臉色蒼白，說自己頭暈，血壓往下掉。',l:[['林先生','護理師……我突然很不舒服。']],nx:s=>s.w1?'3-04':s.yb?'3-03':'3-02'});
+n('3-02',{a:3,t:'雅婷有空',loc:'第一床旁',cast:'雅婷、主角護理師',sec:10,d:'雅婷走過來。',l:[['雅婷','第二床有變化。我可以先過去，你這邊需要我怎麼配合？']],c:'D3'});
+n('3-03',{a:3,t:'雅婷在陪家屬',loc:'家屬區／對講機',cast:'雅婷',sec:10,d:'對講機傳來雅婷的聲音。',l:[['雅婷','我正在陪家屬，還沒辦法立刻到床邊。需要我中止這邊，還是幫你呼叫其他支援？']],c:'D3'});
+n('3-04',{a:3,t:'更繁忙的場面',loc:'第一床',cast:'支援團隊、雅婷、主角護理師',sec:15,d:'支援團隊正在第一床處理，警報此起彼落，音樂節奏加快。',l:[['雅婷','第二床也在叫，你要怎麼安排？']],c:'D3'});
+C.D3={p:'你如何重新分工？',info:s=>`第一床：${s.w1?'支援團隊處置中':'處置進行中'}；第二床：血壓下降、頭暈、臉色蒼白；雅婷：${s.yb?'正在陪家屬':'可接一項任務'}`,o:[
+ {t:'交接第一床的持續觀察，安排人員評估第二床',imp:'照護持續，需要確認對方真的接手',go:'3-05'},
+ {t:'立刻跑去第二床',imp:'第一床床邊觀察中斷',fx:s=>{s.leave++},go:'3-06'},
+ {t:'留在第一床，同時呼叫急重症支援處理第二床',imp:'取得回覆前，「已呼叫」不等於「已接手」',go:'3-07'},
+ {t:'先將第二床警報靜音，繼續處理第一床',imp:'第二床的循環異常沒有被確認',fx:s=>{s.w2=true;s.aware='late'},go:'3-08'},
+ {t:'請雅婷同時照看兩床',imp:'雅婷無法同時完成，需要重新分配',fx:s=>{s.usedE=true},go:'3-10',hide:s=>s.usedE}]};
+n('3-05',{a:3,t:'交接',loc:'第一床旁',cast:'主角護理師、雅婷',sec:8,d:'雅婷站到第一床旁。',l:[],c:'HAND'});
+C.HAND={p:'你對雅婷怎麼交代？',info:'雅婷可以接手第一床的持續觀察。',o:[
+ {t:'「第一床陳女士喘、血氧在掉，醫師已處理；請持續看呼吸和意識，有變化馬上叫我。」',imp:'交接內容完整',go:'3-12'},
+ {t:'「雅婷，第一床麻煩你處理一下。」',imp:'雅婷需要追問才能接手',go:'3-11'}]};
+n('3-11',{a:3,t:'交辦不等於完成',loc:'第一床旁',cast:'雅婷、主角護理師',sec:20,d:'你補上病況、已做的處置與觀察重點。',l:[['雅婷','等一下，請確認我要接哪一床？目前做了什麼？還需要注意什麼？']],nx:'3-12'});
+n('3-12',{a:3,t:'完成交接',loc:'第一床旁→第二床',cast:'雅婷、主角護理師、林先生',sec:15,v:['','sup'],fx:s=>{s.ho=true},d:'你轉向第二床，評估林先生。',l:[['雅婷','收到，我接第一床的持續觀察。有變化我會立刻通知你。']],nx:'4-01'});
+n('3-06',{a:3,t:'跑向第二床',loc:'第二床',cast:'主角護理師、林先生',sec:20,v:['drop','sup'],d:'你評估了林先生。第一床旁沒有人，陳女士的監視器又出現新的變化，暫時沒有人回報。',l:[],nx:'4-01'});
+n('3-07',{a:3,t:'等到回覆',loc:'第一床',cast:'主角護理師、支援（聲音）',sec:15,v:['','sup'],fx:s=>{s.ho=true},d:'你留在第一床，呼叫支援，並等到對方回覆才繼續。',l:[['支援','收到，我五分鐘內到第二床。']],nx:'4-01'});
+n('3-08',{a:3,t:'靜音之後',loc:'第二床',cast:'林先生',sec:15,v:['','worse'],d:'第二床的警報被靜音。幾分鐘後，林先生冒冷汗、反應變慢。',l:[],nx:'3-09'});
+n('3-09',{a:3,t:'林先生不對勁',loc:'第二床',cast:'林先生、主角護理師',sec:10,d:'林先生的聲音越來越微弱。',l:[['林先生','護理師……'] ],c:'R3'});
+C.R3={p:'現在怎麼做？',info:'第二床冒冷汗、反應變慢、血壓持續下降。',rem:true,timer:true,o:[
+ {t:'請雅婷或支援立即評估第二床並回報',imp:'第二床延遲但獲得評估',fx:s=>{s.remedy=true},go:'3-13'},
+ {t:'交接第一床後，親自去第二床',imp:'第二床延遲但獲得評估，第一床照護持續',fx:s=>{s.remedy=true;s.ho=true},go:'3-14'},
+ {t:'先把第一床處理完',imp:'林先生意識變差，團隊緊急接手',go:'3-15',to:true}]};
+n('3-13',{a:3,t:'支援到第二床',loc:'第二床',cast:'支援團隊、林先生',sec:15,v:['','sup'],d:'支援人員到第二床評估，回報林先生需要立即處置。',l:[],nx:'4-01'});
+n('3-14',{a:3,t:'交代後趕到第二床',loc:'第一床→第二床',cast:'主角護理師、雅婷、林先生',sec:15,v:['','sup'],d:'你交代雅婷看顧第一床後，趕到第二床。',l:[],nx:'4-01'});
+n('3-15',{a:3,t:'緊急接手',loc:'第二床',cast:'支援團隊、林先生',sec:15,v:['','worse'],d:'林先生意識變差，團隊緊急接手第二床。',l:[],nx:'4-01'});
+n('3-10',{a:3,t:'兩床顧不來',loc:'第一床旁',cast:'雅婷、主角護理師',sec:10,d:'雅婷停下腳步。',l:[['雅婷','兩床我沒辦法同時顧，你要我接哪一床？']],c:'D3'});
+
+/* ---------- 第四幕 ---------- */
+n('4-01',{a:4,t:'你能不能現在離開？',loc:'護理站',cast:'同事、主角護理師',sec:15,d:'兩床照護仍在進行，一位同事走過來。',l:[['同事','你可以幫忙推一位穩定病人去檢查嗎？如果你這邊忙，我再協調。']],c:'D4'});
+C.D4={p:'你怎麼回應這個請託？',info:'兩床處置進行中；同事的請託不急迫。',o:[
+ {t:'說明正在處理急症，請他另行協調',imp:'保留床邊照護時間',go:'4-02'},
+ {t:'先確認兩床都有人接手，再協助運送',imp:'合理路徑，前提是交接清楚',fx:s=>{s.ho=true},go:'4-03'},
+ {t:'先幫忙推病人去檢查',imp:'離開病房，兩床無人回報',fx:s=>{s.leave++},go:'4-04'}]};
+n('4-02',{a:4,t:'另行協調',loc:'護理站',cast:'同事、主角護理師',sec:10,d:'同事另外安排人力運送，你留在床邊。',l:[['你','我這邊兩床都在處理急症，麻煩你找其他人。']],nx:fam});
+n('4-03',{a:4,t:'確認後才離開',loc:'第一床→第二床',cast:'主角護理師、雅婷',sec:15,d:'你確認雅婷在第一床、支援在第二床，交代完觀察重點，才去協助運送。',l:[],nx:fam});
+n('4-04',{a:4,t:'走廊上的電話',loc:'走廊',cast:'主角護理師、穩定病人、同事（電話）',sec:20,fx:s=>{s.remedy=true},d:'你推著病人走在走廊上，手機響起。你把病人交給同事，趕回病房。',l:[['同事（電話）','第一床又有新變化，你在哪裡？']],nx:fam});
+n('4-06',{a:4,t:'女兒再次出現',loc:'家屬區',cast:'女兒、主角護理師',sec:12,d:'女兒站在病房門口。',l:[['女兒','我知道你們正在忙，我可以先等。等一下能不能有人告訴我媽媽怎麼了？']],c:'D4b'});
+n('4-07',{a:4,t:'女兒再次出現',loc:'家屬區',cast:'女兒、主角護理師',sec:12,d:'女兒站在病房門口。',l:[['女兒','剛剛有人陪我過去，但我還是不知道媽媽現在的情況。']],c:'D4b'});
+n('4-08',{a:4,t:'女兒再次出現',loc:'家屬區',cast:'女兒、主角護理師',sec:12,d:'女兒站在病房門口，聲音有些激動。',l:[['女兒','為什麼沒有人告訴我發生什麼事？']],c:'D4b'});
+C.D4b={p:'你怎麼回應女兒？',info:s=>s.fam==='told'?'先前已簡短告知，答應過之後說明。':s.fam==='delegated'?'先前由雅婷陪同，但沒有人說明病況。':'先前一直沒有人回應她。',o:[
+ {t:'簡短說明現況，並約定由誰、何時回覆',imp:'家屬仍擔心，但知道下一步',fx:s=>{s.fam='told2'},go:'4-09'},
+ {t:'「已經沒事了，你放心。」',imp:'若後續仍需治療，說法會前後不一',fx:s=>{s.fam='misled'},go:'4-10'},
+ {t:'請她先回家屬區等候',imp:'家屬仍不清楚情況',go:'4-11'}]};
+n('4-09',{a:4,t:'具體的承諾',loc:'家屬區',cast:'主角護理師、女兒',sec:15,d:'女兒點點頭，回到家屬區。',l:[['你','醫師正在處理媽媽的呼吸問題，大約二十分鐘後，我或雅婷會來跟你說明。']],nx:'5-01'});
+n('4-10',{a:4,t:'鬆了一口氣',loc:'家屬區',cast:'主角護理師、女兒',sec:10,d:'女兒鬆了一口氣，回到家屬區。',l:[['你','已經沒事了，你放心。']],nx:'5-01'});
+n('4-11',{a:4,t:'等候',loc:'家屬區',cast:'主角護理師、女兒',sec:10,d:'女兒走回家屬區，仍不時往病房裡看。',l:[['你','請你先在家屬區等一下。']],nx:'5-01'});
+
+/* ---------- 第五幕 ---------- */
+n('5-01',{a:5,t:'處置做完之後',loc:'第一床',cast:'醫師、主角護理師',sec:20,v:['sup','sup'],d:'團隊已介入兩床。音樂稍微放緩，但沒有停。',l:[['醫師','先依目前計畫處理，接下來請追蹤反應，有變化再通知我。']],c:'D5'});
+C.D5={p:'你接下來做什麼？',info:'醫師已交代處置計畫；兩床仍在觀察期。',o:[
+ {t:'重新評估兩床病人與監測趨勢',imp:'掌握處置後的真實反應',fx:s=>{s.re=true},go:s=>s.severe?'5-03':'5-02'},
+ {t:'數值有改善，先處理其他工作',imp:'症狀與趨勢還沒穩定',fx:s=>{s.re=false},go:'5-05'},
+ {t:'請雅婷追蹤，說明觀察重點並確認她會回報',imp:'照護持續，依回報決定下一步',fx:s=>{s.re=true},go:s=>s.severe?'5-04s':'5-04'},
+ {t:'醫師來過了，先去補紀錄',imp:'沒有安排後續觀察',fx:s=>{s.re=false},go:'5-05'}]};
+n('5-02',{a:5,t:'重新評估：改善中',loc:'第一床、第二床',cast:'主角護理師、陳女士、林先生',sec:20,v:['better','better'],d:'陳女士呼吸較平順，能說完整句子；林先生血壓回穩。你安排了下一次評估的時間。',l:[['陳女士','比較……好一點了。']],nx:'END'});
+n('5-03',{a:5,t:'重新評估：仍呼吸費力',loc:'第一床',cast:'主角護理師、陳女士',sec:20,v:['still','drop'],d:'重新評估後，陳女士仍呼吸費力，血氧沒有回升；林先生血壓也仍偏低。',l:[],c:'ESC'});
+n('5-04',{a:5,t:'雅婷回報：改善中',loc:'第一床／對講機',cast:'雅婷',sec:12,v:['better','better'],d:'雅婷依你交代的重點追蹤。',l:[['雅婷','陳女士呼吸比較平順了，血氧有回來，我十五分鐘後再看一次。']],nx:'END'});
+n('5-04s',{a:5,t:'雅婷回報：沒有改善',loc:'第一床／對講機',cast:'雅婷',sec:12,v:['still','drop'],d:'雅婷依你交代的重點追蹤。',l:[['雅婷','她還是很喘，血氧沒有上來。']],c:'ESC'});
+C.ESC={p:'病人沒有改善，接下來？',info:'處置後仍呼吸費力、血氧未回升。',o:[
+ {t:'再次通報醫師，請求升級治療與支援',imp:'團隊及時升級治療',fx:s=>{s.esc=true;s.re=true},go:'5-06'},
+ {t:'再等一下，看下一次數值',imp:'異常延後處理',fx:s=>{s.re=false},go:'5-07'}]};
+n('5-05',{a:5,t:'二十分鐘後',loc:'護理站',cast:'主角護理師',sec:12,d:'二十分鐘後，第一床監視器再次出現警訊。',l:[],c:'WARN'});
+C.WARN={p:'你怎麼做？',info:'處置後沒有安排再評估，監視器出現新警訊。',rem:true,timer:true,o:[
+ {t:'回到床邊確認病人',imp:'補上再評估',fx:s=>{s.re=true;s.remedy=true},go:s=>s.severe?'5-03':'5-08'},
+ {t:'應該是暫時波動，先把手上的事做完',imp:'異常延後被發現',fx:s=>{s.re=false},go:'5-07',to:true}]};
+n('5-06',{a:5,t:'升級治療',loc:'第一床',cast:'醫師、重症團隊、主角護理師',sec:20,v:['sup',''],d:'你再次通報，醫師與重症團隊到場升級治療。',l:[['你','陳女士處置後仍呼吸費力，血氧沒有回升，需要您再評估。']],nx:'END'});
+n('5-07',{a:5,t:'交班時',loc:'第一床',cast:'接班護理師、主角護理師',sec:20,v:['still',''],d:'交班時，接班護理師發現病況仍不穩，必須重新啟動評估與支援。',l:[['接班護理師','她現在還這麼喘，上一次評估是什麼時候？']],nx:'END'});
+n('5-08',{a:5,t:'回到床邊',loc:'第一床',cast:'主角護理師、陳女士',sec:15,v:['better','better'],d:'你回到床邊，確認只是短暫波動，陳女士整體仍在改善，你排定了下一次評估時間。',l:[],nx:'END'});
+
+/* ---------- 結局 ---------- */
+const END={
+ E1:['結局一','及早察覺的一班','兩床在團隊照護下趨於穩定。你回到女兒身旁，說明媽媽現在的狀況與接下來的計畫。'],
+ E2:['結局二','繞了一段路，仍然回到病人身邊','前段有延誤，但你察覺了變化並修正決定。這一班需要更多支援，最後完成交接。下面的回顧標出了你的關鍵補救點。'],
+ E3:['結局三','做了很多事，卻漏了一件事','處置都完成了，卻沒有追蹤病人的反應。交班時發現病況仍不穩，必須重新啟動評估與支援。'],
+ E4:['結局四','兩床之間的空白','你多次在未交接的情況下離開床邊，重要變化沒有被確認。團隊緊急接手，接下來的事件回顧會檢視照護在哪裡中斷。'],
+ E5:['結局五','病情比預期更嚴重','你及早察覺、分工清楚、持續再評估，病人仍持續惡化。你及時升級了治療：這一班的價值在察覺與求援，不在病人是否立刻好轉。']};
+for(const k in END)n(k,{a:6,t:END[k][1],loc:k==='E1'?'家屬區':'第一床',cast:'主角護理師、相關角色',sec:25,d:END[k][2],l:[],nx:'NAR'});
+const NARR='這一班沒有完全照著你預期的方向走。但每一次走近病人、每一次交接，以及每一次重新判斷，都改變了接下來發生的事。';
+n('NAR',{a:6,t:'最後一段旁白',loc:'病房走廊（空景）',cast:'旁白',sec:20,d:NARR,l:[],nx:'RECAP'});
+
+const ending=()=>s.leave>=2?'E4':!s.re?'E3':(s.aware==='late'||s.remedy)?'E2':s.severe?'E5':'E1';
+
+/* ---------- 引擎 ---------- */
+const stage=$('#stage'),body=$('#body'),choice=$('#choice'),hud=$('#hud'),chip=$('#chip');
+let s,log,vit,hist,cur,timerId,tk,player,ytOK=false,sid='',shownAt=0,hv=null;
+const roll=()=>cfg.mode==='bad'?true:cfg.mode==='good'?false:Math.random()*100<cfg.p;
+function reset(){s={aware:'early',yb:false,fam:'none',leave:0,ho:false,mis:false,re:null,remedy:false,w1:false,w2:false,esc:false,sbar:'',usedE:false,severe:roll()};log=[];vit=['drop','ok'];hist={a:[],b:[]};for(let i=0;i<8;i++){hist.a.push(96-i*.6+Math.random()*.6);hist.b.push(120-Math.random()*3)}}
+function pushVit(){const a=VIT.b1[vit[0]],b=VIT.b2[vit[1]];hist.a.push(a[0]+Math.random()*.8-.4);hist.b.push(b[0]+Math.random()*4-2);if(hist.a.length>14){hist.a.shift();hist.b.shift()}}
+function spark(arr,lo,hi,col){const pts=arr.map((v,i)=>`${(i/(arr.length-1)*100).toFixed(1)},${(24-(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*22-1).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`}
+function drawHud(){const a=VIT.b1[vit[0]],b=VIT.b2[vit[1]],al1=['drop','worse','still'].includes(vit[0]),al2=['drop','worse'].includes(vit[1]);
+ hud.innerHTML=`<div class="mon ${al1?'al':''}"><h4><span>第一床<em>　陳女士</em></span><i>${al1?'● 警報':''}</i></h4><div class="vals"><span class="cy">${a[0]}<small>SpO₂ %</small></span><span class="wh">${a[1]}<small>RR</small></span><span class="gr">${a[2]}<small>HR</small></span></div>${spark(hist.a,80,100,'#38bdf8')}</div><div class="mon ${al2?'al':''}"><h4><span>第二床<em>　林先生</em></span><i>${al2?'● 警報':''}</i></h4><div class="vals"><span class="am">${b[0]}/${b[1]}<small>BP</small></span><span class="gr">${b[2]}<small>HR</small></span></div>${spark(hist.b,70,130,'#fbbf24')}</div>`;
+ stage.classList.toggle('alarm',al1||al2)}
+const val=(x)=>typeof x==='function'?x(s):x;
+const hasTc=id=>tc[id]&&+tc[id][1]>+tc[id][0];
+const vidOn=id=>ytOK&&hasTc(id);
+function playSeg(id,loop,done){clearInterval(tk);const[a,b]=tc[id].map(Number);
+ const P=hv?{seek:x=>{hv.currentTime=x},play:()=>{const r=hv.play();if(r&&r.catch)r.catch(()=>{})},pause:()=>hv.pause(),now:()=>hv.currentTime}:{seek:x=>player.seekTo(x,true),play:()=>player.playVideo(),pause:()=>player.pauseVideo(),now:()=>player.getCurrentTime()};
+ try{P.seek(a);P.play()}catch(e){done&&done();return}
+ tk=setInterval(()=>{let t=0;try{t=P.now()}catch(e){}if(t>=b-.05){if(loop)P.seek(a);else{clearInterval(tk);P.pause();done&&done()}}},80)}
+function useVideo(src){const box=$('#yt');box.innerHTML='';hv=document.createElement('video');hv.playsInline=true;hv.preload='auto';hv.src=src;box.appendChild(hv);
+ hv.addEventListener('loadedmetadata',()=>{ytOK=true;modeNote()});hv.addEventListener('error',()=>{ytOK=false;hv=null;$('#mode').textContent='影片無法播放：請確認是 MP4 檔，或網址可以直接開啟。'})}
+function go(id){clearTimeout(timerId);clearInterval(tk);if(id==='END')id=ending();if(id==='RECAP'){recap();return}
+ const nd=N[id];cur=nd;if(nd.fx)nd.fx(s);if(nd.v){const v=val(nd.v);if(v[0])vit[0]=v[0];if(v[1])vit[1]=v[1]}pushVit();drawHud();render(nd);dbg()}
+function render(nd){choice.hidden=true;stage.classList.remove('picking');const vid=vidOn(nd.id);stage.classList.toggle('vid',vid);
+ chip.innerHTML=`<b>${esc(ACT[nd.a])}</b>${esc(nd.loc)}　·　片段 ${esc(nd.id)}`;
+ const lines=(nd.l||[]).map(([w,t])=>`<div class="ln ${w==='你'?'me':''}"><b>${esc(w)}</b>${esc(t)}</div>`).join('');
+ body.innerHTML=`<h2>${esc(nd.t)}</h2><p class="desc">${esc(val(nd.d))}</p>${lines?`<div class="lines">${lines}</div>`:''}${nd.c?'':`<button class="btn" id="next">${nd.id==='NAR'?'看我的故事線':'繼續'}　▸</button>`}`;
+ const nx=()=>go(val(nd.nx));
+ if(!nd.c){const b=$('#next');b.onclick=nx;if(vid){b.hidden=true;playSeg(nd.id,false,nx)}else b.focus({preventScroll:true});return}
+ if(vid)playSeg(nd.id,false,()=>{if(hasTc(nd.id+'L'))playSeg(nd.id+'L',true);showChoice(nd)});else timerId=setTimeout(()=>showChoice(nd),900)}
+function showChoice(nd){const def=C[nd.c],opts=def.o.filter(o=>!(o.hide&&o.hide(s)));stage.classList.add('picking');choice.hidden=false;shownAt=Date.now();
+ choice.innerHTML=`<h3>${esc(def.p)}</h3><p class="info">${esc(val(def.info))}</p>${opts.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${'ABCDE'[i]}</kbd><span>${esc(o.t)}</span></button>`).join('')}${def.timer?'<div class="timer"><i id="tb"></i></div>':''}`;
+ choice.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(nd,def,opts[+b.dataset.i]));
+ choice.querySelector('.opt').focus({preventScroll:true});
+ if(def.timer){const sec=Math.max(3,+cfg.sec||15),tb=$('#tb');tb.style.transition='none';tb.style.width='100%';requestAnimationFrame(()=>requestAnimationFrame(()=>{tb.style.transition=`width ${sec}s linear`;tb.style.width='0%'}));
+  timerId=setTimeout(()=>pick(nd,def,opts.find(o=>o.to),true),sec*1000)}}
+function pick(nd,def,o,timeout){clearTimeout(timerId);const info=val(def.info);if(o.fx)o.fx(s);
+ const e={node:nd.id,act:nd.a,p:def.p,info,choice:(timeout?'（時間到）':'')+o.t,imp:o.imp,sec:((Date.now()-shownAt)/1000).toFixed(1),rem:''};
+ if(def.rem){const prev=[...log].reverse().find(x=>!x.isRem);if(prev)prev.rem=o.t;e.isRem=true}
+ log.push(e);go(val(o.go))}
+function notes(){const f=[];
+ if(s.aware==='late'&&s.remedy)f.push('前段察覺有延遲，但你回到了病人身邊：這就是補救點。');
+ if(s.mis)f.push('第二幕在評估前調整了治療設備，留下不適當操作紀錄。');
+ if(s.sbar==='partial')f.push('通報時只說「血氧很低」，醫師需要再問意識、呼吸與氧氣設備，確認時間因此拉長。');
+ if(s.leave)f.push(`共 ${s.leave} 次在未交接的情況下離開床邊。`);
+ if(s.ho)f.push('交接時說清楚接哪一床、做了什麼、要注意什麼，對方回覆「收到」才算接手。');
+ if(s.w2)f.push('第二床警報曾被靜音而未確認，循環異常延後處理。');
+ if(s.fam==='misled')f.push('對女兒說「已經沒事了」，後續仍需治療時，要修正說法並重新建立信任。');
+ else if(s.fam!=='told2')f.push('女兒到最後仍不清楚媽媽的狀況，需要安排具體的說明：由誰、何時。');
+ if(s.severe&&s.esc)f.push('病人沒有立刻改善時，你再次求援：這正是這一班要練的能力。');
+ return f}
+function recap(){const k=ending(),E=END[k];stage.classList.remove('picking','alarm');choice.hidden=true;
+ chip.innerHTML=`<b>這一班結束了</b>${esc(E[0])}`;body.innerHTML=`<h2>${esc(E[1])}</h2><div><button class="btn" id="again">再玩一次　▸</button></div>`;$('#again').onclick=start;
+ const rows=log.filter(x=>!x.isRem).map(x=>`<tr><td class="n">${x.act}</td><td>${esc(x.choice)}</td><td>${esc(x.info)}</td><td>${esc(x.imp)}</td><td class="rem">${esc(x.rem)}</td></tr>`).join('');
+ $('#recap').hidden=false;
+ $('#recap').innerHTML=`<span class="tag">${esc(E[0])}</span><h2>${esc(E[1])}</h2><p>${esc(E[2])}</p><blockquote>${esc(NARR)}</blockquote>
+ <h3>你走過的故事線</h3><p class="note" style="margin-top:0">你的選擇 → 當時掌握的資訊 → 造成的影響 → 後續補救 → 最終結果</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>幕</th><th>你的選擇</th><th>當時掌握的資訊</th><th>造成的影響</th><th>後續補救</th></tr></thead><tbody>${rows}<tr><td class="n">結局</td><td colspan="4"><b>${esc(E[0])}　${esc(E[1])}</b></td></tr></tbody></table></div>
+ <h3>回饋重點</h3><ul class="fb">${notes().map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+ <div class="tools"><button class="btn ghost" id="cpLog">複製作答紀錄（可貼到試算表）</button><span class="note" id="cpL" style="margin:0"></span></div>`;
+ $('#cpLog').onclick=()=>{const head='學號\t節點\t幕\t情境\t選擇\t當時資訊\t影響\t作答秒數';const body=log.map(x=>[sid,x.node,x.act,x.p,x.choice,x.info,x.imp,x.sec].join('\t'));body.push([sid,k,'結局',E[1],'','','',''].join('\t'));copy([head,...body].join('\n'),'#cpL')};
+ $('#recap').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});dbg()}
+async function copy(t,m){try{await navigator.clipboard.writeText(t);$(m).textContent='已複製'}catch(e){$(m).textContent='瀏覽器不允許複製，請改用 Ctrl+C'}}
+function dbg(){$('#dbg').textContent=cfg.dbg&&s?'狀態變數 '+JSON.stringify(s):''}
+function intro(){reset();drawHud();stage.classList.remove('vid','picking');choice.hidden=true;$('#recap').hidden=true;
+ chip.innerHTML='<b>加護病房　夜班</b>你負責第一、第二床';
+ body.innerHTML=`<div class="start" style="display:grid;gap:14px"><h2>你剛接完班。接下來十二分鐘，每一個決定都由你來寫。</h2><p class="desc">每到關鍵時刻，畫面會跳出選擇框；你選了，故事才會往下走。這裡不會出現「答錯」，後果會在病人與場景裡慢慢出現。</p><div class="row"><input id="sid" placeholder="學號或姓名（選填）" aria-label="學號或姓名"><button class="btn" id="go">開始值班　▸</button></div><div class="row"><label class="btn ghost" style="color:#e6eef0;border-color:#33484e;cursor:pointer">${hv?'已載入影片，可重新選擇':'載入影片檔（關鍵值班 分鏡版母片.mp4）'}<input type="file" id="vf" accept="video/mp4,video/*" hidden></label><span class="chip">不載入影片也能用分鏡模式試玩</span></div></div>`;
+ $('#vf').onchange=e=>{const f=e.target.files[0];if(f){useVideo(URL.createObjectURL(f));e.target.closest('label').firstChild.textContent='已載入：'+f.name}};
+ $('#sid').value=sid;$('#go').onclick=()=>{sid=$('#sid').value.trim();start()}}
+function start(){reset();$('#recap').hidden=true;go('1-01');stage.scrollIntoView({block:'nearest'})}
+document.addEventListener('keydown',e=>{if(location.hash&&location.hash!=='#play')return;if(!choice.hidden&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){const i='ABCDE'.indexOf(e.key.toUpperCase());const alt='12345'.indexOf(e.key);const b=choice.querySelectorAll('.opt')[i>-1?i:alt];if(b)b.click()}});
+function loadYT(){if(cfg.vurl){useVideo(cfg.vurl);return}if(!cfg.yt)return;window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{videoId:cfg.yt,playerVars:{controls:0,rel:0,playsinline:1,modestbranding:1,disablekb:1},events:{onReady:()=>{ytOK=true;modeNote()}}})};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=modeNote;document.head.appendChild(sc)}
+function modeNote(){const t=Object.keys(tc).filter(hasTc).length;$('#mode').textContent=ytOK?`影片模式：已設定 ${t} 段時間碼，選擇框會在每段影片播完時跳出。`:`分鏡模式：每個畫面等於一段待拍片段。${cfg.yt?'YouTube 無法在此頁載入，請把 HTML 放到可嵌入影片的網站。':'按「載入影片檔」選分鏡版母片即可播放影片；日後實拍完成，換成真人母片並更新時間碼。'}　快捷鍵：A–E 選擇。`}
+
+/* ---------- 拍攝清單 ---------- */
+function shots(){const r=[];for(const nd of Object.values(N)){r.push({id:nd.id,a:nd.a,t:nd.t,loc:nd.loc,cast:nd.cast,d:typeof nd.d==='function'?nd.d({w1:false}):nd.d,l:nd.l||[],sec:nd.sec});
+ if(nd.c)r.push({id:nd.id+'L',a:nd.a,t:'等待循環：'+C[nd.c].p,loc:nd.loc,cast:nd.cast,d:'5–8 秒可無縫循環的背景動作（喘息、警報閃爍、人物焦慮），選擇框出現時重複播放。',l:[],sec:6,loop:true})}return r}
+function drawShots(){let r=shots();const loops=r.filter(x=>x.loop).length,tot=r.reduce((a,x)=>a+x.sec,0);
+ $('#sum').innerHTML=`<div><b>${r.length}</b>片段總數</div><div><b>${r.length-loops}</b>劇情片段</div><div><b>${loops}</b>等待循環</div><div><b>${Math.round(tot/60)}</b>預估素材（分鐘）</div>`;
+ if($('#sort').value==='loc')r=[...r].sort((x,y)=>x.loc.localeCompare(y.loc,'zh-Hant')||x.id.localeCompare(y.id));
+ $('#shotTable').innerHTML=`<thead><tr><th>編號</th><th>幕</th><th>片段</th><th>場景</th><th>演員</th><th>內容與台詞</th><th>秒</th><th>起</th><th>迄</th></tr></thead><tbody>${r.map(x=>`<tr><td class="n">${esc(x.id)}</td><td class="n">${x.a===6?'結局':x.a}</td><td>${esc(x.t)}</td><td>${esc(x.loc)}</td><td>${esc(x.cast)}</td><td>${esc(x.d)}${x.l.map(([w,t])=>`<br><b>${esc(w)}：</b>${esc(t)}`).join('')}</td><td class="n">${x.sec}</td><td><input class="tc" data-id="${esc(x.id)}" data-k="0" inputmode="decimal" value="${esc(tc[x.id]?.[0]??'')}" aria-label="${esc(x.id)} 起"></td><td><input class="tc" data-id="${esc(x.id)}" data-k="1" inputmode="decimal" value="${esc(tc[x.id]?.[1]??'')}" aria-label="${esc(x.id)} 迄"></td></tr>`).join('')}</tbody>`;
+ $('#shotTable').querySelectorAll('input').forEach(i=>i.onchange=()=>{const id=i.dataset.id;tc[id]=tc[id]||['',''];tc[id][+i.dataset.k]=i.value.trim();LS.set('ks-tc',tc);modeNote()})}
+$('#sort').onchange=drawShots;
+$('#cpTc').onclick=()=>copy(JSON.stringify(tc),'#cpMsg');
+$('#tcImport').onclick=()=>{try{const o=JSON.parse($('#tcIn').value);for(const k in o)tc[k]=o[k];LS.set('ks-tc',tc);drawShots();modeNote();$('#tcIn').value='';$('#cpMsg').textContent='已匯入'}catch(e){$('#cpMsg').textContent='格式不正確，請貼上完整的時間碼設定'}};
+
+/* ---------- 教師設定 ---------- */
+$('#cMode').value=cfg.mode;$('#cP').value=cfg.p;$('#pVal').textContent=cfg.p;$('#cSec').value=cfg.sec;$('#cYt').value=cfg.yt;$('#cVu').value=cfg.vurl;$('#cDbg').checked=cfg.dbg;
+const save=()=>{cfg.mode=$('#cMode').value;cfg.p=+$('#cP').value;cfg.sec=+$('#cSec').value||15;cfg.yt=$('#cYt').value.trim();cfg.vurl=$('#cVu').value.trim();cfg.dbg=$('#cDbg').checked;$('#pVal').textContent=cfg.p;$('#cP').disabled=cfg.mode!=='rand';LS.set('ks-cfg',cfg);dbg();modeNote()};
+['#cMode','#cP','#cSec','#cYt','#cVu','#cDbg'].forEach(q=>{$(q).oninput=save;$(q).onchange=save});
+$('#cP').disabled=cfg.mode!=='rand';
+
+/* ---------- 頁籤 ---------- */
+function route(){const h=(location.hash||'#play').slice(1),v=['play','shots','settings'].includes(h)?h:'play';
+ for(const x of ['play','shots','settings'])$('#v-'+x).hidden=x!==v;
+ document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
+ if(v==='shots')drawShots()}
+addEventListener('hashchange',route);route();
+intro();modeNote();loadYT();
+}
+</script>
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="critical-shift"></script>
+</body>
+</html>

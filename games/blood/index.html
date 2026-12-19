@@ -1,0 +1,634 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>血跡之前</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one-screen stage — scene layer behind, HUD strip on top, portrait mid, dialogue dock pinned to the bottom; review opens as a scrolling sheet */
+:root{
+  --ink:#0c1316;
+  --panel:#121c20;
+  --panel-2:#18252a;
+  --paper:#e6ebe8;
+  --muted:#8da09f;
+  --line:#2a3b40;
+  --monitor:#5fd3a6;
+  --blood:#b52432;
+  --amber:#e2b35f;
+  --record:#efeee6;
+  --record-ink:#1d2a2c;
+  --f-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--ink);color:var(--paper);font-family:var(--f-body);font-size:16px;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--monitor);outline-offset:2px}
+
+#stage{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;user-select:none}
+
+/* ---------- scenes ---------- */
+.bg{position:absolute;inset:0;transition:opacity .9s ease;background:var(--ink)}
+.bg::before,.bg::after{content:"";position:absolute;inset:0;pointer-events:none}
+.bg.void{background:#07090a}
+.bg.corridor{background:linear-gradient(180deg,#0b1316 0%,#132322 48%,#0d1517 49%,#0a1012 100%)}
+.bg.corridor::before{top:49%;background:repeating-linear-gradient(90deg,transparent 0 70px,#ffffff0a 70px 72px);transform:perspective(300px) rotateX(55deg);transform-origin:top}
+.bg.corridor::after{background:radial-gradient(ellipse 60% 18% at 50% 0%,#cfe8e01a,transparent 70%),linear-gradient(90deg,#00000080,transparent 22%,transparent 78%,#00000080)}
+.bg.room-day{background:linear-gradient(180deg,#56625f 0%,#3d4846 60%,#2a3331 100%)}
+.bg.room-day::before{left:58%;right:10%;top:10%;bottom:46%;background:linear-gradient(160deg,#dfe9e3cc,#a9bdb5aa);border:6px solid #2f3a38;box-shadow:0 0 80px #e6f1e855}
+.bg.room-day::after{top:62%;background:linear-gradient(#00000000,#00000040)}
+.bg.room-night{background:radial-gradient(ellipse 40% 30% at 82% 26%,#5fd3a626,transparent 70%),linear-gradient(180deg,#0f1a22 0%,#0b131a 60%,#080d11 100%)}
+.bg.room-night::before{left:76%;right:9%;top:18%;bottom:64%;border:2px solid #2c4a44;border-radius:4px;background:#061210;box-shadow:0 0 24px #5fd3a633}
+.bg.room-night::after{left:77%;right:10%;top:24%;bottom:69%;background:linear-gradient(90deg,transparent,var(--monitor) 50%,transparent);height:2px;opacity:.7;animation:scan 2.6s linear infinite}
+.bg.station{background:linear-gradient(180deg,#1a2a2c 0%,#152224 55%,#0e1719 100%)}
+.bg.station::before{top:6%;left:8%;right:8%;height:10px;bottom:auto;background:#e8f6f0;box-shadow:0 0 60px 20px #cfeee422;border-radius:4px;opacity:.85}
+.bg.station::after{top:58%;background:linear-gradient(180deg,#2a3c3d,#1b2829);border-top:2px solid #3b5355}
+.drops{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease;
+  background:
+   radial-gradient(ellipse 9px 6px at 18% 92%,var(--blood) 60%,transparent 64%),
+   radial-gradient(ellipse 7px 5px at 27% 86%,var(--blood) 60%,transparent 64%),
+   radial-gradient(ellipse 10px 6px at 37% 80%,var(--blood) 60%,transparent 64%),
+   radial-gradient(ellipse 6px 4px at 45% 75%,var(--blood) 60%,transparent 64%),
+   radial-gradient(ellipse 8px 5px at 53% 70%,var(--blood) 60%,transparent 64%),
+   radial-gradient(ellipse 5px 4px at 60% 66%,var(--blood) 60%,transparent 64%),
+   radial-gradient(ellipse 7px 4px at 66% 62%,var(--blood) 60%,transparent 64%),
+   radial-gradient(ellipse 3px 14px at 88% 40%,#8f1c27 60%,transparent 66%),
+   radial-gradient(ellipse 3px 9px at 90% 47%,#8f1c27 60%,transparent 66%)}
+.drops.on{opacity:1}
+@keyframes scan{0%{transform:translateX(-30%)}100%{transform:translateX(30%)}}
+
+/* ---------- HUD ---------- */
+.hud{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:linear-gradient(#0c1316e6,#0c131600)}
+.hud .chap{font-size:12px;letter-spacing:.12em;color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clock{font-family:var(--f-mono);font-weight:700;font-size:22px;letter-spacing:.06em;color:var(--monitor);font-variant-numeric:tabular-nums;text-shadow:0 0 12px #5fd3a655}
+.clock.alarm{color:var(--blood);text-shadow:0 0 12px #b5243266}
+.hud-btns{display:flex;gap:8px}
+.hbtn{background:#ffffff0d;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.hbtn:hover{background:#ffffff18}
+.hbtn b{font-family:var(--f-mono);color:var(--amber);font-weight:700;margin-left:4px}
+
+/* ---------- portrait ---------- */
+.mid{position:relative;z-index:1;flex:1;display:flex;align-items:flex-end;justify-content:center;min-height:0}
+#portrait{width:min(34vw,170px);aspect-ratio:3/4;max-width:100%;opacity:0;transform:translateY(10px);transition:opacity .35s ease,transform .35s ease;margin-bottom:-4px}
+#portrait.on{opacity:1;transform:none}
+#portrait svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 18px #000a)}
+
+/* ---------- dialogue dock ---------- */
+.dock{position:relative;z-index:2;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 max(16px,env(safe-area-inset-bottom,0px))}
+.dock-in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#choices{display:flex;flex-direction:column;gap:8px}
+.choice{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:12px 14px;font-size:15.5px;line-height:1.55;cursor:pointer;transition:border-color .15s,background .15s}
+.choice:hover{border-color:var(--monitor);background:#1d2e33}
+.choice .k{font-family:var(--f-mono);font-weight:700;color:var(--monitor);flex:none}
+.box{position:relative;background:#121c20f2;border:1px solid var(--line);border-radius:8px;padding:22px 18px 20px;min-height:128px;backdrop-filter:blur(6px)}
+.name{position:absolute;top:-13px;left:14px;font-size:13px;font-weight:700;letter-spacing:.08em;padding:3px 12px;border-radius:3px;background:var(--paper);color:var(--ink)}
+.name[hidden]{display:none}
+#text{font-size:17px;line-height:1.85;min-height:3.6em;white-space:pre-wrap}
+#text.narr{color:#c5d2cf}
+#text.think{color:var(--muted)}
+.caret{position:absolute;right:14px;bottom:8px;font-size:12px;color:var(--monitor);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ---------- handover ---------- */
+.ho{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}
+.ho h3{margin:0 0 4px;font-size:14px;letter-spacing:.06em;color:var(--amber);font-weight:700}
+.ho label{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5;padding:7px 8px;border-radius:4px;cursor:pointer}
+.ho label:hover{background:#ffffff08}
+.ho input{margin-top:4px;accent-color:var(--monitor);width:16px;height:16px;flex:none}
+.ho label.off{opacity:.45;cursor:not-allowed}
+.ho label.off small{display:block;color:var(--amber);font-size:12px}
+.go{align-self:flex-end;margin-top:6px;background:var(--monitor);color:#062019;border:0;border-radius:6px;padding:10px 20px;font-weight:700;cursor:pointer}
+
+/* ---------- cards ---------- */
+#card{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;background:#07090af2;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));padding-block:24px}
+#card .kicker{font-family:var(--f-mono);font-size:13px;letter-spacing:.2em;color:var(--monitor)}
+#card h1{margin:0;font-family:var(--f-display);font-weight:900;font-size:clamp(40px,11vw,76px);letter-spacing:.12em;line-height:1.1;text-wrap:balance}
+#card h1 .dot{color:var(--blood)}
+#card p{margin:0;max-width:30em;color:#c5d2cf;line-height:1.8;font-size:16px;text-wrap:balance}
+#card .meta{font-size:12px;color:var(--muted);letter-spacing:.08em}
+#card .cbtn{margin-top:10px;background:transparent;border:1px solid var(--paper);border-radius:999px;padding:10px 28px;letter-spacing:.2em;cursor:pointer}
+#card .cbtn:hover{background:var(--paper);color:var(--ink)}
+#card.end h1{font-size:clamp(30px,8vw,52px)}
+
+/* ---------- clue drawer ---------- */
+#drawer{position:absolute;z-index:6;top:0;right:0;bottom:0;width:min(380px,100%);background:#0f181b;border-left:1px solid var(--line);display:flex;flex-direction:column;cursor:default;padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px)}
+#drawer header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+#drawer h2{margin:0;font-family:var(--f-display);font-size:18px;letter-spacing:.08em}
+#clueList{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.rec{background:var(--record);color:var(--record-ink);border-radius:3px;padding:12px 14px;font-size:14px;line-height:1.65;background-image:repeating-linear-gradient(transparent 0 23px,#1d2a2c14 23px 24px)}
+.rec .rt{font-family:var(--f-mono);font-weight:700;font-size:12px;color:#8a1c26}
+.rec .rh{font-weight:700;margin:2px 0}
+.empty{color:var(--muted);font-size:14px;line-height:1.7}
+
+#toast{position:absolute;z-index:7;left:50%;top:64px;transform:translateX(-50%);background:var(--record);color:var(--record-ink);font-size:13px;font-weight:500;padding:8px 14px;border-radius:3px;box-shadow:0 6px 20px #0008;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100% - 32px)}
+#toast.on{opacity:1}
+
+/* ---------- review ---------- */
+#review{position:absolute;inset:0;z-index:8;overflow:auto;background:var(--ink);cursor:default;user-select:text}
+.rv{max-width:820px;margin:0 auto;padding-block:32px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+.rv-head .kicker{font-family:var(--f-mono);font-size:12px;letter-spacing:.2em;color:var(--monitor)}
+.rv-head h2{margin:6px 0 8px;font-family:var(--f-display);font-size:clamp(28px,7vw,40px);letter-spacing:.06em;text-wrap:balance}
+.rv-head p{margin:0;color:#c5d2cf;line-height:1.8;max-width:38em}
+.score{display:flex;align-items:baseline;gap:10px;margin-top:14px}
+.score b{font-family:var(--f-mono);font-size:44px;color:var(--amber);font-variant-numeric:tabular-nums}
+.score span{color:var(--muted);font-size:14px}
+.rv h3{margin:0 0 12px;font-size:17px;letter-spacing:.06em;font-family:var(--f-display)}
+.tl{display:flex;flex-direction:column;border-left:2px solid var(--line);margin-left:6px}
+.tl-row{position:relative;padding:0 0 18px 20px;display:grid;grid-template-columns:62px 1fr;gap:4px 12px}
+.tl-row::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--ink);border:2px solid var(--muted)}
+.tl-row.ok::before{border-color:var(--monitor);background:var(--monitor)}
+.tl-row.miss::before{border-color:var(--blood);background:var(--blood)}
+.tl-t{font-family:var(--f-mono);font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:1px}
+.tl-b{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:14.5px;line-height:1.6}
+.tl-b .sig{font-weight:700;font-size:15.5px}
+.tl-b .you{color:#c5d2cf}
+.tl-b .best{color:var(--muted)}
+.pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.pill.ok{background:#5fd3a622;color:var(--monitor)}
+.pill.miss{background:#b5243233;color:#ff8a94}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.blk{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.blk h4{margin:0 0 8px;font-size:14px;color:var(--amber);letter-spacing:.06em}
+.blk ul{margin:0;padding-left:1.2em;line-height:1.75;font-size:14.5px}
+.isbar{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.isbar div{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:10px 14px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.65}
+.isbar div:first-child{border-top:0}
+.isbar b{font-family:var(--f-mono);color:var(--monitor);font-size:18px}
+.compare{background:var(--record);color:var(--record-ink);border-radius:3px;padding:12px 14px;font-size:14px;line-height:1.7}
+.compare s{color:#8a1c26}
+.quote{font-family:var(--f-display);font-size:19px;line-height:1.8;border-left:3px solid var(--blood);padding-left:16px;margin:0;text-wrap:balance}
+.rv-actions{display:flex;gap:10px;flex-wrap:wrap}
+.rv-actions button{background:var(--monitor);color:#062019;border:0;border-radius:6px;padding:12px 22px;font-weight:700;cursor:pointer}
+.rv-actions button.sec{background:transparent;color:var(--paper);border:1px solid var(--line)}
+
+@media (max-width:480px){
+  #text{font-size:16px;line-height:1.8}
+  .clock{font-size:19px}
+  .hud .chap{display:none}
+  .tl-row{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+
+<div id="stage" aria-live="polite">
+  <div class="bg void" id="bg"></div>
+  <div class="drops" id="drops"></div>
+  <div class="hud">
+    <div class="chap" id="chap">序章</div>
+    <div class="clock" id="clock">--:--</div>
+    <div class="hud-btns">
+      <button class="hbtn" id="cluesBtn" type="button">線索簿<b id="clueCount">0</b></button>
+      <button class="hbtn" id="restartBtn" type="button">重來</button>
+    </div>
+  </div>
+  <div class="mid"><div id="portrait" aria-hidden="true"></div></div>
+  <div class="dock">
+    <div class="dock-in">
+      <div id="choices"></div>
+      <div class="box" id="box">
+        <div class="name" id="name" hidden></div>
+        <div id="text"></div>
+        <div class="caret" id="caret" hidden>▼ 點一下繼續</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="card" hidden></div>
+
+  <aside id="drawer" hidden aria-label="線索簿">
+    <header><h2>線索簿</h2><button class="hbtn" id="closeDrawer" type="button">關閉</button></header>
+    <div id="clueList"></div>
+  </aside>
+
+  <div id="toast"></div>
+  <div id="review" hidden></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="sil" viewBox="0 0 120 160">
+      <circle cx="60" cy="46" r="27"/>
+      <path d="M8 160 C8 112 34 90 60 90 C86 90 112 112 112 160 Z"/>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- state ---------------- */
+let S={}, clues=[], cur=null, view={bg:"void",t:"--:--",ch:"序章"};
+let typing=false, full="", timer=null, waiting=false;
+
+/* ---------------- characters ---------------- */
+const CH={
+  narr:{name:null},
+  think:{name:null},
+  me:{name:()=>S.me||"我",color:"#5fd3a6"},
+  ah:{name:"張阿伯",color:"#c7b597",gown:true},
+  son:{name:"家豪",color:"#7f97ba"},
+  siti:{name:"蒂蒂",color:"#cf8f6c"},
+  doc:{name:"王醫師",color:"#dfe6e3",coat:true},
+  ya:{name:"雅婷",color:"#5fd3a6"},
+  bo:{name:"柏宇",color:"#5fd3a6"}
+};
+
+/* ---------------- handover options ---------------- */
+const HO=[
+  {k:"dx",label:"診斷與管路：UTI 合併尿滯留，Foley、IV",def:true,say:"84 歲，UTI 合併尿滯留，Foley、IV"},
+  {k:"vs",label:"生命徵象穩定，18:10 發燒 38.2°C 已處理",def:true,say:"VS 穩，傍晚發燒已處理"},
+  {k:"lab",label:"明早抽 CBC、UA",def:true,say:"明早抽 CBC、UA"},
+  {k:"hx",label:"前次住院夜間譫妄、自拔過管路",avail:()=>S.riskUpdated||S.doctorCalled,say:"前次住院有夜間譫妄、自拔管"},
+  {k:"orient",label:"20:30 問不存在的女兒，定向感錯亂",say:"20:30 定向錯亂，問不存在的女兒"},
+  {k:"2249",label:"22:49 自行關閉點滴、跪坐床上",say:"22:49 自己關點滴、跪在床上"},
+  {k:"risk",label:"屬高譫妄、高自拔、高跌倒風險",say:"今晚是高譫妄、高自拔、高跌倒"},
+  {k:"plan",label:"建議增加巡視，請看護不要熟睡、看到異常就按鈴",say:"要多巡，看護要醒著"}
+];
+const hoHas=k=>!!(S.ho&&S.ho.indexOf(k)>-1);
+const hxAvail=()=>!!(S.riskUpdated||S.doctorCalled);
+const hoGood=()=>hoHas("2249")&&hoHas("risk")&&(!hxAvail()||hoHas("hx"));
+
+/* ---------------- script ---------------- */
+const N={
+  start:{type:"card",kicker:"教學視覺小說・約 15 分鐘",title:'血跡之前<span class="dot">.</span>',sub:"凌晨 1 點 27 分，護理站外的地板出現一滴血。你能在那之前，接住所有訊號嗎？",meta:"改編自真實病安事件，人物與部分細節為教學虛構",btn:"開始",next:"p1"},
+
+  p1:{bg:"corridor",drops:true,t:"01:27",alarm:true,ch:"序章",who:"narr",text:"凌晨一點二十七分。護理站外的地板上，有一滴血。",next:"p2"},
+  p2:{who:"narr",text:"再往前一步，又一滴。血跡沿著走道、牆壁、門把一路延伸，盡頭站著一位老先生，衣服和雙手都是血。",next:"p3"},
+  p3:{who:"ah",text:"「我要回家！不要管我！你不要攔我！」",next:"p4"},
+  p4:{who:"narr",text:"他右手的靜脈留置針只剩軟針留在血管裡，T 型接頭不見了；導尿管被自己拔掉。病房裡，看護還在陪客床上熟睡。",next:"p5"},
+  p5:{who:"narr",text:"四位護理師、三位警衛，花了四十分鐘，才讓他穩定下來。",next:"p6"},
+  p6:{who:"narr",text:"事後翻開病歷，大家才發現：這場驚魂，並不是沒有預警。",next:"rew"},
+  rew:{type:"card",kicker:"時間倒轉 11 小時",title:"回到 14:30",sub:"所有答案，都寫在病歷裡。這一次，由你接住每一個訊號。",btn:"倒帶",next:"c1_0"},
+
+  /* ---------- 第一章 ---------- */
+  c1_0:{type:"card",kicker:"第一章・14:30",title:"入院",sub:"你是白班護理師林雅婷，年資六年。",run:()=>{S.me="雅婷"},next:"c1_1"},
+  c1_1:{bg:"room-day",drops:false,t:"14:30",alarm:false,ch:"第一章・白班 林雅婷",who:"narr",text:"急診推床上來。張阿伯，84 歲，診斷泌尿道感染合併尿滯留，已放置導尿管，右手有周邊靜脈留置針。",next:"c1_2"},
+  c1_2:{who:"ah",text:"「小姐，謝謝喔，麻煩你們了。」",next:"c1_3"},
+  c1_3:{who:"narr",text:"他對答切題，知道自己在醫院，GCS 滿分。兒子家豪在旁邊辦手續，印尼籍看護蒂蒂安靜地站在床尾。",next:"c1_4"},
+  c1_4:{t:"14:50",who:"narr",text:"入院評估只有十五分鐘，你還有兩床要給藥。系統跳出提示：「病人半年前曾於本院住院」。",
+    choices:[
+      {label:"點開前次出院摘要，看一下上次住院發生什麼事",set:{oldChart:true},next:"c1_5a"},
+      {label:"他現在很清楚，先把必填欄位完成",next:"c1_5b"}
+    ]},
+  c1_5a:{who:"narr",text:"出院摘要寫著：「夜間譫妄，自拔鼻胃管，曾使用保護性約束。」既往病史：額葉蜘蛛網膜下腔出血。",
+    clue:{t:"14:50",h:"前次住院出院摘要",x:"夜間譫妄，自拔鼻胃管，曾使用保護性約束。既往病史：額葉蜘蛛網膜下腔出血。"},next:"c1_5a2"},
+  c1_5a2:{who:"think",text:"（現在這麼清楚的人，晚上會變成另一個樣子嗎？）",next:"c1_6"},
+  c1_5b:{who:"narr",text:"跌倒評估：高風險。自拔管風險，你評為「低」，理由是意識清楚、可配合。",next:"c1_6"},
+  c1_6:{t:"15:10",bg:"corridor",who:"narr",text:"家豪要趕回公司，在走廊叫住你。",next:"c1_7"},
+  c1_7:{who:"son",text:"「護理師，我爸上次住院晚上會亂，還拔過管子，你們要多注意喔。」",
+    clue:{t:"15:10",h:"家屬口頭提醒",x:"兒子：「上次住院晚上會亂，還拔過管子。」"},next:"c1_8"},
+  c1_8:{who:"narr",text:"護理站電話響了，有人在喊你的名字。這句話，你要放在哪裡？",
+    choices:[
+      {label:"停下來，把自拔管風險改成「高」，並寫進交班單",set:{riskUpdated:true},next:"c1_9a"},
+      {label:"先在護理紀錄打一行，再去接電話",next:"c1_9b"}
+    ]},
+  c1_9a:{who:"narr",text:"自拔管風險改為「高」。交班單備註：「前次住院夜間譫妄、自拔管，家屬特別提醒。」電話那頭多等了你一分鐘。",next:"c1_10"},
+  c1_9b:{who:"narr",text:"護理紀錄多了一行：「家屬表示前次住院夜間躁動。」風險評估表沒有「病史」這一欄，分數維持不變。",next:"c1_10"},
+  c1_10:{t:"15:20",bg:"room-day",who:"narr",text:"床尾，蒂蒂在摺阿伯的外套。家豪離開前只跟她說了一句：「晚上多注意他。」她到職才第三天。",
+    choices:[
+      {label:"走過去，用簡單的中文和手勢告訴她要注意什麼、什麼時候按鈴",set:{caregiverEarly:true,caregiverBriefed:true},next:"c1_11a"},
+      {label:"她是看護，應該知道怎麼照顧",next:"c1_11b"}
+    ]},
+  c1_11a:{who:"me",text:"「阿伯晚上可能會亂，會拉管子、想下床、說奇怪的話。看到就按這個鈴，不要等。」",next:"c1_11a2"},
+  c1_11a2:{who:"siti",text:"「好……亂，拉管子，下床，按鈴。我知道了。」\n她把叫人鈴掛到自己的枕頭邊。",next:"c1_12"},
+  c1_11b:{who:"narr",text:"蒂蒂點點頭，繼續摺外套。沒有人告訴她，「注意」到底是要注意什麼。",next:"c1_12"},
+  c1_12:{t:"16:00",bg:"station",who:"narr",text:"交班時間到了。你把張阿伯交給小夜護理師陳柏宇。",next:"c2_0"},
+
+  /* ---------- 第二章 ---------- */
+  c2_0:{type:"card",kicker:"第二章・16:00",title:"小夜",sub:"你是小夜護理師陳柏宇，年資兩年，今晚照顧九床。",run:()=>{S.me="柏宇"},next:"c2_1"},
+  c2_1:{bg:"station",t:"16:00",ch:"第二章・小夜 陳柏宇",who:"ya",
+    text:()=>S.riskUpdated
+      ?"「張阿伯，84 歲，UTI 合併尿滯留，Foley、IV。意識清楚，高跌倒。前次住院有夜間譫妄、自拔管，家屬特別提醒，自拔管我改成高風險。」"
+      :"「張阿伯，84 歲，UTI 合併尿滯留，Foley、IV。意識清楚，高跌倒。」",next:"c2_1b"},
+  c2_1b:{who:"think",text:()=>S.riskUpdated?"（譫妄病史、自拔管高風險。今晚要盯緊這床。）":"（意識清楚的老人家，應該還好。）",next:"c2_2"},
+  c2_2:{t:"18:10",bg:"room-night",who:"narr",text:"量體溫，38.2°C。你給了退燒藥，阿伯迷迷糊糊地說謝謝。",
+    clue:{t:"18:10",h:"生命徵象",x:"體溫 38.2°C，給予退燒藥。感染與發燒是譫妄的誘發因子。"},next:"c2_3"},
+  c2_3:{t:"20:30",goto:()=>S.caregiverBriefed?"c2_3a":"c2_3b"},
+  c2_3a:{t:"20:30",who:"siti",text:"叫人鈴響了。「護理師……阿伯問我他女兒在哪裡。可是，他沒有女兒。」",
+    clue:{t:"20:30",h:"看護通報",x:"病人問：「這裡是哪裡？我女兒呢？」病人沒有女兒。定向感改變。"},next:"c2_3c"},
+  c2_3b:{t:"20:30",who:"narr",text:"你經過病房，聽見阿伯問蒂蒂：「這裡是哪裡？我女兒呢？」蒂蒂小聲說：「阿伯，睡覺。」",
+    clue:{t:"20:30",h:"走廊上聽見的一句話",x:"病人問：「這裡是哪裡？我女兒呢？」病人沒有女兒。定向感改變。"},next:"c2_3c"},
+  c2_3c:{who:"narr",text:"藥車上還有三床的 21:00 藥。",
+    choices:[
+      {label:"進去和阿伯說話，確認他知不知道時間、地點",set:{orient:true},next:"c2_4a"},
+      {label:"老人家晚上糊塗很常見，先去給藥",next:"c2_4b"}
+    ]},
+  c2_4a:{who:"ah",text:"「這裡……是我家啊。現在是早上吧？」",next:"c2_4a2"},
+  c2_4a2:{who:"narr",text:"下午他還說得出今天幾號。你打開床頭小燈，把時鐘轉向他：「阿伯，這裡是醫院，現在是晚上八點半，你兒子明天早上會來。」",next:"c2_5"},
+  c2_4b:{who:"narr",text:"你推著藥車離開。走廊另一端，有人在叫你。",next:"c2_5"},
+  c2_5:{t:"21:30",who:"ah",text:"「我要去廁所，讓我起來……這個東西拿掉。」\n他一直拉著導尿管。",
+    clue:{t:"21:30",h:"反覆拉扯導尿管",x:"病人說要去廁所，反覆拉導尿管。管路不適是自拔的直接動機。"},
+    choices:[
+      {label:"「有尿管不用起來喔。」幫他把被子蓋好",next:"c2_6b"},
+      {label:"檢查導尿管固定與膀胱，評估不適，管路沿腿側固定並遮蔽，記下來準備和醫師討論是否還需要",set:{foleyAssess:true},next:"c2_6a"}
+    ]},
+  c2_6a:{who:"narr",text:"引流順暢，但他一直說下面不舒服。你把管路沿大腿內側固定，用被單蓋住，讓它不在他眼前晃。",next:"c2_7"},
+  c2_6b:{who:"narr",text:"他安靜了一下。你一轉身，他的手又摸回了管子。",next:"c2_7"},
+  c2_7:{t:"22:49",who:"narr",text:"巡房。你推開門，看見阿伯跪坐在床上，點滴的調節器被關到底。",next:"c2_8"},
+  c2_8:{who:"ah",text:"「我收拾一下，等等要回去了。」",next:"c2_9"},
+  c2_9:{who:"narr",text:"你扶他躺回去，他點頭說「好」，手卻還緊緊抓著床欄。",
+    clue:{t:"22:49",h:"小夜巡房所見",x:"病人自行關閉點滴，跪坐床上，說要「收拾回去」。"},
+    choices:[
+      {label:"他只是不配合。衛教後記錄「病人表示了解」",next:"c2_10b"},
+      {label:"這可能是譫妄前兆。做 CAM 評估，通知醫師",set:{cam2249:true},next:"c2_10a"}
+    ]},
+  c2_10a:{who:"narr",text:"CAM：急性改變、病程起伏；注意力不集中，月份倒數到一半就停了；思考紊亂。評估結果：陽性。",next:"c2_10a2"},
+  c2_10a2:{who:"doc",text:"「譫妄？……對，我入院時有寫他之前有 delirium。我過去看，順便評估尿管能不能拔。先不要給安眠藥。」",set:{doctorCalled:true},
+    clue:{t:"22:55",h:"入院病歷 Past history",x:"frontal SAH s/p；previous admission with delirium。醫師入院時已寫下，但未開立相關醫囑。"},next:"c2_10a3"},
+  c2_10a3:{goto:()=>S.caregiverBriefed?"c2_11":"c2_10a4"},
+  c2_10a4:{who:"narr",text:"你也回頭告訴還沒睡的蒂蒂：今晚阿伯可能會亂，拉管子、要下床就按鈴，不要自己處理。",set:{caregiverBriefed:true},next:"c2_11"},
+  c2_10b:{who:"narr",text:"護理紀錄：「病人自行關閉點滴，跪坐床上，予衛教，病人表示了解。」\n那時候，你真的不知道這代表什麼。",next:"c2_11"},
+  c2_11:{t:"23:10",bg:"corridor",who:"narr",text:"廣播：15 床急救。你衝過去，CPR、給藥、記錄，一直到 23:40。",next:"c2_12"},
+  c2_12:{t:"23:45",bg:"station",who:"narr",text:"交班。你的手還在發抖，大夜思涵已經在等你。你只有幾分鐘。",next:"c2_ho"},
+  c2_ho:{type:"handover",next:"c2_13"},
+  c2_13:{who:"think",text:()=>"（交班花了 "+(S.ho.length<=3?"四":S.ho.length<=5?"六":"八")+" 分鐘。）",next:"c3_0"},
+
+  /* ---------- 第三章 ---------- */
+  c3_0:{type:"card",kicker:"第三章・23:49",title:"大夜",sub:"你是大夜護理師黃思涵，年資四年。你手上的，只有柏宇剛剛交給你的那幾句話。",run:()=>{S.me="思涵"},next:"c3_1"},
+  c3_1:{bg:"station",t:"23:49",ch:"第三章・大夜 黃思涵",who:"bo",text:()=>"「"+HO.filter(o=>hoHas(o.k)).map(o=>o.say).join("，")+"。」",next:"c3_1b"},
+  c3_1b:{who:"think",text:()=>hoGood()?"（他今晚有狀況。先去看這床。）":"（意識清楚，生命徵象穩定。先處理新入院。）",next:"c3_2"},
+  c3_2:{t:"00:00",bg:"room-night",who:"narr",text:()=>S.caregiverBriefed
+      ?"蒂蒂把叫人鈴放在枕頭邊，對你說：「有事我叫你。」"
+      :"蒂蒂已經連續三晚沒睡好。她在陪客床躺下，很快就睡著了。",next:"c3_3"},
+  c3_3:{t:"00:20",who:"narr",text:()=>S.cam2249
+      ?"巡房。阿伯的導尿管已在醫師評估後移除，點滴改成間歇給藥並套上網套。他睜著眼，雙手不停摸被子、撕膠布。"
+      :"巡房。阿伯的眼睛是睜開的，雙手不停摸著被子，一片一片撕手上的膠布。",next:"c3_4"},
+  c3_4:{who:"ah",text:"「床底下有人……你看，床底下有人。」",
+    clue:{t:"00:20",h:"大夜巡房所見",x:"雙手摸索被子、撕膠布，說「床底下有人」。摸索動作與幻覺。"},next:"c3_5"},
+  c3_5:{who:"think",text:()=>(hoHas("2249")||hoHas("hx"))
+      ?"（交班說，他今晚關過點滴、跪坐在床上……）"
+      :"（交班說，意識清楚。老人家半夜碎念，很常見吧？）",
+    choices:[
+      {label:"把膠布重新貼好：「阿伯，沒人啦，睡覺。」",next:"c3_6b"},
+      {label:"這是活動增加型譫妄。叫醒看護陪伴、開小夜燈做定向、通知醫師、增加巡視",set:{act0020:true},next:"c3_6a"}
+    ]},
+  c3_6a:{who:"narr",text:"你叫醒蒂蒂，請她坐在床邊。你打開小夜燈，握著阿伯的手：「這裡是醫院，現在是半夜，你兒子早上會來。」然後撥了值班醫師的電話。",next:"resolve"},
+  c3_6b:{who:"narr",text:"你重新貼好膠布，他不再說話了。00:40 兩床新入院，你一直忙到一點多。",next:"resolve"},
+
+  resolve:{goto:()=>{
+    const saved=S.act0020||(S.cam2249&&S.doctorCalled);
+    if(!saved) return "eb1";
+    if(S.riskUpdated&&S.cam2249) return "ec1";
+    return "el1";
+  }},
+
+  /* ---------- 結局 ---------- */
+  eb1:{t:"01:10",bg:"room-night",who:"narr",text:"阿伯坐起身，穿上外套。他拔開點滴的 T 型接頭，放進口袋，和錢包、鑰匙放在一起。他要回家。",next:"eb2"},
+  eb2:{who:"narr",text:"他扯下導尿管，水球還是脹的。血順著腿流到地上。陪客床上，蒂蒂翻了個身。",next:"eb3"},
+  eb3:{t:"01:27",alarm:true,bg:"corridor",drops:true,who:"narr",text:"凌晨一點二十七分。護理站外的地板上，出現了第一滴血。",next:"eb4"},
+  eb4:{type:"end",end:"blood"},
+
+  el1:{t:"01:27",bg:"room-night",who:"narr",text:"凌晨一點二十七分。阿伯還醒著，一下說要回家，一下問兒子在哪。蒂蒂坐在床邊握著他的手。",next:"el2"},
+  el2:{who:"narr",text:"醫師來評估過，你們減少不必要的刺激、加強巡視。他沒有拔掉任何一條管路。",next:"el3"},
+  el3:{t:"01:27",bg:"corridor",who:"narr",text:"護理站外的地板很乾淨。只是你知道，這些訊號，在下午就出現了。",next:"el4"},
+  el4:{type:"end",end:"late"},
+
+  ec1:{t:"01:27",bg:"room-night",who:"narr",text:"小夜燈亮著，時鐘轉向床頭。阿伯醒來兩次，問：「這是哪裡？」每一次都有人回答他。",next:"ec2"},
+  ec2:{t:"01:27",bg:"corridor",who:"narr",text:"凌晨一點二十七分。護理站外，地板乾乾淨淨。阿伯睡著了。",next:"ec3"},
+  ec3:{type:"end",end:"clean"}
+};
+
+const ENDS={
+  blood:{k:"結局 C",title:"血跡",line:"病人不是突然失控，而是一步一步走向失控。血跡不是事件的開始，而是最後的結果。"},
+  late:{k:"結局 B",title:"差一點",line:"你在最後的機會接住了他。下一次，請在更早的地方接住。"},
+  clean:{k:"結局 A",title:"乾淨的地板",line:"最好的病安事件，是沒有人知道它差點發生。"}
+};
+
+/* ---------------- rendering ---------------- */
+function portraitSVG(c){
+  let extra="";
+  if(c.gown) extra='<g opacity=".35" fill="#0c1316"><circle cx="40" cy="128" r="3"/><circle cx="60" cy="140" r="3"/><circle cx="80" cy="126" r="3"/><circle cx="50" cy="152" r="3"/><circle cx="74" cy="150" r="3"/></g>';
+  if(c.coat) extra='<path d="M60 92 L46 160 M60 92 L74 160" stroke="#0c1316" stroke-width="3" opacity=".5" fill="none"/><rect x="72" y="116" width="16" height="4" fill="#5fd3a6"/>';
+  return '<svg viewBox="0 0 120 160"><use href="#sil" fill="'+c.color+'"/>'+extra+'</svg>';
+}
+
+function setScene(n){
+  if(n.bg) view.bg=n.bg;
+  if(n.t) view.t=n.t;
+  if(n.ch) view.ch=n.ch;
+  if(n.alarm!==undefined) view.alarm=n.alarm;
+  if(n.drops!==undefined) view.drops=n.drops;
+  $("bg").className="bg "+view.bg;
+  $("clock").textContent=view.t;
+  $("clock").classList.toggle("alarm",!!view.alarm);
+  $("chap").textContent=view.ch;
+  $("drops").classList.toggle("on",!!view.drops);
+}
+
+function go(id){
+  const n=N[id]; if(!n) return;
+  cur=id;
+  if(n.set) Object.assign(S,n.set);
+  if(n.run) n.run();
+  if(n.goto){ setScene(n); return go(n.goto()); }
+  if(n.clue) addClue(n.clue);
+  if(n.type==="card") return showCard(n);
+  if(n.type==="end") return showEnd(n.end);
+  if(n.type==="handover") return showHandover(n);
+  $("card").hidden=true;
+  setScene(n);
+  const c=CH[n.who]||CH.narr;
+  const nm=typeof c.name==="function"?c.name():c.name;
+  const nameEl=$("name");
+  if(nm){nameEl.textContent=nm;nameEl.hidden=false}else nameEl.hidden=true;
+  const p=$("portrait");
+  if(c.color&&n.who!=="me"){p.innerHTML=portraitSVG(c);p.classList.add("on")}else{p.classList.remove("on")}
+  const t=$("text");
+  t.className=n.who==="narr"?"narr":n.who==="think"?"think":"";
+  $("choices").innerHTML="";
+  typeText(typeof n.text==="function"?n.text():n.text);
+}
+
+function typeText(str){
+  clearInterval(timer);
+  full=str; waiting=false;
+  $("caret").hidden=true;
+  const t=$("text");
+  if(reduce){t.textContent=str;return done()}
+  let i=0; typing=true; t.textContent="";
+  timer=setInterval(()=>{i+=1;t.textContent=full.slice(0,i);if(i>=full.length) done()},24);
+}
+function done(){
+  clearInterval(timer); typing=false;
+  $("text").textContent=full;
+  const n=N[cur];
+  if(n.choices){ renderChoices(n.choices); }
+  else { waiting=true; $("caret").hidden=false; }
+}
+function renderChoices(list){
+  const box=$("choices"); box.innerHTML="";
+  list.forEach((c,i)=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="choice"; b.id="choice-"+i;
+    b.innerHTML='<span class="k">'+String.fromCharCode(65+i)+'</span><span></span>';
+    b.lastChild.textContent=c.label;
+    b.addEventListener("click",e=>{e.stopPropagation();if(c.set)Object.assign(S,c.set);go(c.next)});
+    box.appendChild(b);
+  });
+}
+function advance(){
+  if(!$("review").hidden||!$("drawer").hidden) return;
+  if(!$("card").hidden) return;
+  if(typing){done();return}
+  const n=N[cur];
+  if(waiting&&n&&n.next) go(n.next);
+}
+
+function showCard(n){
+  const c=$("card");
+  c.className=""; c.hidden=false;
+  c.innerHTML='<div class="kicker"></div><h1></h1><p></p>'+(n.meta?'<div class="meta"></div>':'')+'<button class="cbtn" type="button" id="cardBtn"></button>';
+  c.querySelector(".kicker").textContent=n.kicker;
+  c.querySelector("h1").innerHTML=n.title;
+  c.querySelector("p").textContent=n.sub;
+  if(n.meta) c.querySelector(".meta").textContent=n.meta;
+  const b=$("cardBtn"); b.textContent=n.btn||"繼續";
+  b.addEventListener("click",e=>{e.stopPropagation();go(n.next)});
+  if(n.t) setScene(n);
+  $("choices").innerHTML=""; $("text").textContent=""; $("name").hidden=true; $("caret").hidden=true; $("portrait").classList.remove("on");
+  if(n===N.start){$("clock").textContent="--:--";$("chap").textContent="血跡之前"}
+  setTimeout(()=>b.focus({preventScroll:true}),50);
+}
+
+function showHandover(n){
+  setScene({t:"23:45"});
+  $("name").textContent="柏宇"; $("name").hidden=false;
+  $("portrait").classList.remove("on");
+  $("text").className="think";
+  full="（勾選你要交給大夜的內容，然後按「交班」。）";
+  $("text").textContent=full; $("caret").hidden=true; waiting=false;
+  const box=$("choices");
+  let h='<div class="ho" id="hoPanel"><h3>23:45 交班：你要說出哪些？（可複選）</h3>';
+  HO.forEach(o=>{
+    const ok=!o.avail||o.avail();
+    h+='<label class="'+(ok?'':'off')+'"><input type="checkbox" id="ho-'+o.k+'" value="'+o.k+'"'+(o.def&&ok?' checked':'')+(ok?'':' disabled')+'><span>'+o.label+(ok?'':'<small>沒有人把這件事交給你</small>')+'</span></label>';
+  });
+  h+='<button class="go" type="button" id="hoGo">交班</button></div>';
+  box.innerHTML=h;
+  $("hoPanel").addEventListener("click",e=>e.stopPropagation());
+  $("hoGo").addEventListener("click",e=>{
+    e.stopPropagation();
+    S.ho=[...box.querySelectorAll("input:checked")].map(i=>i.value);
+    if(!S.ho.length) S.ho=["dx"];
+    go(n.next);
+  });
+}
+
+/* ---------------- clues ---------------- */
+function addClue(c){
+  if(clues.some(x=>x.h===c.h)) return;
+  clues.push(c);
+  $("clueCount").textContent=clues.length;
+  const t=$("toast"); t.textContent="已記入線索簿："+c.h; t.classList.add("on");
+  clearTimeout(addClue._t); addClue._t=setTimeout(()=>t.classList.remove("on"),1800);
+}
+function openDrawer(){
+  const l=$("clueList");
+  if(!clues.length){l.innerHTML='<p class="empty">還沒有線索。病歷、家屬的話、病人的一個小動作，都可能是訊號。</p>'}
+  else l.innerHTML=clues.map(c=>'<div class="rec"><div class="rt">'+c.t+'</div><div class="rh">'+c.h+'</div><div>'+c.x+'</div></div>').join("");
+  $("drawer").hidden=false;
+}
+
+/* ---------------- ending + review ---------------- */
+function showEnd(key){
+  const e=ENDS[key];
+  const c=$("card"); c.className="end"; c.hidden=false;
+  c.innerHTML='<div class="kicker"></div><h1></h1><p></p><button class="cbtn" type="button" id="cardBtn">回顧病歷</button>';
+  c.querySelector(".kicker").textContent=e.k;
+  c.querySelector("h1").textContent=e.title;
+  c.querySelector("p").textContent=e.line;
+  $("cardBtn").addEventListener("click",ev=>{ev.stopPropagation();showReview(key)});
+}
+
+function showReview(key){
+  const hoText=S.ho?HO.filter(o=>hoHas(o.k)).map(o=>o.label).join("；"):"—";
+  const rows=[
+    {t:"14:50",sig:"系統提示「半年前曾住院」",ok:!!S.oldChart,you:S.oldChart?"調閱了前次出院摘要":"沒有調閱，先完成必填欄位",best:"調閱出院摘要，發現夜間譫妄、自拔管與腦出血病史"},
+    {t:"15:10",sig:"兒子提醒「晚上會亂、拔過管子」",ok:!!S.riskUpdated,you:S.riskUpdated?"改寫自拔管風險並寫進交班單":"只寫在護理紀錄自由文字",best:"家屬提供的病史要進入風險評估與交班單，而不是停在紀錄裡"},
+    {t:"15:20",sig:"看護只被交代「多注意」",ok:!!S.caregiverEarly,you:S.caregiverEarly?"具體告訴看護要注意什麼、何時按鈴":"沒有交代",best:"用簡單語言告訴看護：亂、拉管子、要下床、說奇怪的話，立刻按鈴"},
+    {t:"20:30",sig:"問「我女兒呢」，但他沒有女兒",ok:!!S.orient,you:S.orient?"評估定向感並做定向":"當作老人家糊塗",best:"與下午相比是急性改變，立即評估注意力與定向感"},
+    {t:"21:30",sig:"反覆拉扯導尿管",ok:!!S.foleyAssess,you:S.foleyAssess?"評估不適、固定遮蔽並準備和醫師討論":"告訴他不用起來",best:"管路不適是自拔的直接動機；每日評估導尿管必要性，固定並遮蔽"},
+    {t:"22:49",sig:"關閉點滴、跪坐床上",ok:!!S.cam2249,you:S.cam2249?"做 CAM 評估並通知醫師":"衛教後記錄「表示了解」",best:"視為譫妄前兆而非不配合：CAM 評估、通知醫師、增加巡視"},
+    {t:"23:45",sig:"小夜交大夜",ok:hoGood(),you:hoText,best:"交出風險：譫妄史＋今晚行為改變＋高自拔／跌倒風險＋具體建議"},
+    {t:"00:20",sig:"摸被子、撕膠布、「床底下有人」",ok:!!S.act0020,you:S.act0020?"叫醒看護、定向、通知醫師、加強巡視":"重貼膠布，請他睡覺",best:"摸索動作與幻覺是活動增加型譫妄，立即介入"}
+  ];
+  const got=rows.filter(r=>r.ok).length;
+  const e=ENDS[key];
+  const tl=rows.map(r=>'<div class="tl-row '+(r.ok?'ok':'miss')+'"><div class="tl-t">'+r.t+'</div><div class="tl-b"><div class="sig">'+r.sig+'<span class="pill '+(r.ok?'ok':'miss')+'">'+(r.ok?'接住了':'漏接')+'</span></div><div class="you">你的處置：'+r.you+'</div><div class="best">應有的處置：'+r.best+'</div></div></div>').join("");
+  $("review").innerHTML=
+  '<div class="rv">'+
+   '<div class="rv-head"><div class="kicker">'+e.k+'・回顧病歷</div><h2>'+e.title+'</h2><p>事後回頭看，所有答案其實早已寫在病歷裡。下面是今晚的八個訊號，以及你在每一個時間點做了什麼。</p>'+
+   '<div class="score"><b>'+got+' / 8</b><span>個訊號被你接住</span></div></div>'+
+   '<section><h3>訊號時間軸</h3><div class="tl">'+tl+'</div></section>'+
+   '<section><h3>這張風險圖，原本可以在入院時就拼出來</h3><div class="grid2">'+
+     '<div class="blk"><h4>易感因子</h4><ul><li>84 歲高齡</li><li>額葉蜘蛛網膜下腔出血病史</li><li>前次住院曾發生譫妄、自拔管</li></ul></div>'+
+     '<div class="blk"><h4>誘發因子</h4><ul><li>泌尿道感染、發燒</li><li>導尿管、靜脈管路</li><li>陌生環境、夜間、睡眠中斷</li></ul></div>'+
+     '<div class="blk"><h4>前驅行為</h4><ul><li>時間地點錯亂、問不存在的人</li><li>反覆拉管路、想下床</li><li>關點滴、跪坐床上、說要回家</li></ul></div>'+
+     '<div class="blk"><h4>急性期表現</h4><ul><li>摸被子、撕膠布（摸索動作）</li><li>幻覺：「床底下有人」</li><li>躁動、攻擊、自拔管、離床</li></ul></div>'+
+   '</div><p style="margin:12px 0 0;color:#c5d2cf;line-height:1.8;font-size:14.5px">「意識清楚」不等於「沒有譫妄風險」。譫妄急性發作、病程起伏，白天清楚、夜間惡化很常見，入院當下的 GCS 無法排除風險。</p></section>'+
+   '<section><h3>譫妄預防措施</h3><div class="grid2">'+
+     '<div class="blk"><h4>環境與定向</h4><ul><li>時鐘、日曆、告知日期地點</li><li>夜間降低噪音與燈光，保留小夜燈</li><li>戴上眼鏡、助聽器</li></ul></div>'+
+     '<div class="blk"><h4>管路與生理</h4><ul><li>每日評估導尿管、點滴必要性</li><li>管路固定、遮蔽、置於視線外</li><li>處理發燒、疼痛、尿滯留、便秘、脫水</li></ul></div>'+
+     '<div class="blk"><h4>人與藥物</h4><ul><li>教家屬與看護辨識早期訊號、何時按鈴</li><li>高風險者提高巡視頻率</li><li>避免或審慎使用苯二氮平類、抗膽鹼藥物</li></ul></div>'+
+     '<div class="blk"><h4>約束</h4><ul><li>保護性約束是最後手段</li><li>須符合醫囑與機構規範</li><li>持續評估並盡早解除</li></ul></div>'+
+   '</div></section>'+
+   '<section><h3>23:45 應有的交班（ISBAR）</h3><div class="isbar">'+
+     '<div><b>I</b><span>張阿伯，84 歲</span></div>'+
+     '<div><b>S</b><span>UTI 合併尿滯留，Foley、右手周邊 IV；今晚行為改變，屬高譫妄、高自拔、高跌倒風險</span></div>'+
+     '<div><b>B</b><span>額葉蜘蛛網膜下腔出血病史；前次住院夜間譫妄、自拔鼻胃管；家屬下午特別提醒；18:10 發燒 38.2°C</span></div>'+
+     '<div><b>A</b><span>20:30 定向錯亂；21:30 反覆拉尿管；22:49 自行關閉點滴、跪坐床上，疑似譫妄前兆</span></div>'+
+     '<div><b>R</b><span>增加巡視；提醒看護保持清醒、異常即按鈴；管路固定遮蔽；小夜燈與定向；請醫師評估譫妄與導尿管必要性</span></div>'+
+   '</div><div class="compare" style="margin-top:12px">原本的交班：<s>「84 歲 UTI，Foley、IV，意識清，VS 穩，明早抽 CBC、UA。」</s><br>兩者只差五句話，結果差了一場病安事件。</div></section>'+
+   '<blockquote class="quote">最令人背脊發涼的，不是滿地鮮血，而是事後回頭才發現：所有答案，其實早已寫在病歷裡。</blockquote>'+
+   '<div class="rv-actions"><button type="button" id="again">重新開始</button><button type="button" class="sec" id="toChap2">從第二章重玩</button></div>'+
+  '</div>';
+  $("review").hidden=false; $("review").scrollTop=0;
+  $("again").addEventListener("click",restart);
+  $("toChap2").addEventListener("click",()=>{
+    const keep={oldChart:S.oldChart,riskUpdated:S.riskUpdated,caregiverEarly:S.caregiverEarly,caregiverBriefed:S.caregiverEarly};
+    S=Object.assign({},keep); clues=clues.filter(c=>c.t<"16:00"); $("clueCount").textContent=clues.length;
+    $("review").hidden=true; go("c2_0");
+  });
+}
+
+function restart(){
+  S={}; clues=[]; $("clueCount").textContent="0";
+  view={bg:"void",t:"--:--",ch:"序章"};
+  $("review").hidden=true; $("drawer").hidden=true;
+  setScene({bg:"void",drops:false,alarm:false});
+  go("start");
+}
+
+/* ---------------- input ---------------- */
+$("stage").addEventListener("click",advance);
+$("cluesBtn").addEventListener("click",e=>{e.stopPropagation();openDrawer()});
+$("closeDrawer").addEventListener("click",e=>{e.stopPropagation();$("drawer").hidden=true});
+$("drawer").addEventListener("click",e=>e.stopPropagation());
+$("review").addEventListener("click",e=>e.stopPropagation());
+$("restartBtn").addEventListener("click",e=>{e.stopPropagation();restart()});
+document.addEventListener("keydown",e=>{
+  if(e.target&&e.target.tagName==="INPUT") return;
+  if(!$("drawer").hidden&&e.key==="Escape"){$("drawer").hidden=true;return}
+  if(!$("card").hidden) return;
+  if(e.key===" "||e.key==="Enter"){ if(document.activeElement&&document.activeElement.tagName==="BUTTON") return; e.preventDefault(); advance(); }
+  const n=N[cur];
+  if(n&&n.choices&&!typing){
+    const i="abAB12".indexOf(e.key);
+    if(i>-1){const idx=i%2; const b=$("choice-"+idx); if(b) b.click();}
+  }
+});
+
+go("start");
+})();
+</script>
+
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="blood"></script>
+</body></html>

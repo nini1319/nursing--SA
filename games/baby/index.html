@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寶貝守護遊戲室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫柔、清楚、可信賴——給保母與托育人員的急救練習本
+   IDEA: 托育室牆上的「集點貼紙板」，每過一關貼一枚徽章
+   PICTURE: 嬰兒睡在小床邊，一顆跳動的心與 119 手機守護著他
+   COLOUR+TYPE: 白底、珊瑚紅主色、晴空藍輔色、向日葵黃點綴；Huninn 圓體標題＋微軟正黑體內文
+   LAYOUT: 珊瑚色主視覺帶 → 關卡地圖 → 總複習工具 → 免責與來源 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1b1513);--ink:light-dark(#2b1f1c,#f7ece8);--muted:light-dark(#7a645e,#c4aea7);
+--soft:light-dark(#fff3ee,#2a1e1b);--line:light-dark(#f2dcd3,#45332e);
+--c1:light-dark(#e2492b,#ff7b5c);--c2:light-dark(#2563c9,#86b4ff);--c3:#f5b81f;
+--ok:light-dark(#1f8a52,#5fd39a);--no:light-dark(#d1293d,#ff6b7d);--hfont:"Huninn","Microsoft JhengHei",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--hfont);line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+h2{font-size:clamp(24px,3.4vw,34px)}h3{font-size:20px}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.topbar{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.topbar b{font-family:var(--hfont);font-size:18px}
+.topbar a{text-decoration:none}
+.call{display:inline-flex;align-items:center;gap:6px;background:var(--no);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+.mod{display:flex;flex-direction:column;gap:6px;padding:20px;border-radius:20px;background:var(--soft);border:2px solid var(--line);text-decoration:none;min-height:190px;transition:transform .15s}
+.mod:hover{transform:translateY(-3px);border-color:var(--c)}
+.mod .ic{width:52px;height:52px;border-radius:16px;background:var(--c);display:grid;place-items:center}
+.mod .ic svg{width:30px;height:30px}
+.mod b{font-family:var(--hfont);font-size:21px}
+.mod small{color:var(--muted);font-size:14px;flex:1}
+.prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--c)}
+.mod em{font-style:normal;font-size:13px;color:var(--muted)}
+.mod.badge em{color:var(--ok);font-weight:700}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.tool{text-align:left;padding:16px 18px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.tool b{display:block;font-size:17px}.tool span{font-size:14px;color:var(--muted)}
+.back{display:inline-block;margin-bottom:12px;font-size:15px;color:var(--muted);text-decoration:none;padding:8px 0}
+.mhead{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.mhead .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;flex:none}
+.mhead .ic svg{width:32px;height:32px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+.tabs button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 18px;min-height:44px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hand{max-width:820px}
+.hand h3{margin-top:26px;color:var(--c1)}
+.hand ul,.hand ol{padding-left:1.3em}.hand li{margin:4px 0}
+.hand .key{background:var(--soft);border-left:5px solid var(--c1);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0}
+.hand .warn{background:color-mix(in srgb,var(--no) 12%,var(--bg));border-left:5px solid var(--no);padding:12px 16px;border-radius:0 12px 12px 0;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft)}
+.scroll{overflow-x:auto}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.gcard{text-align:left;padding:18px;border-radius:18px;border:2px solid var(--line);background:var(--soft);color:var(--ink);min-height:120px}
+.gcard b{display:block;font-size:18px;font-family:var(--hfont)}
+.gcard span{display:block;font-size:14px;color:var(--muted);margin:4px 0 8px}
+.gcard i{font-style:normal;font-size:13px;font-weight:700;color:var(--c1)}
+.stage{max-width:820px}
+.stage .lead{font-size:17px}
+.btn{border:0;background:var(--c1);color:#fff;border-radius:14px;padding:12px 20px;min-height:44px;font-weight:700}
+.ghost{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 16px;min-height:44px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.opts,.choices{display:grid;gap:10px;margin-top:14px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 16px;min-height:48px;font-size:16px}
+.opt:hover:not(:disabled){border-color:var(--c1)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.no{border-color:var(--no);background:color-mix(in srgb,var(--no) 12%,var(--bg))}
+.opt:disabled{cursor:default}
+.picked{background:var(--soft);border-radius:14px;padding:12px 12px 12px 2.2em;min-height:56px;margin:12px 0}
+.picked li{margin:4px 0}.picked .ph{list-style:none;color:var(--muted);margin-left:-1.2em}
+.fb{margin-top:14px;padding:14px 16px;border-radius:14px;font-size:15.5px}
+.fb.ok{background:color-mix(in srgb,var(--ok) 14%,var(--bg));border:2px solid var(--ok)}
+.fb.no{background:color-mix(in srgb,var(--no) 10%,var(--bg));border:2px solid var(--no)}
+.fb b{display:block;margin-bottom:4px}
+.meter{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card{border-radius:18px;background:var(--soft);border:2px solid var(--line);padding:22px;font-size:19px;font-weight:700;margin:12px 0;text-align:center}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.bin{border:2px dashed var(--c1);background:var(--bg);color:var(--ink);border-radius:14px;padding:14px;min-height:64px;font-weight:700}
+.hud{display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px}
+.hud .hearts{color:var(--no);letter-spacing:2px}
+.story{font-size:17px;background:var(--soft);border-radius:16px;padding:16px 18px}
+.vitals{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.vitals span{background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.match .col{display:grid;gap:8px;align-content:start}
+.match .opt.sel{border-color:var(--c2);background:color-mix(in srgb,var(--c2) 14%,var(--bg))}
+.match .opt.done{opacity:.45}
+.result{text-align:center;padding:24px;border-radius:20px;background:var(--soft)}
+.result .big{font-family:var(--hfont);font-size:clamp(44px,9vw,72px);line-height:1;color:var(--c1)}
+.ecgbox{background:#0b1a1c;border-radius:14px;padding:8px;margin:10px 0;background-image:linear-gradient(rgba(56,214,196,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(56,214,196,.12) 1px,transparent 1px);background-size:20px 20px}
+.ecg{display:block;width:100%;height:110px}
+.ecg path{fill:none;stroke:#3fe0c5;stroke-width:2;vector-effect:non-scaling-stroke}
+.flash{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.fc{min-height:120px;border-radius:16px;border:2px solid var(--line);background:var(--soft);color:var(--ink);padding:16px;text-align:left}
+.fc b{display:block;font-size:15px;color:var(--muted);font-weight:400}
+.fc strong{display:block;font-size:22px;font-family:var(--hfont);margin-top:6px}
+.fc.on{background:var(--c1);color:#fff;border-color:var(--c1)}.fc.on b{color:#fff}
+.press{width:min(100%,280px);aspect-ratio:1;border-radius:50%;border:0;background:var(--c1);color:#fff;font-size:28px;font-weight:800;font-family:var(--hfont);box-shadow:0 10px 0 color-mix(in srgb,var(--c1) 60%,#000);margin:10px auto;display:block;touch-action:manipulation;user-select:none}
+.press:active{transform:translateY(8px);box-shadow:0 2px 0 color-mix(in srgb,var(--c1) 60%,#000)}
+.press.breath{background:var(--c2);box-shadow:0 10px 0 color-mix(in srgb,var(--c2) 60%,#000)}
+.gauge{position:relative;height:22px;border-radius:12px;background:linear-gradient(90deg,var(--no) 0 33%,var(--ok) 33% 67%,var(--c3) 67% 100%);margin:16px 0 4px}
+.gauge i{position:absolute;top:-6px;width:6px;height:34px;border-radius:3px;background:var(--ink);transition:left .2s;left:0}
+.glab{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.rate{text-align:center;font-family:var(--hfont);font-size:40px;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer a{word-break:break-all}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;font-weight:700;color:var(--muted)}.stack td:empty{display:none}.press{width:min(100%,230px)}.match{gap:6px}.opt{font-size:15px;padding:10px 12px}}
+
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.hero{background:#e2492b;color:#fff;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:center}
+.hero h1{font-size:clamp(36px,6vw,58px);margin:6px 0 12px}
+.hero p{font-size:17px;max-width:30em;margin:0 0 18px}
+.hero .tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 14px;font-size:14px}
+.hero .chips{display:flex;flex-wrap:wrap;gap:8px}
+.hero .chips a{background:#fff;color:#b8321a;border-radius:999px;padding:8px 14px;font-weight:700;text-decoration:none;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.hero svg{width:100%;height:auto;max-height:380px;display:block}
+@keyframes pulse{0%,100%{transform:scale(1)}15%{transform:scale(1.08)}30%{transform:scale(1)}}
+.beatheart{transform-origin:470px 120px;animation:pulse 1.2s infinite}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.hero svg{max-height:260px}}
+</style>
+<header class="topbar"><a href="#home"><b>寶貝守護遊戲室</b></a><span class="call">緊急撥 119</span></header>
+<section class="hero band"><div class="wrap">
+<div>
+<span class="tag">保母・托育人員・家長 急救自學版</span>
+<h1>寶貝守護遊戲室</h1>
+<p>把嬰幼兒 CPR、哈姆立克、熱痙攣、腸病毒與腸胃炎的照護重點，變成可以一玩再玩的小關卡。依 2025 年 AHA 急救指引與疾管署衛教資料編寫。</p>
+<div class="chips"><a href="#cpr">嬰幼兒 CPR</a><a href="#choke">哈姆立克</a><a href="#seizure">熱痙攣・癲癇</a><a href="#ev">腸病毒</a><a href="#ge">腸胃炎</a></div>
+</div>
+<svg viewBox="0 0 600 400" role="img" aria-label="睡在小床上的嬰兒，旁邊有跳動的愛心與 119 手機">
+<circle cx="470" cy="80" r="150" fill="#f5b81f" opacity=".35"/>
+<rect x="40" y="330" width="540" height="40" rx="20" fill="#b8321a" opacity=".45"/>
+<g>
+<rect x="70" y="170" width="330" height="160" rx="26" fill="#fff"/>
+<rect x="70" y="300" width="330" height="30" rx="12" fill="#f2dcd3"/>
+<g fill="#f2dcd3">
+<rect x="100" y="185" width="14" height="110" rx="7"/><rect x="145" y="185" width="14" height="110" rx="7"/><rect x="190" y="185" width="14" height="110" rx="7"/><rect x="235" y="185" width="14" height="110" rx="7"/><rect x="280" y="185" width="14" height="110" rx="7"/><rect x="325" y="185" width="14" height="110" rx="7"/><rect x="365" y="185" width="14" height="110" rx="7"/>
+</g>
+<rect x="80" y="330" width="16" height="36" rx="6" fill="#fff"/><rect x="374" y="330" width="16" height="36" rx="6" fill="#fff"/>
+<ellipse cx="235" cy="232" rx="125" ry="40" fill="#86b4ff"/>
+<ellipse cx="235" cy="222" rx="125" ry="36" fill="#2563c9"/>
+<circle cx="140" cy="205" r="40" fill="#ffd9c7"/>
+<path d="M112 190q10-22 34-20q-6 10 4 14q8-10 20-6" fill="none" stroke="#7a4a3a" stroke-width="5" stroke-linecap="round"/>
+<path d="M124 208q6 5 12 0M150 208q6 5 12 0" stroke="#7a4a3a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<circle cx="122" cy="220" r="6" fill="#ff9c86"/><circle cx="166" cy="220" r="6" fill="#ff9c86"/>
+<path d="M140 226q4 3 8 0" stroke="#7a4a3a" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g fill="#fff" opacity=".9"><circle cx="230" cy="215" r="5"/><circle cx="280" cy="230" r="5"/><circle cx="320" cy="210" r="5"/><circle cx="200" cy="238" r="5"/></g>
+</g>
+<g class="beatheart">
+<path d="M470 175c-60-40-95-75-95-110c0-28 22-48 48-48c20 0 36 12 47 28c11-16 27-28 47-28c26 0 48 20 48 48c0 35-35 70-95 110z" fill="#fff"/>
+<path d="M398 92h36l12-26l18 52l14-38l10 12h46" fill="none" stroke="#e2492b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(450 205) rotate(8)">
+<rect width="92" height="150" rx="16" fill="#2b1f1c"/><rect x="8" y="16" width="76" height="112" rx="8" fill="#fff"/>
+<text x="46" y="82" text-anchor="middle" font-family="Huninn,sans-serif" font-size="32" font-weight="700" fill="#d1293d">119</text>
+<circle cx="46" cy="139" r="5" fill="#fff"/>
+</g>
+<g fill="#f5b81f"><path d="M560 300l6 14l15 2l-11 10l3 15l-13-8l-13 8l3-15l-11-10l15-2z"/><path d="M60 110l4 9l10 1l-7 7l2 10l-9-5l-9 5l2-10l-7-7l10-1z"/></g>
+</svg>
+</div></section>
+<main id="app"></main>
+<footer class="band"><div class="wrap">
+<p><b>重要提醒：</b>本網站為衛教練習用，不能取代實體 CPR＋AED 與急救課程，也不發給證書。遇到緊急狀況請立即撥打 119，並聽從救護人員指示。腸病毒疑問可撥疾管署防疫專線 1922。</p>
+<p>內容依據：2025 American Heart Association（AHA）／American Academy of Pediatrics CPR 與 ECC 指引（2025 年 10 月發布）；衛生福利部疾病管制署腸病毒衛教資料。學習進度只存在你這台裝置的瀏覽器。</p>
+</div></footer>
+<script>
+const SITE={key:'baby-er-game-v1',boardTitle:'關卡地圖：五個照護任務',mockN:15};
+const I={
+heart:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21C5 16 2 12.5 2 8.6 2 5.6 4.4 3.5 7 3.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 2.6 0 5 2.1 5 5.1 0 3.9-3 7.4-10 12.4z"/></svg>',
+throat:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="7" r="4.5"/><path d="M9 12v3a3 3 0 0 0 6 0v-3M5 21c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5"/><circle cx="12" cy="15" r="1.2" fill="#fff"/></svg>',
+bolt:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
+virus:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="5" fill="#fff"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+drop:'<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2s7 7.6 7 12.5A7 7 0 0 1 5 14.5C5 9.6 12 2 12 2z"/></svg>'};
+
+const MODS=[
+{id:'cpr',name:'嬰幼兒 CPR＋AED',sub:'叫叫 CABD：壓得深、壓得快、少中斷',c:'#e2492b',ic:I.heart,
+hand:`<h3>先分清楚年齡</h3><ul><li><b>嬰兒</b>：未滿 1 歲。</li><li><b>兒童</b>：1 歲到青春期（出現第二性徵前）。</li></ul>
+<h3>叫叫 CABD 流程</h3><ol>
+<li><b>確認環境安全</b>，再靠近孩子。</li>
+<li><b>叫</b>：拍打呼喚。兒童拍肩膀；嬰兒輕拍<b>腳底</b>並大聲叫喚。同時用 10 秒內看胸部有沒有正常起伏（喘息式呼吸不算正常）。</li>
+<li><b>叫</b>：大聲求救，請旁人撥 119、拿 AED。手機開擴音，邊做邊聽派遣員指示。</li>
+<li><b>C 壓胸</b>、<b>A 打開呼吸道</b>、<b>B 人工呼吸</b>、<b>D 電擊（AED）</b>。</li></ol>
+<div class="key"><b>只有你一個人時：</b>沒看到孩子倒下的過程（例如午睡醒來發現沒反應），先做 <b>CPR 約 2 分鐘</b>再離開求救；若看到孩子突然倒下，先撥 119 並取得 AED。有手機就立刻開擴音撥 119，不用二選一。</div>
+<h3>高品質壓胸</h3><div class="scroll"><table class="stack"><thead><tr><th>項目</th><th>嬰兒（&lt;1 歲）</th><th>兒童（1 歲～青春期）</th></tr></thead><tbody>
+<tr><td>位置</td><td>兩乳頭連線正下方的胸骨</td><td>胸骨下半段（兩乳頭連線中點）</td></tr>
+<tr><td>手法</td><td><b>單手掌根</b>或<b>雙拇指環抱法</b>（2025 年起不再建議兩指法）</td><td>單手或雙手掌根</td></tr>
+<tr><td>深度</td><td>胸廓厚度 1/3，約 4 公分</td><td>胸廓厚度 1/3，約 5 公分</td></tr>
+<tr><td>速率</td><td colspan="2">每分鐘 100–120 下，每下讓胸部完全回彈</td></tr>
+<tr><td>比例</td><td colspan="2">一般民眾單人 30:2；醫療人員雙人施救為 15:2</td></tr>
+<tr><td>中斷</td><td colspan="2">每次暫停不超過 10 秒</td></tr></tbody></table></div>
+<h3>人工呼吸</h3><ul><li>壓額抬下巴打開呼吸道。嬰兒頭部保持「中立位」（像在聞東西），不要過度後仰。</li><li>嬰兒用嘴同時罩住<b>口和鼻</b>；兒童捏住鼻子、口對口。</li><li>每口約 1 秒，看到胸部起伏即可，不要吹太大力。</li><li>不願或不會人工呼吸時，持續只壓胸也比什麼都不做好。</li></ul>
+<h3>AED：開、貼、插、電</h3><ul><li><b>未滿 8 歲</b>：優先用兒童貼片或兒童模式；沒有時才用成人貼片。</li><li>貼片不可互相重疊；孩子太小時改成<b>前胸＋後背</b>貼法。</li><li>分析與電擊時，大聲喊「大家離開」，確認沒人碰觸孩子。電擊後立刻接著壓胸。</li></ul>
+<div class="warn">持續 CPR 直到：孩子開始正常呼吸或有動作、救護人員接手，或 AED 指示分析。</div>`,
+games:[
+{type:'rhythm',title:'節奏壓胸挑戰',desc:'用手指當掌根：30 下壓胸＋2 口吹氣，做 2 個循環',cycles:2,intro:'想像眼前是需要 CPR 的孩子。按「壓！」做 30 下壓胸，讓指針停在綠色區（100–120 下/分），接著按 2 次吹氣，盡快回到壓胸。每按一下會有按壓聲和語音數數（一、二、三…三十），吹氣時有吹氣聲；手機請先關閉靜音模式。也可以打開節拍器練節奏。',e:'<br>真實壓胸要搭配正確深度：嬰兒約 4 公分、兒童約 5 公分，而且每下都讓胸部完全回彈。'},
+{type:'order',title:'嬰兒 CPR 步驟排序',desc:'把叫叫 CABD 排成正確順序',intro:'午睡時間，你發現 8 個月大的小寶躺著不動。請依正確順序點選步驟。',steps:['確認環境安全','輕拍腳底並大聲叫喚，10 秒內看胸部起伏','大聲呼救，請人撥 119 並拿 AED（手機開擴音）','單手掌根或雙拇指環抱，在乳頭連線下方壓胸 30 下','頭保持中立位，口罩住口鼻吹氣 2 口','AED 到達：開機、貼兒童貼片、依語音指示操作','持續 30:2 直到孩子恢復或救護人員接手'],e:'<br>記憶口訣：叫叫 CABD。2025 年指引起，嬰兒壓胸不再建議兩指法，改用單手掌根或雙拇指環抱。'},
+{type:'scen',title:'情境：午睡時沒反應的小寶',desc:'三顆心闖關，每次判斷錯誤扣一顆',nodes:{
+start:{t:'下午 2 點，你到小床邊叫 8 個月大的小寶起床，發現他臉色發白、身體軟軟的。你只有一個人，手機在口袋。第一步？',c:[
+{t:'確認周遭安全後，輕拍腳底大聲叫喚，同時看胸部有沒有起伏',ok:1,n:'s2',f:'先確認安全與反應，10 秒內完成呼吸評估。'},
+{t:'抱起來用力搖晃叫醒他',f:'搖晃嬰兒可能造成頭頸部傷害（搖晃嬰兒症候群），拍腳底即可。'},
+{t:'先打給家長問怎麼辦',f:'聯絡家長很重要，但不是第一步；先評估反應與呼吸，必要時撥 119。'}]},
+s2:{t:'小寶沒有反應，胸部沒有起伏，只偶爾嘴巴張一下（喘息）。接下來？',c:[
+{t:'手機開擴音撥 119，馬上開始壓胸',ok:1,n:'s3',f:'喘息不是正常呼吸。有手機時邊撥 119 邊開始 CPR，不用二選一。'},
+{t:'他還有在張嘴，應該有呼吸，先觀察',f:'喘息式呼吸是心跳停止的徵象，要立刻 CPR。'},
+{t:'先跑出去找人幫忙，回來再壓胸',f:'沒有目擊倒下又只有一人時，應先做 CPR 約 2 分鐘；何況你有手機可以直接撥 119。'}]},
+s3:{t:'119 派遣員在擴音中指導你。小寶躺在小床上（床墊很軟）。你要怎麼壓胸？',c:[
+{t:'移到地面或硬板上，乳頭連線下方，單手掌根或雙拇指環抱，壓約 4 公分、每分鐘 100–120 下',ok:1,n:'s4',f:'硬的平面才壓得出深度。嬰兒深度約胸廓 1/3（約 4 公分）。'},
+{t:'在軟床墊上用兩根手指輕壓',f:'軟床會吸收力道，兩指法也常壓不夠深，2025 年起不再建議。'},
+{t:'壓在肚子上比較軟，比較不會受傷',f:'位置在胸骨（乳頭連線下方），壓腹部無法推動心臟血流，還可能傷及內臟。'}]},
+s4:{t:'壓完 30 下，準備給 2 口氣。正確做法是？',c:[
+{t:'頭保持中立位，嘴巴同時罩住口和鼻，每口約 1 秒、看到胸部起伏即可',ok:1,n:'s5',f:'嬰兒頭部不要過度後仰，吹氣量看到胸起伏就夠。'},
+{t:'把頭用力往後仰，用全力吹氣',f:'過度後仰反而會壓迫嬰兒呼吸道；吹太大力易使胃脹氣、嘔吐。'},
+{t:'只對嘴巴吹，把鼻子捏住',f:'嬰兒臉小，應以口罩住口與鼻；捏鼻口對口是兒童做法。'}]},
+s5:{t:'鄰居聽到呼救拿來大樓的 AED，裡面只有成人貼片。怎麼做？',c:[
+{t:'使用成人貼片，前胸一片、後背一片，避免兩片重疊',ok:1,n:'end',f:'沒有兒童貼片時可用成人貼片；嬰兒胸部太小時採前胸＋後背，確保不重疊。'},
+{t:'成人貼片會傷害嬰兒，不要用 AED',f:'有 AED 就要用，沒有兒童貼片時成人貼片也可以使用。'},
+{t:'兩片都貼在前胸，重疊也沒關係',f:'貼片重疊會讓電流短路、無效電擊。'}]},
+end:{end:1,t:'你持續 CPR 並依 AED 指示操作，救護人員 6 分鐘後抵達接手。<b>關鍵：</b>確認反應與呼吸 → 擴音撥 119 → 硬板上高品質壓胸 → 口罩口鼻吹氣 → 盡早使用 AED。'}}}
+]},
+{id:'choke',name:'哈姆立克・異物哽塞',sub:'會咳讓他咳，不能咳就拍五、推五',c:'#2563c9',ic:I.throat,
+hand:`<h3>先判斷：輕度還是重度？</h3><div class="scroll"><table class="stack"><thead><tr><th>情況</th><th>表現</th><th>怎麼做</th></tr></thead><tbody>
+<tr><td>輕度阻塞</td><td>還能咳嗽、哭出聲、說話</td><td>鼓勵用力咳，<b>不要拍背、不要伸手挖</b>，在旁陪伴觀察</td></tr>
+<tr><td>重度阻塞</td><td>咳不出聲、哭不出來、臉色發紫、雙手抓喉嚨、吸氣有高音</td><td>立刻施救（見下），並請人撥 119</td></tr></tbody></table></div>
+<h3>嬰兒（未滿 1 歲）：拍背 5 下＋壓胸 5 下</h3><ol>
+<li>坐下或跪下，讓嬰兒<b>臉朝下</b>趴在前臂，頭低於身體；手托住下巴兩側，<b>不要壓到喉嚨軟組織</b>。</li>
+<li>用掌根在<b>兩肩胛骨之間</b>用力拍背 5 下。</li>
+<li>翻成臉朝上，頭仍然低於身體，用<b>單手掌根</b>在乳頭連線下方的胸骨壓胸 5 下（2025 年指引）。</li>
+<li>重複「拍背 5 下＋壓胸 5 下」，直到異物排出或嬰兒失去反應。</li></ol>
+<div class="warn">嬰兒<b>不可</b>做腹部擠壓（哈姆立克法），容易傷到肝臟等腹腔器官。</div>
+<h3>兒童（1 歲以上）：拍背 5 下＋腹部擠壓 5 下</h3><ol>
+<li>站或跪在孩子身後，讓孩子身體前傾，用掌根在兩肩胛骨之間拍背 5 下。</li>
+<li>雙手環抱腰部，一手握拳，<b>拳眼放在肚臍上方、劍突下方</b>，另一手包住拳頭，快速向內、向上擠壓 5 下。</li>
+<li>交替「拍背 5 下＋腹部擠壓 5 下」，直到異物排出或失去反應。2025 年指引將兒童改為拍背與腹部擠壓交替。</li></ol>
+<h3>失去反應時</h3><ul><li>輕放到地面，撥 119，<b>立刻從壓胸開始做 CPR</b>。</li><li>每次要吹氣前先張開嘴看：<b>看得到異物才取出</b>，絕對不要盲目用手指往喉嚨挖。</li></ul>
+<div class="key"><b>事後一定要就醫：</b>即使異物排出了，拍背、壓胸或腹部擠壓都可能造成內傷，也可能有殘留碎片。</div>
+<h3>托育預防</h3><ul><li>4 歲以下避免整顆葡萄、小番茄、堅果、爆米花、果凍、麻糬、硬糖；葡萄與番茄要切成小條。</li><li>能穿過衛生紙捲筒的小玩具、硬幣、鈕扣電池都要收好。</li><li>吃東西時坐好，不邊跑、邊笑鬧、邊躺著吃。</li></ul>`,
+games:[
+{type:'sort',title:'輕度還是重度？',desc:'看描述判斷要「鼓勵咳嗽」還是「立刻施救」',intro:'把每個情況放到正確的處置。',bins:['鼓勵咳嗽，在旁觀察','立刻拍背＋壓胸／擠壓','立刻 CPR'],items:[
+{t:'2 歲孩子吃餅乾嗆到，大聲咳嗽、邊咳邊哭',b:0,e:'能咳能哭代表氣流還在，自己咳出來最有效。'},
+{t:'10 個月嬰兒吃東西後突然安靜，嘴巴張開哭不出聲，嘴唇發紫',b:1,e:'無法發聲＋發紺是重度阻塞，嬰兒做拍背 5 下＋壓胸 5 下。'},
+{t:'3 歲孩子雙手抓著喉嚨，咳嗽聲很微弱、吸氣有尖銳高音',b:1,e:'無效咳嗽與喘鳴屬重度阻塞，兒童做拍背 5 下＋腹部擠壓 5 下。'},
+{t:'4 歲孩子噎到後說：「我喉嚨卡卡的」，可以講話',b:0,e:'能說話代表呼吸道沒有完全阻塞，鼓勵咳嗽並觀察。'},
+{t:'1 歲半孩子施救中突然全身軟掉、沒有反應',b:2,e:'失去反應就放到地面、撥 119、從壓胸開始 CPR；吹氣前看嘴巴，看得到異物才取出。'},
+{t:'6 個月嬰兒喝奶嗆到，滿臉通紅、用力咳、哭聲宏亮',b:0,e:'有力的咳嗽與哭聲＝輕度，抱直讓他咳，不需拍背。'},
+{t:'5 歲孩子吃麻糬後臉色發紫，發不出任何聲音',b:1,e:'完全無法發聲是重度，立即拍背＋腹部擠壓交替。'}]},
+{type:'order',title:'嬰兒哽塞急救排序',desc:'拍背 5 下＋壓胸 5 下的正確步驟',intro:'9 個月大的妹妹吃副食品後哭不出聲、臉色發紫。請排出正確步驟。',steps:['大聲呼救，請人撥 119','坐下，讓嬰兒臉朝下趴在前臂、頭低於身體，手托下巴','掌根在兩肩胛骨之間拍背 5 下','翻身臉朝上、頭仍低，單手掌根在乳頭連線下方壓胸 5 下','重複拍背 5 下＋壓胸 5 下，直到異物排出或失去反應','異物排出後仍送醫檢查'],e:'<br>嬰兒不做腹部擠壓。托住下巴時避開喉嚨軟組織。'},
+{type:'scen',title:'情境：點心時間的葡萄',desc:'1 歲半幼兒哽塞處置',nodes:{
+start:{t:'點心時間，1 歲半的阿哲把一整顆葡萄塞進嘴裡，突然停下動作，臉漲紅，張嘴卻發不出聲音。你先做什麼？',c:[
+{t:'判斷為重度阻塞：大喊請同事撥 119，立刻開始施救',ok:1,n:'s2',f:'發不出聲音就是重度阻塞，分秒必爭。'},
+{t:'給他喝水把葡萄沖下去',f:'喝水可能讓阻塞更嚴重或嗆入氣管。'},
+{t:'伸手指進嘴巴把葡萄挖出來',f:'盲目挖可能把異物推得更深。只有看得到時才取出。'}]},
+s2:{t:'阿哲 1 歲半。2025 年指引建議怎麼施救？',c:[
+{t:'跪在他身後，拍背 5 下，再做腹部擠壓 5 下，交替進行',ok:1,n:'s3',f:'1 歲以上兒童：拍背 5 下與腹部擠壓 5 下交替。'},
+{t:'抓住雙腳倒吊用力搖',f:'倒吊搖晃無效又危險，可能造成摔傷與頸部傷害。'},
+{t:'只做腹部擠壓，不要拍背',f:'舊建議只做腹部擠壓；2025 年指引改為拍背與腹部擠壓交替。'}]},
+s3:{t:'做腹部擠壓時，拳頭要放在哪裡？',c:[
+{t:'肚臍上方、劍突下方，快速向內向上擠壓',ok:1,n:'s4',f:'位置太高壓到劍突易骨折，太低則效果差。'},
+{t:'胸骨正中央',f:'那是兒童壓胸的位置，不是腹部擠壓。'},
+{t:'肚臍下方，慢慢往下壓',f:'位置錯誤且方向要「向內、向上」的快速推擠。'}]},
+s4:{t:'做了兩輪後，阿哲突然全身軟下來，沒有反應。現在？',c:[
+{t:'輕放到地面，從壓胸開始 CPR；吹氣前張嘴看，看得到葡萄才取出',ok:1,n:'end',f:'失去反應就是 CPR，壓胸本身也能幫忙推出異物。'},
+{t:'繼續站著做腹部擠壓',f:'失去反應後改做 CPR，從壓胸開始。'},
+{t:'等救護車來再處理',f:'每延遲一分鐘，缺氧傷害都在增加，要立刻 CPR。'}]},
+end:{end:1,t:'壓胸過程中葡萄被推到口腔，你看見後取出，阿哲開始哭，救護人員接手送醫檢查。<b>關鍵：</b>能咳讓他咳 → 不能咳就拍背 5＋擠壓 5 → 失去反應立即 CPR → 不盲目挖 → 事後就醫。'}}}
+]},
+{id:'seizure',name:'熱痙攣・癲癇發作',sub:'側躺、計時、不塞口、不壓制',c:'#c77c00',ic:I.bolt,
+hand:`<h3>熱性痙攣是什麼？</h3><ul><li>多發生在 <b>6 個月到 5 歲</b>的孩子，常在發燒初期（體溫快速上升時）出現。</li><li>全身僵硬或抽動、眼睛上吊、叫不醒、嘴唇可能發紫，多數在幾分鐘內自行停止。</li><li>單純型通常不會造成腦傷，但照顧者要正確處理並記錄。</li></ul>
+<h3>發作當下：做這些</h3><ol><li><b>保持冷靜，看時間</b>，記下開始時間。</li><li>把孩子放在安全的地面，移開周圍硬物、尖物，頭下墊軟的東西。</li><li>鬆開衣領與過緊衣物。</li><li>讓孩子<b>側躺</b>（復甦姿勢），讓口水或嘔吐物流出，避免嗆到。</li><li>觀察並記錄：抽搐部位（全身或單側）、眼睛方向、膚色、持續多久。可以的話錄影給醫師看。</li><li>陪在旁邊直到孩子清醒。</li></ol>
+<div class="warn"><b>不要做：</b>不塞毛巾、湯匙、手指到嘴裡（孩子不會咬斷舌頭，塞東西反而傷牙、阻塞呼吸道）；不強壓或綁住手腳；不搖晃、不掐人中；抽搐中與清醒前<b>不餵水、不餵藥</b>；不把孩子泡進冷水。</div>
+<h3>立刻撥 119 的情況</h3><ul><li>抽搐超過 <b>5 分鐘</b>仍未停止。</li><li>反覆發作，兩次之間沒有清醒。</li><li>呼吸困難、臉色持續發紫。</li><li>第一次發作、未滿 6 個月，或發作後持續昏睡叫不醒。</li><li>只有身體一側抽搐、發作後肢體無力。</li><li>發作時撞到頭或受傷、在水中發作。</li></ul>
+<h3>發作後</h3><ul><li>孩子常會想睡、意識模糊，維持側躺休息，持續觀察呼吸。</li><li>通知家長並<b>帶去就醫</b>找出發燒原因。</li><li>退燒藥能讓孩子舒服，但<b>無法預防</b>熱痙攣再發生；用藥依醫師指示與家長授權。</li></ul>
+<div class="key"><b>已知有癲癇的孩子：</b>托育前向家長取得醫師開立的個別「發作處置計畫」。救急藥物（例如鼻噴劑或口頰黏膜劑型）只能在醫囑與家長書面授權下使用。</div>`,
+games:[
+{type:'sort',title:'能做 vs. 不能做',desc:'抽搐當下的處置對錯',intro:'孩子正在全身抽搐，每個動作該做還是不該做？',bins:['應該做','不要做'],items:[
+{t:'看時間並記下開始時間',b:0,e:'持續時間是判斷是否撥 119（超過 5 分鐘）的關鍵。'},
+{t:'塞毛巾到嘴裡防止咬到舌頭',b:1,e:'塞東西會傷牙、阻塞呼吸道，也可能被咬傷手指。'},
+{t:'讓孩子側躺，口水流出來',b:0,e:'側躺可減少分泌物或嘔吐物嗆入氣管。'},
+{t:'用力壓住手腳讓他停下來',b:1,e:'強壓無法停止發作，還可能造成骨折或肌肉傷害。'},
+{t:'移開旁邊的桌椅和玩具',b:0,e:'避免孩子抽動時撞傷。'},
+{t:'馬上餵退燒藥水',b:1,e:'意識不清時餵任何東西都可能嗆到；等清醒並依醫囑。'},
+{t:'錄一段影片給醫師看',b:0,e:'在確保安全後錄影，能幫助醫師判斷發作型態。'},
+{t:'把孩子泡進冷水裡退燒',b:1,e:'冷水浸泡易引起寒顫與嗆水，也無法停止抽搐。'},
+{t:'掐人中或用力搖醒',b:1,e:'無助於停止發作，且可能造成傷害。'},
+{t:'鬆開衣領和過緊的衣物',b:0,e:'讓呼吸更順暢。'}]},
+{type:'scen',title:'情境：發燒中的突然抽搐',desc:'2 歲幼兒熱痙攣處置',nodes:{
+start:{v:'<span>2 歲</span><span>耳溫 39.4°C</span><span>發燒約 3 小時</span>',t:'小晴午睡後發燒，你正在幫她量體溫，她突然雙眼上吊、全身僵直後開始抽動，叫不醒。你第一個動作是？',c:[
+{t:'看時間，把她放到安全地面、移開周圍物品',ok:1,n:'s2',f:'計時＋環境安全是第一步。'},
+{t:'抱起來搖晃大聲叫她',f:'搖晃無法停止抽搐，還可能造成傷害。'},
+{t:'立刻塞湯匙到嘴裡',f:'嘴裡不可塞任何東西。'}]},
+s2:{t:'小晴仍在抽動，嘴角有口水。接下來？',c:[
+{t:'鬆開衣領，讓她側躺，口水自然流出',ok:1,n:'s3',f:'側躺維持呼吸道通暢。'},
+{t:'用手壓住她的手腳',f:'不要壓制，任由發作自然結束，只要保護她不撞傷。'},
+{t:'餵她喝水補充水分',f:'意識不清時不可餵食任何東西。'}]},
+s3:{t:'你一邊觀察一邊看錶，已經抽搐 5 分鐘還沒停。怎麼辦？',c:[
+{t:'立刻撥 119，持續側躺觀察呼吸，並通知家長',ok:1,n:'s4',f:'超過 5 分鐘未停就要撥 119。'},
+{t:'熱痙攣都會自己停，再等 10 分鐘',f:'超過 5 分鐘可能進展為癲癇重積狀態，需要醫療處置。'},
+{t:'開車自己載去診所',f:'開車途中無法照顧呼吸道，且孩子仍在抽搐，應撥 119。'}]},
+s4:{t:'救護車抵達前，抽搐在第 6 分鐘停止，小晴昏昏沉沉。現在你要？',c:[
+{t:'維持側躺、觀察呼吸與膚色，整理發作紀錄交給救護人員',ok:1,n:'end',f:'紀錄開始時間、持續時間、部位與發作後狀態，對醫師很重要。'},
+{t:'停了就沒事，取消救護車',f:'超過 5 分鐘的發作與發作後意識恢復狀況都需要醫師評估。'},
+{t:'趁她安靜餵退燒藥',f:'意識未完全清醒前不可餵藥。'}]},
+end:{end:1,t:'救護人員接手送醫。<b>關鍵：</b>計時 → 安全地面 → 側躺 → 不塞口、不壓制、不餵食 → 超過 5 分鐘撥 119 → 記錄發作過程。'}}}
+]},
+{id:'ev',name:'腸病毒',sub:'5 歲以下重症高風險：認識重症前兆',c:'#7a4fc4',ic:I.virus,
+hand:`<h3>認識腸病毒</h3><ul><li>常見表現：<b>疱疹性咽峽炎</b>（發燒、喉嚨與口腔後方小水泡、潰瘍）與<b>手足口病</b>（口腔潰瘍加上手掌、腳底、膝蓋、臀部的紅疹或水泡）。</li><li>經口（糞口）、飛沫、接觸傳染。發病前幾天就有傳染力，<b>發病後一週內傳染力最高</b>；痊癒後病毒仍可隨糞便排出數週。</li><li><b>5 歲以下</b>是重症高危險群。重症多在發病後 7 天內出現，平均約第 3 天，所以這一週要特別注意觀察。</li></ul>
+<div class="warn"><b>重症前兆：出現任一項，儘速送大醫院</b><ul><li>嗜睡、意識不清、活力不佳</li><li>手腳無力或麻痺</li><li><b>肌躍型抽搐</b>：無故驚嚇或全身肌肉突然收縮，睡覺時特別頻繁</li><li>持續嘔吐</li><li>沒有哭鬧或發燒等原因時，<b>呼吸急促或心跳加快</b></li></ul></div>
+<h3>托育照護</h3><ul><li>口腔潰瘍會痛：提供<b>冰涼、軟質、溫和</b>的食物與飲料（布丁、豆花、冷牛奶），少量多次，避免酸、辣、熱、硬的食物。</li><li>每天記錄進食量、尿量、體溫、活力。尿量明顯變少要注意脫水。</li><li>發燒依醫囑與家長授權處理，並注意有無重症前兆。</li><li>生病孩子在家休息，避免與其他幼兒接觸（一般建議至少 7 天）。</li></ul>
+<h3>預防與消毒</h3><ul><li>正確洗手五步驟：<b>濕、搓、沖、捧、擦</b>；換尿布、如廁後、餵食前都要用肥皂洗手。</li><li><b>酒精對腸病毒效果有限</b>，環境與玩具用稀釋漂白水消毒：一般環境約 500 ppm（10 公升清水＋100 毫升市售家用漂白水），現泡現用並保持通風。</li><li>大人感染症狀可能很輕甚至沒症狀，照顧者自己也要落實手部衛生。</li><li>疑問可撥疾管署防疫專線 <b>1922</b>。</li></ul>`,
+games:[
+{type:'sort',title:'在家照護 or 送大醫院？',desc:'判斷腸病毒重症前兆',intro:'3 歲小安被醫師診斷為手足口病，第 3 天。下列表現該怎麼處理？',bins:['持續照護、觀察記錄','儘速送大醫院'],items:[
+{t:'手掌、腳底有紅疹小水泡，活力正常',b:0,e:'手足口病典型表現，持續觀察即可。'},
+{t:'睡覺時一直突然驚跳、全身抽一下，白天也出現',b:1,e:'頻繁肌躍型抽搐是重症前兆。'},
+{t:'嘴巴痛不太想吃飯，但願意喝冰牛奶',b:0,e:'提供冰涼軟質食物，少量多次並記錄尿量。'},
+{t:'整天昏昏欲睡，叫他也懶得回應',b:1,e:'嗜睡、活力不佳屬重症前兆。'},
+{t:'一直吐，連喝水都吐出來',b:1,e:'持續嘔吐是重症前兆，也可能導致脫水。'},
+{t:'沒哭沒發燒，安靜躺著時卻呼吸很快、心跳很快',b:1,e:'無明顯原因的呼吸急促或心跳加快，可能是心肺受影響的徵兆。'},
+{t:'喉嚨有小潰瘍、輕微發燒 38.2°C，玩得很開心',b:0,e:'依醫囑處理發燒，注意觀察。'},
+{t:'走路突然軟腳、拿不住湯匙',b:1,e:'手腳無力或麻痺是重症前兆。'}]},
+{type:'pick',title:'托育消毒小測',desc:'選對消毒與防護方法',intro:'托育室出現手足口病個案，你負責環境清潔。',items:[
+{q:'要擦拭玩具和桌面，哪一種最適合對付腸病毒？',o:['75% 酒精','稀釋漂白水（約 500 ppm）','乾洗手液','清水擦拭即可'],a:1,e:'腸病毒對酒精有抵抗力，建議用稀釋漂白水。'},
+{q:'調配約 500 ppm 消毒水的比例是？',o:['10 公升清水＋100 毫升家用漂白水','1 公升清水＋100 毫升家用漂白水','10 公升清水＋10 毫升家用漂白水','直接用原液'],a:0,e:'一般環境約 500 ppm：10 公升清水加 100 毫升市售家用漂白水，現泡現用。'},
+{q:'洗手五步驟的正確順序是？',o:['搓、濕、沖、擦、捧','濕、搓、沖、捧、擦','濕、沖、搓、擦、捧','沖、搓、濕、捧、擦'],a:1,e:'濕、搓、沖、捧（捧水沖淨水龍頭）、擦。'},
+{q:'孩子康復一週後，還要注意糞便處理嗎？',o:['不用，已經好了','要，病毒仍可能隨糞便排出數週','只有發燒時才需要','只要用酒精擦就好'],a:1,e:'痊癒後病毒仍會隨糞便排出一段時間，換尿布後務必肥皂洗手。'}]}
+]},
+{id:'ge',name:'腸胃炎與脫水',sub:'少量多次補充口服電解質，認出脫水警訊',c:'#16856b',ic:I.drop,
+hand:`<h3>腸胃炎最大的危險：脫水</h3><ul><li>嬰幼兒常見病毒性腸胃炎（如諾羅病毒、輪狀病毒），表現為嘔吐、腹瀉、發燒、腹痛。</li><li>孩子越小，體內水分越容易快速流失。</li></ul>
+<h3>脫水徵象</h3><div class="scroll"><table class="stack"><thead><tr><th>程度</th><th>表現</th></tr></thead><tbody>
+<tr><td>輕度</td><td>口渴、尿量稍少，精神大致正常</td></tr>
+<tr><td>中度</td><td>嘴唇乾、哭時眼淚少、尿量明顯減少、眼窩或嬰兒囪門凹陷、煩躁</td></tr>
+<tr><td>重度</td><td>嗜睡或叫不醒、手腳冰冷發花、哭沒有眼淚、<b>嬰兒超過 6 小時尿布沒濕、幼兒超過 8 小時沒尿</b>、呼吸快</td></tr></tbody></table></div>
+<h3>照護重點</h3><ol><li><b>口服電解質液（ORS）</b>少量多次：例如每 5 分鐘用湯匙或餵藥器給 5–10 毫升，沒有吐再慢慢增加。</li><li>嘔吐後先讓腸胃休息約 15–30 分鐘，再從少量開始。</li><li>喝母乳的寶寶<b>繼續餵母乳</b>，可縮短單次時間、增加次數。</li><li><b>不要用運動飲料、果汁、汽水</b>取代 ORS：糖分太高、電解質比例不對，可能讓腹瀉更嚴重。</li><li>不需長時間禁食；止吐後漸進恢復清淡飲食（稀飯、吐司、香蕉、蒸蛋）。</li><li>不要自行給止瀉藥或止吐藥，用藥依醫師指示與家長授權。</li><li>記錄嘔吐、腹瀉次數、尿量與進食量，交接給家長。</li></ol>
+<div class="warn"><b>立即就醫的警訊：</b>血便或黑便、吐出綠色膽汁、持續嘔吐連水都喝不進、出現脫水徵象、嗜睡不易叫醒、劇烈腹痛或腹脹、<b>未滿 3 個月嬰兒發燒 ≥38°C</b>。</div>
+<h3>感染控制</h3><ul><li>處理嘔吐物與糞便時戴手套、口罩，裝袋丟棄後用肥皂洗手。</li><li>諾羅病毒對酒精抵抗力強：被嘔吐物、糞便污染的表面用較濃的漂白水（約 1000 ppm）消毒，一般環境約 500 ppm。</li><li>生病孩子與其他孩子分開，症狀緩解前在家休息。</li></ul>`,
+games:[
+{type:'sort',title:'脫水警訊分級',desc:'判斷是可以在家觀察還是要就醫',intro:'依孩子的表現決定處置。',bins:['在家少量多次補 ORS、觀察','今天要看醫師','立即送急診'],items:[
+{t:'1 歲幼兒拉了 3 次稀便，玩得很開心、尿布正常濕',b:0,e:'精神好、尿量正常，少量多次補充 ORS 並持續觀察。'},
+{t:'10 個月嬰兒 7 小時尿布都沒濕，昏昏沉沉不太哭',b:2,e:'嗜睡＋長時間無尿是重度脫水。'},
+{t:'2 歲孩子嘴唇乾、哭的時候眼淚變少，尿量減少，但還願意喝',b:1,e:'中度脫水徵象，需要就醫評估。'},
+{t:'嘔吐物是綠色的',b:2,e:'膽汁性嘔吐可能是腸阻塞，需立即就醫。'},
+{t:'2 個月大嬰兒腹瀉，耳溫 38.3°C',b:2,e:'未滿 3 個月發燒 ≥38°C 一律立即就醫。'},
+{t:'3 歲孩子大便裡有血絲和黏液',b:1,e:'血便需要醫師評估（若同時嗜睡、劇烈腹痛則立即送急診）。'},
+{t:'1 歲半吐了一次後，休息 20 分鐘喝 ORS 沒有再吐',b:0,e:'嘔吐後休息再少量補充是正確做法，持續觀察。'}]},
+{type:'scen',title:'情境：一直吐的小米',desc:'補水與就醫判斷',nodes:{
+start:{v:'<span>1 歲 4 個月</span><span>上午吐 2 次</span><span>腹瀉 3 次</span>',t:'小米早上吐了兩次，剛剛又拉水便。他吵著要喝東西。你要給他什麼？',c:[
+{t:'口服電解質液，用湯匙每 5 分鐘餵 5–10 毫升',ok:1,n:'s2',f:'少量多次最不容易再吐。'},
+{t:'運動飲料，一次喝一大杯',f:'運動飲料糖分高、電解質比例不適合幼兒，一次大量也容易再吐。'},
+{t:'先禁食禁水 6 小時讓腸胃休息',f:'長時間禁水會加速脫水。'}]},
+s2:{t:'餵了 10 分鐘，小米又吐了一次。接下來？',c:[
+{t:'讓他休息約 15–30 分鐘，再從少量重新開始',ok:1,n:'s3',f:'讓胃休息後重新以小量開始。'},
+{t:'吐了就換喝果汁，比較好喝',f:'果汁糖分高可能加重腹瀉。'},
+{t:'給他吃家裡的止吐藥',f:'不可自行用藥，需依醫師處方與家長授權。'}]},
+s3:{t:'下午 3 點，你發現從早上 7 點後小米尿布都沒有濕，他很想睡、叫他反應慢，手腳冰冷。',c:[
+{t:'判斷重度脫水，立即聯絡家長並送急診（必要時撥 119）',ok:1,n:'s4',f:'超過 8 小時無尿＋嗜睡＋四肢冰冷＝重度脫水。'},
+{t:'讓他好好睡一覺，醒來再喝',f:'嗜睡是脫水惡化的警訊，不能等。'},
+{t:'加快餵水速度，一次灌 200 毫升',f:'大量灌食易吐且無法及時矯正重度脫水，需要醫療處置。'}]},
+s4:{t:'等家長來的空檔，你處理了小米的嘔吐物。正確的清潔方式是？',c:[
+{t:'戴手套口罩，用紙巾覆蓋清除後裝袋，以約 1000 ppm 漂白水消毒，再用肥皂洗手',ok:1,n:'end',f:'諾羅病毒酒精效果差，污染區要用較濃的漂白水。'},
+{t:'用酒精噴一噴擦乾淨',f:'酒精對諾羅病毒、腸病毒效果有限。'},
+{t:'用拖把拖乾淨就好',f:'未消毒的拖把會把病毒散布到其他地方。'}]},
+end:{end:1,t:'小米到急診接受靜脈輸液後改善。<b>關鍵：</b>ORS 少量多次 → 吐後休息再試 → 認出無尿、嗜睡、四肢冰冷等重度脫水警訊 → 正確消毒防傳染。'}}}
+]}
+];
+
+const QS=[
+{m:'cpr',q:'嬰兒 CPR 的壓胸深度大約是？',o:['約 2 公分','約 4 公分（胸廓厚度 1/3）','約 6 公分','越深越好'],a:1,e:'嬰兒約 4 公分、兒童約 5 公分，都是胸廓前後徑的 1/3。'},
+{m:'cpr',q:'2025 年 AHA 指引中，嬰兒壓胸建議的手法是？',o:['兩指法','單手掌根或雙拇指環抱法','雙手交疊掌根','拳頭'],a:1,e:'兩指法常壓不夠深，2025 年起不再建議。'},
+{m:'cpr',q:'壓胸速率應為每分鐘幾下？',o:['60–80 下','80–100 下','100–120 下','越快越好'],a:2,e:'100–120 下/分，太快會讓胸部來不及回彈、心臟來不及充血。'},
+{m:'cpr',q:'保母一人施救、沒有目擊孩子倒下，又沒有手機時，應先？',o:['離開去找電話','先做約 2 分鐘 CPR 再去求救','只做人工呼吸','等孩子自己恢復'],a:1,e:'孩子心跳停止多半源自缺氧，先給 2 分鐘 CPR 再求救；有手機則開擴音同時撥 119。'},
+{m:'cpr',q:'給嬰兒人工呼吸，下列何者正確？',o:['頭用力後仰','嘴同時罩住口和鼻，看到胸部起伏即可','捏住鼻子吹 3 秒','用力吹到肚子鼓起'],a:1,e:'嬰兒頭維持中立位，每口約 1 秒，看到胸部起伏就好。'},
+{m:'cpr',q:'未滿 8 歲的孩子使用 AED，下列何者錯誤？',o:['優先使用兒童貼片','沒有兒童貼片可用成人貼片','貼片可以重疊以免貼不下','太小時可前胸後背各貼一片'],a:2,e:'貼片重疊會造成無效電擊，應改前胸＋後背貼法。'},
+{m:'cpr',q:'怎樣判斷嬰兒「沒有正常呼吸」？',o:['只要嘴巴有張合就是有呼吸','10 秒內沒有胸部起伏，或只有喘息','聽心跳','用鏡子放在鼻子前一分鐘'],a:1,e:'喘息不算正常呼吸，10 秒內完成判斷，不要延誤壓胸。'},
+{m:'cpr',q:'兩位醫療人員一起為兒童施救時，壓胸與吹氣比例是？',o:['30:2','15:2','5:1','只壓不吹'],a:1,e:'醫療人員雙人施救嬰兒與兒童為 15:2；一般民眾則維持 30:2。'},
+{m:'choke',q:'3 歲孩子噎到但還能大聲咳嗽，你應該？',o:['立刻拍背','立刻腹部擠壓','鼓勵他咳嗽，在旁觀察','伸手去挖'],a:2,e:'能咳代表還有氣流，自己咳最有效。'},
+{m:'choke',q:'未滿 1 歲嬰兒重度哽塞，2025 年指引建議？',o:['腹部擠壓 5 下','拍背 5 下＋單手掌根壓胸 5 下交替','倒吊搖晃','拍背 10 下'],a:1,e:'嬰兒不做腹部擠壓，以拍背與壓胸交替。'},
+{m:'choke',q:'1 歲以上兒童重度哽塞，2025 年指引建議？',o:['只做腹部擠壓','拍背 5 下與腹部擠壓 5 下交替','只拍背','給他喝水'],a:1,e:'2025 年將兒童改為拍背與腹部擠壓交替。'},
+{m:'choke',q:'做腹部擠壓時，拳頭位置在？',o:['胸骨中央','肚臍上方、劍突下方','肚臍下方','左上腹'],a:1,e:'拳眼抵在肚臍上方、劍突下方，快速向內向上。'},
+{m:'choke',q:'哽塞的孩子失去反應，下一步是？',o:['繼續站著做擠壓','放到地面、撥 119、從壓胸開始 CPR','用手指深入喉嚨挖','等救護車'],a:1,e:'失去反應即開始 CPR；吹氣前張嘴看，看得到異物才取出。'},
+{m:'choke',q:'異物順利排出、孩子哭了，接著要？',o:['沒事了繼續吃點心','仍帶去就醫檢查','給他喝熱水','讓他趴睡休息'],a:1,e:'施救動作可能造成內傷，也可能有殘留，事後應就醫。'},
+{m:'seizure',q:'熱性痙攣最常發生在幾歲？',o:['0–3 個月','6 個月到 5 歲','6–12 歲','青少年'],a:1,e:'多見於 6 個月到 5 歲幼兒。'},
+{m:'seizure',q:'孩子抽搐時，下列何者正確？',o:['塞毛巾避免咬舌','用力壓住四肢','側躺、計時、移開危險物','立刻餵退燒藥'],a:2,e:'不塞口、不壓制、不餵食；側躺讓分泌物流出。'},
+{m:'seizure',q:'抽搐持續超過幾分鐘要撥 119？',o:['1 分鐘','5 分鐘','15 分鐘','30 分鐘'],a:1,e:'超過 5 分鐘未停可能進展為重積狀態，需要醫療處置。'},
+{m:'seizure',q:'關於退燒藥與熱痙攣，何者正確？',o:['按時吃退燒藥就不會再抽','退燒藥讓孩子舒服，但無法預防熱痙攣復發','退燒藥會引起抽搐','抽搐時要馬上塞肛門塞劑'],a:1,e:'研究顯示退燒藥不能預防熱痙攣再發，用藥依醫囑。'},
+{m:'seizure',q:'下列哪種情況「不屬於」需要立刻送醫的警訊？',o:['只有身體一側抽搐','抽搐後持續叫不醒','3 歲孩子發作 2 分鐘後停止，已清醒哭鬧','兩次發作之間沒有清醒'],a:2,e:'短暫發作後已清醒仍應就醫找出發燒原因，但不屬緊急 119 情況；其他三項都需立即處理。'},
+{m:'ev',q:'腸病毒重症的高危險群是？',o:['5 歲以下嬰幼兒','國小高年級','青少年','成人'],a:0,e:'5 歲以下嬰幼兒為重症高危險群。'},
+{m:'ev',q:'下列何者「不是」腸病毒重症前兆？',o:['嗜睡、活力不佳','肌躍型抽搐','手腳出現紅疹小水泡','持續嘔吐'],a:2,e:'手腳皮疹是手足口病一般表現；其他三項是重症前兆。'},
+{m:'ev',q:'腸病毒重症多在發病後多久內出現？',o:['24 小時內','7 天內（平均約第 3 天）','第 2–3 週','一個月後'],a:1,e:'發病後 7 天內要特別觀察。'},
+{m:'ev',q:'環境消毒腸病毒，建議使用？',o:['75% 酒精','稀釋漂白水','香茅油','紫外線燈即可'],a:1,e:'酒精效果有限，建議稀釋漂白水（約 500 ppm）。'},
+{m:'ev',q:'口腔潰瘍的幼兒，最適合的飲食是？',o:['熱湯麵','酸甜果汁','冰涼軟質食物如布丁、冷牛奶','洋芋片'],a:2,e:'冰涼溫和的食物較不刺痛，也能補充水分。'},
+{m:'ev',q:'腸病毒疑問可撥打的疾管署防疫專線是？',o:['113','1922','1999','165'],a:1,e:'疾管署免付費防疫專線 1922。'},
+{m:'ge',q:'腸胃炎嬰幼兒補充水分最適合？',o:['運動飲料','口服電解質液（ORS）','果汁','汽水'],a:1,e:'ORS 的糖與電解質比例適合補充流失。'},
+{m:'ge',q:'孩子嘔吐後補充水分的正確方式？',o:['馬上喝一大杯','休息 15–30 分鐘後少量多次','禁水一整天','只喝白開水'],a:1,e:'讓胃休息後以湯匙少量開始。'},
+{m:'ge',q:'下列哪一項是重度脫水的表現？',o:['口渴','精神好、尿量正常','嗜睡、四肢冰冷、超過 8 小時沒尿','偶爾打噴嚏'],a:2,e:'嗜睡、無尿、末梢冰冷都是重度脫水警訊。'},
+{m:'ge',q:'喝母乳的寶寶得了腸胃炎，應該？',o:['停餵母乳改喝ORS','繼續餵母乳，可少量多次','改喝米湯','改喝稀釋果汁'],a:1,e:'持續母乳哺餵有助恢復。'},
+{m:'ge',q:'吐出綠色嘔吐物代表？',o:['吃了青菜，不用擔心','可能腸阻塞，應立即就醫','正常現象','需要喝更多水'],a:1,e:'膽汁性嘔吐是急症警訊。'},
+{m:'ge',q:'未滿 3 個月嬰兒發燒幾度以上要立即就醫？',o:['37.5°C','38°C','39°C','40°C'],a:1,e:'未滿 3 個月發燒 ≥38°C 要立即就醫。'}
+];
+
+const FLASH=[
+['壓胸速率','100–120 下/分'],['嬰兒壓胸深度','約 4 公分（1/3 胸廓）'],['兒童壓胸深度','約 5 公分（1/3 胸廓）'],['一般民眾 CPR 比例','30:2'],['醫療人員雙人（嬰兒・兒童）','15:2'],['CPR 中斷上限','10 秒'],['判斷呼吸時間','≤10 秒'],['單人未目擊先做 CPR','約 2 分鐘'],['兒童 AED 貼片適用','未滿 8 歲'],['嬰兒哽塞','拍背 5＋壓胸 5'],['兒童哽塞','拍背 5＋腹部擠壓 5'],['熱痙攣好發年齡','6 個月～5 歲'],['抽搐需撥 119','超過 5 分鐘'],['腸病毒重症好發','發病 7 天內'],['腸病毒消毒漂白水','約 500 ppm'],['嘔吐物消毒漂白水','約 1000 ppm'],['嬰兒無尿警訊','>6 小時尿布沒濕'],['3 個月內發燒就醫','≥38°C'],['急救電話','119'],['防疫專線','1922']
+];
+
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S={g:{},q:{},w:[]};
+try{const raw=localStorage.getItem(SITE.key);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+const save=()=>{try{localStorage.setItem(SITE.key,JSON.stringify(S))}catch(e){}};
+const app=$('#app');
+let tab='hand';
+QS.forEach((q,i)=>q.id=q.m+'-'+i);
+
+/* ---------- ECG ---------- */
+const bump=(p,c,w,a)=>a*Math.exp(-((p-c)**2)/(2*w*w));
+const beat=p=>bump(p,.15,.025,6)-bump(p,.31,.006,6)+bump(p,.34,.008,46)-bump(p,.37,.007,14)+bump(p,.58,.045,12);
+const qrsOnly=p=>-bump(p,.31,.012,6)+bump(p,.36,.015,42)-bump(p,.41,.014,12)+bump(p,.62,.06,10);
+function ecg(type){
+  const W=600,H=120,mid=62;let d='';
+  for(let x=0;x<=W;x+=2){
+    let y=0;
+    switch(type){
+      case 'nsr':case 'pea':y=beat((x%100)/100);break;
+      case 'brady':y=(x%190)<100?beat((x%190)/100):0;break;
+      case 'svt':y=qrsOnly(((x%44)/44));break;
+      case 'vt':y=38*Math.sin(2*Math.PI*x/52)+10*Math.sin(4*Math.PI*x/52+1);break;
+      case 'vf':y=14*Math.sin(x/6.3)+9*Math.sin(x/2.9+1.3)+7*Math.sin(x/13+.4)*Math.sin(x/37);break;
+      case 'tdp':y=42*Math.sin(2*Math.PI*x/20)*(0.25+0.75*Math.abs(Math.sin(Math.PI*x/260)));break;
+      case 'asys':y=1.6*Math.sin(x/11)+0.8*Math.sin(x/4.3);break;
+      case 'af':{const beats=[0,70,118,205,262,350,431,470,560];let v=2.2*Math.sin(x/3.3)+1.5*Math.sin(x/5.1+2);for(const b of beats){v+=bump(x,b+10,1.3,-5)+bump(x,b+13,1.6,44)+bump(x,b+17,1.4,-12)+bump(x,b+38,6,9)}y=v;break}
+    }
+    d+=(x?'L':'M')+x+' '+(mid-y).toFixed(1);
+  }
+  return `<div class="ecgbox"><svg class="ecg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="心電圖波形"><path d="${d}"/></svg></div>`;
+}
+window.ECG=ecg;
+
+/* ---------- status ---------- */
+function stat(m){
+  const gs=m.games.map((g,i)=>S.g[m.id+i]||0);
+  const q=S.q[m.id]||0;
+  const done=gs.filter(x=>x>=70).length+(q>=80?1:0),total=m.games.length+1;
+  return{done,total,badge:done===total,q};
+}
+
+/* ---------- home ---------- */
+function home(){
+  const earned=MODS.filter(m=>stat(m).badge).length;
+  app.innerHTML=`<section class="band"><div class="wrap">
+  <h2>${esc(SITE.boardTitle)}</h2>
+  <p class="meter"><span>每個關卡：讀講義 → 玩遊戲（≥70 分）→ 小測驗（≥80 分）＝ 拿到徽章</span><span>已獲得徽章 ${earned} / ${MODS.length}</span></p>
+  <div class="grid">${MODS.map(m=>{const s=stat(m);return `<a class="mod${s.badge?' badge':''}" href="#${m.id}" style="--c:${m.c}"><span class="ic">${m.ic}</span><b>${esc(m.name)}</b><small>${esc(m.sub)}</small><span class="prog"><i style="width:${s.done/s.total*100}%"></i></span><em>${s.badge?'★ 已獲得徽章':s.done+' / '+s.total+' 項完成'}</em></a>`}).join('')}</div>
+  </div></section>
+  <section class="band" style="padding-top:0"><div class="wrap">
+  <h2>總複習</h2>
+  <div class="tools">
+   <a class="tool" href="#mock" style="text-decoration:none"><b>模擬考</b><span>全部單元隨機 ${SITE.mockN} 題，附詳解</span></a>
+   <a class="tool" href="#wrong" style="text-decoration:none"><b>錯題重練</b><span>目前 ${S.w.length} 題待複習，答對即移出</span></a>
+   <a class="tool" href="#flash" style="text-decoration:none"><b>必背數字卡</b><span>${FLASH.length} 張，點一下翻面</span></a>
+   <button class="tool" id="reset"><b>重設進度</b><span>清除這台裝置上的分數與錯題</span></button>
+  </div></div></section>`;
+  $('#reset').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){S={g:{},q:{},w:[]};save();home()}else{b.dataset.c=1;b.querySelector('span').textContent='再按一次確認清除'}};
+}
+
+/* ---------- module ---------- */
+function modView(m){
+  const s=stat(m);
+  app.innerHTML=`<section class="band"><div class="wrap">
+  <a class="back" href="#home">← 回關卡地圖</a>
+  <div class="mhead"><span class="ic" style="background:${m.c}">${m.ic}</span><div><h2 style="margin:0">${esc(m.name)}</h2><span class="meter">${s.badge?'★ 已獲得徽章':'完成 '+s.done+' / '+s.total+' 項'}</span></div></div>
+  <div class="tabs" role="tablist">
+   <button role="tab" data-t="hand" aria-selected="${tab==='hand'}">重點講義</button>
+   <button role="tab" data-t="game" aria-selected="${tab==='game'}">互動遊戲 ${m.games.length}</button>
+   <button role="tab" data-t="quiz" aria-selected="${tab==='quiz'}">小測驗</button>
+  </div><div id="pane"></div></div></section>`;
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;modView(m)});
+  const pane=$('#pane');
+  if(tab==='hand')pane.innerHTML=`<div class="hand">${m.hand}<div class="row"><button class="btn" id="go">去玩遊戲 →</button></div></div>`,$('#go').onclick=()=>{tab='game';modView(m)};
+  if(tab==='game')gameList(m,pane);
+  if(tab==='quiz'){const list=QS.filter(q=>q.m===m.id);quiz(shuffle(list),pane,m.id,()=>modView(m))}
+}
+function gameList(m,pane){
+  pane.innerHTML=`<div class="glist">${m.games.map((g,i)=>`<button class="gcard" data-g="${i}"><b>${esc(g.title)}</b><span>${esc(g.desc)}</span><i>${S.g[m.id+i]!=null?'最佳 '+S.g[m.id+i]+' 分':'尚未挑戰'}</i></button>`).join('')}</div>`;
+  pane.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.g,g=m.games[i];
+    pane.innerHTML=`<div class="stage"><button class="ghost" id="gb">← 遊戲列表</button><h3 style="margin-top:16px">${esc(g.title)}</h3><div id="gs"></div></div>`;
+    $('#gb').onclick=()=>gameList(m,pane);
+    const done=pct=>{pct=Math.round(pct);S.g[m.id+i]=Math.max(S.g[m.id+i]||0,pct);save();return pct};
+    GAMES[g.type](g,$('#gs'),done,()=>b.click());
+    pane.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+}
+function result(el,pct,msg,retry,extra=''){
+  el.insertAdjacentHTML('beforeend',`<div class="result" style="margin-top:16px"><div class="big">${pct}</div><p>${pct>=90?'太棒了！':pct>=70?'過關！再挑戰更高分吧':'還差一點，看完回饋再試一次'}${msg?'<br>'+msg:''}</p>${extra}<div class="row" style="justify-content:center"><button class="btn rt">再玩一次</button></div></div>`);
+  el.querySelector('.rt').onclick=retry;
+}
+
+/* ---------- games ---------- */
+const GAMES={
+ order(g,el,done,retry){
+  const opts=shuffle(g.steps.map((s,i)=>({s,i})));let picked=[];
+  const draw=()=>{
+   el.innerHTML=`<p class="lead">${g.intro}</p><ol class="picked">${picked.length?picked.map(p=>`<li>${esc(p.s)}</li>`).join(''):'<li class="ph">依序點選下方步驟</li>'}</ol>
+   <div class="opts">${opts.filter(o=>!picked.includes(o)).map(o=>`<button class="opt" data-i="${o.i}">${esc(o.s)}</button>`).join('')}</div>
+   <div class="row"><button class="ghost" id="ud" ${picked.length?'':'disabled'}>復原一步</button></div>`;
+   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{picked.push(opts.find(o=>o.i==b.dataset.i));picked.length===opts.length?end():draw()});
+   $('#ud',el).onclick=()=>{picked.pop();draw()};
+  };
+  const end=()=>{
+   const ok=picked.filter((p,k)=>p.i===k).length,pct=done(ok/picked.length*100);
+   el.innerHTML=`<p class="lead">你的順序與正確順序對照：</p><ol class="picked">${picked.map((p,k)=>`<li>${esc(p.s)} ${p.i===k?'<b style="color:var(--ok)">✓</b>':'<b style="color:var(--no)">✗ 應在第 '+(p.i+1)+' 步</b>'}</li>`).join('')}</ol>
+   <div class="fb ${pct>=70?'ok':'no'}"><b>正確順序</b><ol>${g.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>${g.e||''}</div>`;
+   result(el,pct,'',retry);
+  };
+  draw();
+ },
+ sort(g,el,done,retry){
+  const items=shuffle(g.items);let k=0,ok=0;
+  const draw=()=>{
+   if(k>=items.length){el.innerHTML=`<p class="lead">${g.intro}</p>`;return result(el,done(ok/items.length*100),`答對 ${ok} / ${items.length}`,retry)}
+   const it=items[k];
+   el.innerHTML=`<p class="lead">${g.intro}</p><div class="meter"><span>第 ${k+1} / ${items.length} 張</span><span>答對 ${ok}</span></div><div class="card">${esc(it.t)}</div><div class="bins">${g.bins.map((b,i)=>`<button class="bin" data-b="${i}">${esc(b)}</button>`).join('')}</div><div id="fb"></div>`;
+   el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{
+    const r=+b.dataset.b===it.b;if(r)ok++;
+    el.querySelectorAll('[data-b]').forEach(x=>{x.disabled=true;if(+x.dataset.b===it.b)x.style.background='color-mix(in srgb,var(--ok) 18%,var(--bg))'});
+    $('#fb',el).innerHTML=`<div class="fb ${r?'ok':'no'}"><b>${r?'答對了':'應放在「'+esc(g.bins[it.b])+'」'}</b>${it.e||''}</div><div class="row"><button class="btn" id="nx">下一張 →</button></div>`;
+    $('#nx',el).onclick=()=>{k++;draw()};$('#nx',el).focus();
+   });
+  };
+  draw();
+ },
+ scen(g,el,done,retry){
+  let id='start',hearts=3;
+  const draw=()=>{
+   const n=g.nodes[id];
+   const hud=`<div class="hud"><span class="hearts" aria-label="剩餘生命 ${hearts}">${'♥'.repeat(hearts)}${'♡'.repeat(3-hearts)}</span><span>${esc(g.title)}</span></div>`;
+   if(n.end){el.innerHTML=hud+(n.v?`<div class="vitals">${n.v}</div>`:'')+`<div class="story">${n.t}</div>`;return result(el,done(hearts/3*100),'剩餘生命越多，分數越高',retry)}
+   el.innerHTML=hud+(n.ecg?ECG(n.ecg):'')+(n.v?`<div class="vitals">${n.v}</div>`:'')+`<div class="story">${n.t}</div><div class="choices">${shuffle(n.c.map((c,i)=>({c,i}))).map(o=>`<button class="opt" data-c="${o.i}">${esc(o.c.t)}</button>`).join('')}</div><div id="fb"></div>`;
+   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{
+    const c=n.c[+b.dataset.c];
+    if(c.ok){
+     b.classList.add('ok');el.querySelectorAll('[data-c]').forEach(x=>x.disabled=true);
+     $('#fb',el).innerHTML=`<div class="fb ok"><b>正確決策</b>${c.f}</div><div class="row"><button class="btn" id="nx">繼續 →</button></div>`;
+     $('#nx',el).onclick=()=>{id=c.n;draw();el.scrollIntoView({block:'start',behavior:'smooth'})};$('#nx',el).focus();
+    }else{
+     hearts--;b.classList.add('no');b.disabled=true;
+     $('.hearts',el).textContent='♥'.repeat(hearts)+'♡'.repeat(3-hearts);
+     if(hearts<=0){el.querySelectorAll('[data-c]').forEach(x=>x.disabled=true);$('#fb',el).innerHTML=`<div class="fb no"><b>生命歸零</b>${c.f}</div>`;done(0);return result(el,0,'回講義複習後再挑戰',retry)}
+     $('#fb',el).innerHTML=`<div class="fb no"><b>這樣做有風險（扣一顆心）</b>${c.f}<br>再選一次。</div>`;
+    }
+   });
+  };
+  draw();
+ },
+ pick(g,el,done,retry){
+  const items=g.keep?g.items:shuffle(g.items);let k=0,ok=0;
+  const draw=()=>{
+   if(k>=items.length){el.innerHTML=`<p class="lead">${g.intro}</p>`;return result(el,done(ok/items.length*100),`答對 ${ok} / ${items.length}`,retry)}
+   const it=items[k];
+   el.innerHTML=`<p class="lead">${g.intro}</p><div class="meter"><span>第 ${k+1} / ${items.length} 題</span><span>答對 ${ok}</span></div>${it.ecg?ECG(it.ecg):''}${it.v?`<div class="vitals">${it.v}</div>`:''}<div class="story">${it.q}</div><div class="opts">${shuffle(it.o.map((o,i)=>i)).map(i=>`<button class="opt" data-o="${i}">${esc(it.o[i])}</button>`).join('')}</div><div id="fb"></div>`;
+   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+    const r=+b.dataset.o===it.a;if(r)ok++;
+    el.querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;if(+x.dataset.o===it.a)x.classList.add('ok')});if(!r)b.classList.add('no');
+    $('#fb',el).innerHTML=`<div class="fb ${r?'ok':'no'}"><b>${r?'答對了':'正確答案：'+esc(it.o[it.a])}</b>${it.e}</div><div class="row"><button class="btn" id="nx">下一題 →</button></div>`;
+    $('#nx',el).onclick=()=>{k++;draw()};$('#nx',el).focus();
+   });
+  };
+  draw();
+ },
+ match(g,el,done,retry){
+  const L=shuffle(g.pairs.map((p,i)=>({t:p[0],i}))),R=shuffle(g.pairs.map((p,i)=>({t:p[1],i})));
+  let sel=null,err=0,got=new Set();
+  const draw=()=>{
+   el.innerHTML=`<p class="lead">${g.intro}</p><div class="meter"><span>已配對 ${got.size} / ${g.pairs.length}</span><span>錯誤 ${err}</span></div><div class="match"><div class="col">${L.map(x=>`<button class="opt${got.has(x.i)?' done':''}${sel===x.i?' sel':''}" data-l="${x.i}" ${got.has(x.i)?'disabled':''}>${esc(x.t)}</button>`).join('')}</div><div class="col">${R.map(x=>`<button class="opt${got.has(x.i)?' done':''}" data-r="${x.i}" ${got.has(x.i)?'disabled':''}>${esc(x.t)}</button>`).join('')}</div></div><div id="fb"></div>`;
+   el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{sel=+b.dataset.l;draw()});
+   el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+    if(sel===null){$('#fb',el).innerHTML='<div class="fb no">先點左欄，再點右欄配對。</div>';return}
+    if(+b.dataset.r===sel){got.add(sel);sel=null;if(got.size===g.pairs.length)return end();draw()}
+    else{err++;b.classList.add('no');$('#fb',el).innerHTML='<div class="fb no">不是這一組，再想想。</div>';setTimeout(()=>b.classList.remove('no'),600)}
+   });
+  };
+  const end=()=>{el.innerHTML=`<p class="lead">全部配對完成！</p><div class="scroll"><table><tr><th>${esc(g.h[0])}</th><th>${esc(g.h[1])}</th></tr>${g.pairs.map(p=>`<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td></tr>`).join('')}</table></div>${g.e||''}`;result(el,done(g.pairs.length/(g.pairs.length+err)*100),`錯誤 ${err} 次`,retry)};
+  draw();
+ },
+ rhythm(g,el,done,retry){
+  let good=0,bad=0,taps=[],count=0,cycle=1,phase='c',breaths=0,pauseStart=0,pauses=[],ac=null,met=null;
+  const CY=g.cycles||2;
+  el.innerHTML=`<p class="lead">${g.intro}</p><div class="rate" id="rt">— 下/分</div><div class="gauge"><i id="gi"></i></div><div class="glab"><span>太慢 &lt;100</span><span>剛好 100–120</span><span>太快 &gt;120</span></div>
+  <p class="meter"><span id="st">第 1 / ${CY} 循環：壓胸 0 / 30</span><span>也可按空白鍵</span></p>
+  <button class="press" id="pr">壓！</button><div class="row" style="justify-content:center"><button class="ghost" id="snd" aria-pressed="true">按壓音效：開</button><button class="ghost" id="vc" aria-pressed="true">數數配音：開</button><button class="ghost" id="mt">開啟節拍器（110 下/分）</button></div><div id="fb"></div>`;
+  const pr=$('#pr',el),st=$('#st',el),rt=$('#rt',el),gi=$('#gi',el);
+  let sndOn=true,vcOn=true;
+  const tts=window.speechSynthesis;
+  const getAC=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac};
+  const thump=()=>{const a=getAC();if(!a||!sndOn)return;try{const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(55,t+.12);g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.17);
+    const c=a.createOscillator(),cg=a.createGain();c.type='square';c.frequency.value=1800;cg.gain.setValueAtTime(.06,t);cg.gain.exponentialRampToValueAtTime(.001,t+.025);c.connect(cg).connect(a.destination);c.start(t);c.stop(t+.03)}catch(e){}};
+  const whoosh=()=>{const a=getAC();if(!a||!sndOn)return;try{const t=a.currentTime,len=a.sampleRate*.9,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=buf;f.type='bandpass';f.frequency.value=900;f.Q.value=.7;g.gain.value=.5;src.connect(f).connect(g).connect(a.destination);src.start(t)}catch(e){}};
+  const zh=['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','二十一','二十二','二十三','二十四','二十五','二十六','二十七','二十八','二十九','三十'];
+  let voice=null;const pickVoice=()=>{try{const vs=tts.getVoices();voice=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh/i.test(v.lang))||null}catch(e){}};
+  if(tts){pickVoice();try{tts.onvoiceschanged=pickVoice}catch(e){}}
+  const say=(txt,rate=2.4)=>{if(!vcOn||!tts)return;try{tts.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='zh-TW';if(voice)u.voice=voice;u.rate=rate;u.volume=1;tts.speak(u)}catch(e){}};
+  const beep=()=>{try{const o=ac.createOscillator(),gn=ac.createGain();o.frequency.value=880;gn.gain.value=.08;o.connect(gn).connect(ac.destination);o.start();o.stop(ac.currentTime+.05)}catch(e){}};
+  $('#snd',el).onclick=e=>{sndOn=!sndOn;e.target.textContent='按壓音效：'+(sndOn?'開':'關');e.target.setAttribute('aria-pressed',sndOn)};
+  $('#vc',el).onclick=e=>{vcOn=!vcOn;if(!vcOn&&tts)try{tts.cancel()}catch(x){}e.target.textContent='數數配音：'+(vcOn?'開':'關');e.target.setAttribute('aria-pressed',vcOn)};
+  if(!tts){const v=$('#vc',el);v.textContent='此裝置不支援語音';v.disabled=true;vcOn=false}
+  $('#mt',el).onclick=e=>{if(met){clearInterval(met);met=null;e.target.textContent='開啟節拍器（110 下/分）';return}try{if(!getAC())throw 0;met=setInterval(()=>{if(!document.body.contains(pr)){clearInterval(met);met=null;return}beep()},60000/110);e.target.textContent='關閉節拍器'}catch(x){e.target.textContent='此裝置不支援聲音'}};
+  const tap=()=>{
+   const now=performance.now();
+   if(phase==='c'){
+    if(pauseStart){pauses.push(now-pauseStart);pauseStart=0;taps=[]}
+    taps.push(now);count++;thump();say(count===30?'三十，吹氣':zh[count]);
+    if(taps.length>=2){const iv=taps.slice(-5),r=60000/((iv[iv.length-1]-iv[0])/(iv.length-1));rt.textContent=Math.round(r)+' 下/分';gi.style.left=`calc(${Math.min(Math.max((r-70)/90,0),1)*100}% - 3px)`;(r>=100&&r<=120)?good++:bad++}
+    st.textContent=`第 ${cycle} / ${CY} 循環：壓胸 ${count} / 30`;
+    if(count===30){phase='b';breaths=0;pauseStart=now;pr.textContent='吹氣（2 口）';pr.classList.add('breath');st.textContent=`第 ${cycle} / ${CY} 循環：吹氣 0 / 2（每口約 1 秒，看到胸部起伏）`}
+   }else{
+    breaths++;whoosh();say(breaths===1?'吹氣一':(cycle===CY?'吹氣二，完成':'吹氣二，繼續壓'),1.6);st.textContent=`第 ${cycle} / ${CY} 循環：吹氣 ${breaths} / 2`;
+    if(breaths===2){
+     if(cycle===CY){pauses.push(performance.now()-pauseStart);return end()}
+     cycle++;count=0;phase='c';pr.textContent='壓！';pr.classList.remove('breath');st.textContent=`第 ${cycle} / ${CY} 循環：壓胸 0 / 30`;
+    }
+   }
+  };
+  pr.onclick=tap;
+  const key=e=>{if(e.code==='Space'&&document.body.contains(pr)){e.preventDefault();if(!e.repeat)tap()}else if(!document.body.contains(pr)){document.removeEventListener('keydown',key);if(met){clearInterval(met);met=null}}};
+  document.addEventListener('keydown',key);
+  const end=()=>{
+   if(met)clearInterval(met);document.removeEventListener('keydown',key);
+   const rp=good/Math.max(good+bad,1)*100,maxP=Math.max(...pauses)/1000;
+   const pp=maxP<=10?100:Math.max(0,100-(maxP-10)*10);
+   const pct=done(rp*.8+pp*.2);
+   pr.disabled=true;
+   $('#fb',el).innerHTML=`<div class="fb ${pct>=70?'ok':'no'}"><b>成績分析</b>速率落在 100–120 下/分的比例：${Math.round(rp)}%<br>吹氣造成的最長中斷：${maxP.toFixed(1)} 秒（目標 ≤10 秒）${g.e||''}</div>`;
+   result(el,pct,'',retry);
+  };
+ }
+};
+
+/* ---------- quiz ---------- */
+function quiz(list,el,key,back){
+  if(!list.length){el.innerHTML=`<div class="result"><p>${key==='wrong'?'錯題本是空的，太好了！去挑戰模擬考吧。':'沒有題目'}</p><div class="row" style="justify-content:center"><a class="btn" href="#home" style="text-decoration:none">回關卡地圖</a></div></div>`;return}
+  let k=0,ok=0;
+  const draw=()=>{
+   if(k>=list.length){
+    const pct=Math.round(ok/list.length*100);
+    if(key!=='wrong'&&key!=='mock'){S.q[key]=Math.max(S.q[key]||0,pct)}
+    if(key==='mock')S.q.mock=Math.max(S.q.mock||0,pct);save();
+    el.innerHTML='';return result(el,pct,`答對 ${ok} / ${list.length}`+(S.w.length?`<br>錯題本還有 ${S.w.length} 題`:''),()=>quiz(shuffle(key==='wrong'?QS.filter(q=>S.w.includes(q.id)):list),el,key,back));
+   }
+   const q=list[k];
+   const keepOrder=q.o.some(o=>/以上|皆/.test(o));
+   const ord=keepOrder?q.o.map((o,i)=>i):shuffle(q.o.map((o,i)=>i));
+   el.innerHTML=`<div class="stage"><div class="meter"><span>第 ${k+1} / ${list.length} 題</span><span>答對 ${ok}</span></div>${q.ecg?ECG(q.ecg):''}<div class="story">${esc(q.q)}</div><div class="opts">${ord.map((i,p)=>`<button class="opt" data-o="${i}">${String.fromCharCode(65+p)}. ${esc(q.o[i])}</button>`).join('')}</div><div id="fb"></div></div>`;
+   el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+    const r=+b.dataset.o===q.a;
+    if(r){ok++;S.w=S.w.filter(x=>x!==q.id)}else if(!S.w.includes(q.id))S.w.push(q.id);save();
+    el.querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;if(+x.dataset.o===q.a)x.classList.add('ok')});if(!r)b.classList.add('no');
+    $('#fb',el).innerHTML=`<div class="fb ${r?'ok':'no'}"><b>${r?'答對了':'正確答案：'+String.fromCharCode(65+ord.indexOf(q.a))+'. '+esc(q.o[q.a])}</b>${esc(q.e)}</div><div class="row"><button class="btn" id="nx">${k+1<list.length?'下一題 →':'看成績'}</button></div>`;
+    $('#nx',el).onclick=()=>{k++;draw()};$('#nx',el).focus();
+   });
+  };
+  draw();
+}
+function page(title,sub){app.innerHTML=`<section class="band"><div class="wrap"><a class="back" href="#home">← 回關卡地圖</a><h2>${title}</h2><p class="meter">${sub}</p><div id="pane"></div></div></section>`;return $('#pane')}
+
+/* ---------- router ---------- */
+function route(){
+  const h=location.hash.slice(1)||'home';
+  const m=MODS.find(x=>x.id===h);
+  if(m){modView(m)}
+  else if(h==='mock'){quiz(shuffle(QS).slice(0,SITE.mockN),page('模擬考',`隨機 ${SITE.mockN} 題・最佳成績 ${S.q.mock||0} 分`),'mock')}
+  else if(h==='wrong'){quiz(shuffle(QS.filter(q=>S.w.includes(q.id))),page('錯題重練','答對的題目會自動移出錯題本'),'wrong')}
+  else if(h==='flash'){const p=page('必背數字卡','點卡片翻面，記到不用想');p.innerHTML=`<div class="flash">${FLASH.map((f,i)=>`<button class="fc" data-f="${i}"><b>${esc(f[0])}</b><strong>？</strong></button>`).join('')}</div>`;p.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=FLASH[+b.dataset.f];const on=b.classList.toggle('on');b.querySelector('strong').textContent=on?f[1]:'？'})}
+  else home();
+  if(h!=='home'&&document.getElementById('app'))document.getElementById('app').scrollIntoView({block:'start'});
+}
+window.addEventListener('hashchange',()=>{tab='hand';route()});
+route();
+}
+
+</script>
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="baby"></script>
+</body>
+</html>

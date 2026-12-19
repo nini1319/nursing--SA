@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雙和護理部 教學遊戲館</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fffaf5;--ink:#3a1d12;--mut:#7a4630;--hi:#ffdcbf;--card:#fff;--btn:#d9622b;--acc:#c4462a;--line:#f0dfd3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+.band{padding:clamp(32px,5vw,64px) max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+header{background:var(--hi)}
+h1{font-size:clamp(32px,5vw,50px);font-weight:900;line-height:1.1;margin:0}
+header p{color:var(--mut);max-width:60ch;margin:12px 0 0;font-size:17px}
+.steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;padding:0;list-style:none}
+.steps li{background:#ffffffa6;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14.5px}
+.steps b{color:var(--acc);margin-right:6px}
+h2{font-size:24px;font-weight:900;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin-bottom:36px}
+a.g{display:flex;flex-direction:column;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s}
+a.g:hover{transform:translateY(-2px);box-shadow:0 10px 26px #c4462a1f}
+a.g:focus-visible{outline:3px solid #f2b134;outline-offset:2px}
+a.g h3{margin:0;font-size:18px;line-height:1.35}
+a.g p{margin:0;color:var(--mut);font-size:15px}
+a.g span{margin-top:auto;padding-top:10px;font-weight:700;color:var(--btn)}
+footer{background:var(--hi);color:var(--mut);font-size:14px}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+footer a{color:var(--acc);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+ <h1>雙和護理部 教學遊戲館</h1>
+ <p>臨床模擬遊戲與急救遊戲室，手機、電腦都能玩。進入遊戲前請用 Google 帳號登入。</p>
+ <ul class="steps"><li><b>1</b>選一款遊戲</li><li><b>2</b>Google 帳號登入</li><li><b>3</b>開始練習</li></ul>
+</div></header>
+<main class="band"><div class="in" id="list"></div></main>
+<footer class="band"><div class="in"><span>衛生福利部雙和醫院 護理部 教學護理長 吳嘉莉</span><a href="admin.html">管理後台</a></div></footer>
+<script src="config.js"></script>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const G=window.SHH_GAMES_CONFIG.games;
+const cats=[...new Set(G.map(g=>g.cat))];
+document.getElementById("list").innerHTML=cats.map(c=>`<h2>${esc(c)}</h2><div class="grid">${G.filter(g=>g.cat===c).map(g=>`<a class="g" href="${esc(g.id)}/"><h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p><span>開始遊戲</span></a>`).join("")}</div>`).join("");
+}
+</script>
+</body>
+</html>

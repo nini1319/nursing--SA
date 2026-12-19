@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>值班之城：開放世界護理模擬</title>
+<meta name="claude:search" content="一款 3D 開放世界醫院護理模擬遊戲，玩家扮演護理師在病房、護理站、急診室、手術室之間自由走動。接收交班、執行醫囑給藥核對、照顧病人、處理突發事件並用 ISBAR 向醫師報告，每個決策都會改變病人的病情與結局。手機搖桿與鍵盤皆可操作，畫面為柔和黏土風的俯視第三人稱 3D 場景，類似開放世界任務遊戲，附教師成績後台。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--teal:#0e7c80;--deep:#0b3a42;--coral:#ff5a4e;--amber:#ffb020;--mint:#c9f2e4;--ink:#16262b;--card:#fffdf8;--line:#e2ddd2}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3,.hf{font-family:"Huninn","Noto Sans TC",sans-serif;font-weight:400;margin:0;line-height:1.15}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#start{position:fixed;inset:0;z-index:50;overflow:auto;touch-action:pan-y;background:radial-gradient(120% 80% at 80% 0%,#1a8f8f 0%,#0b3a42 55%,#071f25 100%);color:#fff;padding:max(20px,env(safe-area-inset-top)) 18px 28px}
+#start .wrap{max-width:980px;margin:0 auto;display:grid;gap:22px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;min-height:100%}
+@media(max-width:760px){#start .wrap{grid-template-columns:minmax(0,1fr)}}
+#start h1{font-size:clamp(38px,8vw,60px);letter-spacing:.02em}
+#start h1 b{display:block;font-weight:400;color:var(--mint);font-size:.46em;margin-top:8px}
+#start p.lead{font-size:17px;opacity:.92;margin:14px 0 0}
+.city{position:relative;aspect-ratio:4/3;border-radius:28px;background:linear-gradient(180deg,#f6c58f 0%,#f39c76 45%,#2b6f76 46%,#174b52 100%);overflow:hidden;box-shadow:0 30px 60px #0007,inset 0 -6px 0 #0003}
+.city i{position:absolute;bottom:22%;border-radius:10px 10px 0 0;background:linear-gradient(#eaf3f2,#c3d6d6);box-shadow:inset -8px 0 0 #0001}
+.city i::after{content:"";position:absolute;inset:14% 14% 0;background:repeating-linear-gradient(180deg,transparent 0 10px,#7fb7c255 10px 18px),repeating-linear-gradient(90deg,transparent 0 12px,#fff0 12px 18px)}
+.city .cross{position:absolute;left:41%;bottom:64%;width:13%;aspect-ratio:1;background:var(--coral);clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%);filter:drop-shadow(0 4px 0 #0003)}
+.city .road{position:absolute;left:0;right:0;bottom:0;height:22%;background:#20363b}
+.city .road::after{content:"";position:absolute;left:0;right:0;top:46%;height:6%;background:repeating-linear-gradient(90deg,#ffd76a 0 26px,transparent 26px 50px)}
+.city .amb{position:absolute;bottom:9%;left:8%;width:24%;height:13%;background:#fff;border-radius:10px 18px 6px 6px;box-shadow:inset 0 -6px 0 #0001;animation:drive 7s linear infinite}
+.city .amb::before{content:"";position:absolute;top:-22%;left:12%;width:16%;height:22%;background:var(--coral);border-radius:4px 4px 0 0;animation:siren .5s steps(2) infinite}
+.city .amb::after{content:"";position:absolute;top:32%;left:40%;width:18%;height:40%;background:var(--coral);clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+@keyframes drive{from{transform:translateX(-120%)}to{transform:translateX(420%)}}
+@keyframes siren{50%{background:#3aa0ff}}
+.city .tag{position:absolute;left:14px;top:14px;background:#0b3a42cc;color:#fff;font-size:13px;padding:6px 12px;border-radius:999px}
+.form{margin-top:22px;display:grid;gap:12px;max-width:520px}
+.form label{font-size:14px;opacity:.85}
+.form input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid #ffffff33;background:#ffffff14;color:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{padding:10px 6px;border-radius:14px;background:#ffffff14;border:2px solid #ffffff22;color:#fff;font-size:15px;line-height:1.3}
+.seg button small{display:block;opacity:.75;font-size:12px}
+.seg button[aria-pressed=true]{background:var(--mint);color:var(--deep);border-color:var(--mint)}
+.go{margin-top:6px;padding:16px;border-radius:18px;background:var(--amber);color:#2b1b00;font-size:20px;font-family:"Huninn",sans-serif;box-shadow:0 6px 0 #b97700}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #b97700}
+.ghost{padding:11px 14px;border-radius:14px;background:#ffffff14;color:#fff;border:2px solid #ffffff33;font-size:15px}
+.how{margin-top:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;max-width:980px;margin-inline:auto}
+.how div{background:#ffffff10;border:1px solid #ffffff1f;border-radius:18px;padding:14px 16px;font-size:14.5px}
+.how b{display:block;font-family:"Huninn",sans-serif;font-weight:400;font-size:17px;color:var(--mint);margin-bottom:4px}
+.note{max-width:980px;margin:16px auto 0;font-size:13px;opacity:.7}
+</style>
+<section id="start">
+ <div class="wrap">
+  <div>
+   <h1>值班之城<b>開放世界醫院護理模擬</b></h1>
+   <p class="lead">你是 6A 病房的護理師。走進病房、護理站、急診室與手術室，接交班、執行醫囑、照顧病人、處理突發事件。你的每一個判斷，都會改寫病人今天的結局。</p>
+   <div class="form">
+    <label for="nick">你的暱稱（顯示在成績上）</label>
+    <input id="nick" maxlength="16" placeholder="例如：小雙護生" autocomplete="off">
+    <label>難度</label>
+    <div class="seg" id="diff">
+     <button data-d="0.75" aria-pressed="false">護生<small>時間寬裕</small></button>
+     <button data-d="1" aria-pressed="true">新進護理師<small>標準</small></button>
+     <button data-d="1.3" aria-pressed="false">資深學姊<small>病況惡化快</small></button>
+    </div>
+    <button class="go" id="goBtn">開始上班</button>
+    <button class="ghost" id="teachBtn" hidden>教師後台</button>
+   </div>
+  </div>
+  <div class="city" aria-hidden="true">
+   <span class="tag">08:00 白班開始</span>
+   <i style="left:8%;width:20%;height:34%"></i><i style="left:30%;width:40%;height:50%"></i><i style="left:72%;width:20%;height:30%"></i>
+   <span class="cross"></span><span class="road"></span><span class="amb"></span>
+  </div>
+ </div>
+ <div class="how">
+  <div><b>移動</b>手機：左下搖桿移動、拖曳畫面轉視角。電腦：WASD 移動、← → 轉視角。</div>
+  <div><b>互動</b>靠近病床、電腦、電話、醫師或家屬時，按右下「互動」鈕（電腦按 E 或空白鍵）。</div>
+  <div><b>導航</b>光柱與頭上箭頭指向任務。紅色＝緊急、橘色＝待報告、黃色＝醫囑、紫色＝干擾。點左上任務可切換導航目標。</div>
+  <div><b>臨床流程</b>發現線索 → 評估（選 3）→ 處置（選 3）→ 找醫師用 ISBAR 依序報告。拖太久病人會惡化，甚至需要 CPR。</div>
+  <div><b>主動巡房</b>呼叫鈴響之前就發現病人異常，加 100 分。用物不夠就回準備室拿，背包最多 3 樣。</div>
+  <div><b>混亂度</b>答錯、延誤會讓病房越來越亂：5 以上畫面泛紅，7 以上所有倒數加速。</div>
+ </div>
+ <p class="note">情境為教學模擬，劑量與流程以「依醫囑／依標準流程」呈現，正式教學前請對照院內規範。</p>
+</section>
+
+<canvas id="c" aria-label="3D 醫院場景"></canvas>
+
+<style>
+#hud{position:fixed;left:0;right:0;top:0;z-index:10;padding:max(8px,env(safe-area-inset-top)) 10px 0;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.chip{background:#fffdf8ee;border-radius:16px;box-shadow:0 4px 0 #0002,0 10px 24px #0002;padding:6px 10px;pointer-events:auto}
+#stat{display:grid;grid-template-columns:auto auto;gap:2px 12px;font-size:13px;align-items:center}
+#clock{font-family:"Huninn",sans-serif;font-size:22px;line-height:1;grid-row:span 2}
+#score{font-weight:900;color:var(--teal)}
+.chaos{display:flex;gap:2px}.chaos i{width:7px;height:10px;border-radius:3px;background:#e4e0d6}.chaos i.on{background:var(--amber)}.chaos i.hot{background:var(--coral)}
+#tasks{position:fixed;left:10px;top:calc(max(8px,env(safe-area-inset-top)) + 62px);z-index:10;display:grid;gap:6px;width:min(250px,56vw)}
+#tasks button{display:flex;gap:8px;align-items:center;text-align:left;background:#fffdf8e8;border-radius:14px;padding:6px 10px;font-size:13px;line-height:1.3;box-shadow:0 3px 0 #0002;border-left:6px solid var(--k,#999)}
+#tasks button[aria-pressed=true]{outline:3px solid var(--k);outline-offset:-1px}
+#tasks button span{flex:1}#tasks button em{font-style:normal;font-weight:700;font-size:12px;color:#556}
+#mini{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));z-index:10;width:min(208px,44vw);aspect-ratio:8/3.4;border-radius:14px;background:#0b3a42e6;box-shadow:0 4px 0 #0003}
+#topbtn{position:fixed;right:10px;z-index:11;top:calc(max(8px,env(safe-area-inset-top)) + min(208px,44vw)*3.4/8 + 8px);display:flex;gap:6px}
+#topbtn button{background:#fffdf8ee;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;box-shadow:0 3px 0 #0002;min-height:36px}
+#bag{position:fixed;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));z-index:10;display:flex;gap:6px;pointer-events:none;flex-wrap:wrap;justify-content:center;max-width:46vw}
+#bag span{background:#0b3a42d9;color:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px}
+#bag span.tool{background:var(--teal)}
+#joy{touch-action:none;position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));z-index:12;width:132px;height:132px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;backdrop-filter:blur(2px)}
+#knob{position:absolute;left:41px;top:41px;width:50px;height:50px;border-radius:50%;background:#fffdf8;box-shadow:0 4px 0 #0003}
+#act{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));z-index:12;width:96px;height:96px;border-radius:50%;background:#e9e5dc;color:#889;font-family:"Huninn",sans-serif;font-size:19px;box-shadow:0 6px 0 #0003}
+#act.on{background:var(--amber);color:#2b1b00;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+#prompt{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(max(26px,env(safe-area-inset-bottom)) + 106px);z-index:12;background:#fffdf8;border-radius:14px;padding:7px 12px;font-size:14px;font-weight:700;max-width:60vw;box-shadow:0 4px 0 #0002}
+#phoneBtn{position:fixed;right:max(126px,calc(env(safe-area-inset-right) + 126px));bottom:max(36px,env(safe-area-inset-bottom));z-index:12;width:62px;height:62px;border-radius:50%;background:var(--teal);color:#fff;font-size:13px;font-weight:700;box-shadow:0 5px 0 #0003}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(26px,env(safe-area-inset-bottom)) + 150px);z-index:20;display:grid;gap:8px;width:min(440px,88vw);pointer-events:none}
+#toasts div{background:#0b3a42e6;color:#fff;border-radius:14px;padding:8px 12px;font-size:14px;text-align:center;animation:tin .3s ease-out;box-shadow:0 8px 24px #0004}
+#toasts div.bad{background:#b3261ef0}#toasts div.good{background:#0e7c80f0}#toasts div.warn{background:#a86400f0}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+#vign{position:fixed;inset:0;z-index:9;pointer-events:none;box-shadow:inset 0 0 120px 30px #ff2a1a;opacity:0;transition:opacity .6s}
+.game-hidden #hud,.game-hidden #tasks,.game-hidden #mini,.game-hidden #topbtn,.game-hidden #bag,.game-hidden #joy,.game-hidden #act,.game-hidden #prompt,.game-hidden #phoneBtn{display:none!important}
+@media(hover:hover) and (pointer:fine){#joy{display:none}}
+</style>
+<div id="hud"><div class="chip" id="stat"><span id="clock">08:00</span><span>分數 <b id="score">0</b></span><span>混亂度 <span class="chaos" id="chaos"></span></span></div></div>
+<div id="tasks"></div>
+<canvas id="mini" width="416" height="177"></canvas>
+<div id="topbtn"><button id="listBtn">病人一覽</button><button id="pauseBtn">暫停</button></div>
+<div id="bag"></div>
+<div id="joy"><div id="knob"></div></div>
+<button id="act">互動</button>
+<div id="prompt" hidden></div>
+<button id="phoneBtn" hidden>公務<br>手機</button>
+<div id="toasts"></div>
+<div id="vign"></div>
+
+<style>
+#pwrap{position:fixed;inset:0;z-index:30;background:#06181ccc;display:flex;align-items:flex-end;justify-content:center;padding:10px;touch-action:pan-y}
+@media(min-width:760px){#pwrap{align-items:center}}
+#panel{width:min(760px,100%);max-height:min(92vh,920px);overflow:auto;background:var(--card);border-radius:26px;padding:18px 18px 20px;box-shadow:0 20px 60px #0008;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
+#panel h2{font-size:26px}
+#panel .sub{font-size:14px;color:#5b6a6e;margin:4px 0 12px}
+.pt{display:flex;gap:12px;align-items:center;background:#eef7f5;border-radius:18px;padding:10px 12px;margin-bottom:12px}
+.pt .av{flex:none;width:52px;height:52px;border-radius:50%;background:linear-gradient(160deg,#ffe0c2,#f2b38c);display:grid;place-items:center;font-family:"Huninn";font-size:20px;color:#7a3e1d;box-shadow:inset 0 -4px 0 #0001}
+.pt b{font-size:17px}.pt small{display:block;color:#4d5d61;font-size:13px}
+.bubble{background:#fff3d6;border-radius:16px 16px 16px 4px;padding:10px 14px;margin:0 0 10px;font-size:15px;border:1px solid #f0d9a0}
+.see{background:#f4f1ea;border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:12px;border-left:5px solid var(--teal)}
+.q{font-weight:700;font-size:17px;margin:6px 0 10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;padding:12px 14px;border-radius:16px;background:#fff;border:2px solid var(--line);font-size:15.5px;line-height:1.45;min-height:48px;box-shadow:0 3px 0 #0000000d}
+.opt[aria-pressed=true]{border-color:var(--teal);background:#e3f4f1}
+.opt.ok{border-color:#1f9d55;background:#e5f6ec}.opt.no{border-color:var(--coral);background:#ffeceb}.opt.miss{border-color:#e7a400;background:#fff6dc}
+.opt:disabled{cursor:default}
+.opt .lock{display:block;font-size:12.5px;color:#a05a00;font-weight:700;margin-top:2px}
+.opt .fb{display:block;font-size:13.5px;margin-top:6px;color:#33464a}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{padding:12px 18px;border-radius:16px;background:var(--teal);color:#fff;font-weight:700;font-size:16px;min-height:48px;box-shadow:0 4px 0 #075256}
+.btn:disabled{opacity:.4}
+.btn.alt{background:#e8e4da;color:var(--ink);box-shadow:0 4px 0 #c9c3b5}
+.btn.warn{background:var(--coral);box-shadow:0 4px 0 #a8261c}
+.fbox{border-radius:16px;padding:12px 14px;margin-top:12px;font-size:15px}
+.fbox.ok{background:#e5f6ec}.fbox.no{background:#ffeceb}
+.tx{background:#f4f1ea;border-radius:16px;padding:10px 12px;min-height:60px;font-size:14.5px;display:grid;gap:6px;margin-bottom:10px}
+.tx p{margin:0}.tx p b{color:var(--teal)}
+.doc{display:flex;gap:10px;align-items:flex-start;background:#eaf2ff;border-radius:16px;padding:10px 12px;margin:10px 0;font-size:15px}
+.doc.mad{background:#ffe3e0}
+.doc i{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-weight:900;color:#2457a5}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+th{font-size:12.5px;color:#5b6a6e;font-weight:700}
+.scroll{overflow-x:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 12px;font-size:14px}
+.card h3{font-size:16px;margin-bottom:4px}
+.card.red{border-color:var(--coral)}
+.bar{height:9px;border-radius:9px;background:#e7e2d7;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;border-radius:9px}
+.grade{font-family:"Huninn";font-size:72px;line-height:1;color:var(--teal)}
+.story{display:grid;gap:8px;margin:12px 0}
+.story div{background:#fff;border-radius:16px;padding:10px 12px;border-left:6px solid var(--k);font-size:14.5px}
+.story b{display:block;font-size:15px}
+.low{color:#c0281c;font-weight:900}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;background:#eee;margin-left:4px}
+</style>
+<div id="pwrap" hidden><div id="panel" role="dialog" aria-modal="true"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script>
+{
+/* ======================= 工具 ======================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ======================= 教學資料 ======================= */
+const ITEMS={vs:'生命徵象監測器',o2:'氧氣設備',iv:'IV 輸液用物',glu:'血糖機',ecg:'12 導程心電圖機'};
+const TOOLS={shoe:'防滑鞋（移動 +25%）',phone:'公務手機（隨處報告）',cart:'行動工作車（背包 +1）'};
+const CHAT=['家屬剛剛說停車位很難找。','我午餐還沒吃，等一下再說。','隔壁床說冷氣有點冷。','這位病人人很好相處。','今天病房好多新病人。'];
+
+const CASES=[
+{key:'601',room:'601',name:'王建國',age:78,sex:'男',dx:'鬱血性心衰竭急性惡化',bg:'EF 30%、NYHA III；限水 1200 mL/天；Furosemide 依醫囑；O₂ 鼻導管 2 L/min',
+ onset:35,bell:30,poseBad:'tripod',vit:{n:[88,142,84,20,95,36.8],a:[118,178,96,30,86,36.9]},
+ msg:'家屬：「護理師！我爸爸喘到躺不下去，一直咳！」',
+ see:'王伯伯撐著床欄坐在床緣，肩膀聳起、說話一次只能講兩三個字；咳出粉紅色泡沫痰。床旁尿壺有約 200 mL 尿液，家屬說早餐吃了半碗粥，電視開得很大聲。',
+ cue:{q:'哪一個線索最需要你立刻處理？',o:['端坐呼吸、咳出粉紅色泡沫痰','尿壺內有 200 mL 尿液','早餐只吃了半碗粥','電視音量開得很大'],a:0,why:'端坐呼吸合併粉紅泡沫痰是急性肺水腫的典型表現，肺泡正在被液體淹沒，必須立即處理。'},
+ assess:{q:'接下來你要評估哪三項？（選 3）',o:[
+  {t:'測量生命徵象與 SpO₂',ok:1,need:'vs',f:'BP 178/96、HR 118、RR 30、SpO₂ 86%'},
+  {t:'聽診兩側肺音',ok:1,f:'兩側肺底到中葉都是濕囉音（crackles）'},
+  {t:'檢視輸入輸出量與體重變化',ok:1,f:'昨日攝入 2100 mL、輸出 800 mL，體重比入院時多 2 公斤'},
+  {t:'評估疼痛分數',ok:0,f:'疼痛不是此刻的主要問題，會延誤呼吸窘迫的處理'},
+  {t:'檢查足跟皮膚完整性',ok:0,f:'壓傷評估重要，但不是急性呼吸窘迫的優先項目'},
+  {t:'詢問今天有沒有排便',ok:0,f:'與目前急性問題無關'}]},
+ act:{q:'你的初步處置？（選 3）',o:[
+  {t:'協助端坐、雙腳下垂',ok:1,f:'減少靜脈回流、讓橫膈下降，改善呼吸'},
+  {t:'依醫囑調整氧氣並持續監測 SpO₂',ok:1,need:'o2',f:'改善低血氧，避免組織缺氧'},
+  {t:'暫停或減慢點滴輸注，保留管路',ok:1,f:'避免液體負荷更重，同時保留給藥途徑'},
+  {t:'讓病人平躺好好休息',ok:0,f:'平躺會增加靜脈回流，肺水腫會更嚴重'},
+  {t:'鼓勵多喝溫水稀釋痰液',ok:0,f:'限水病人大量喝水會加重液體負荷'},
+  {t:'先去準備下午的出院衛教單',ok:0,f:'急性惡化時離開病人，延誤處置'}]},
+ rep:['I：我是 6A 護理師，報告 601 王建國先生，78 歲，鬱血性心衰竭。','S：病人現在端坐呼吸、咳粉紅泡沫痰，SpO₂ 86%、RR 30、HR 118、BP 178/96。','B：EF 30%，昨天攝入 2100、輸出 800 mL，體重比入院多 2 公斤。','A：兩側肺底濕囉音，我評估是急性肺水腫。','R：已讓病人端坐並依醫囑給氧，請您馬上來看病人，是否需要給利尿劑與抽動脈血？'],
+ reply:'好，我馬上到。先維持端坐與給氧，我來開 Furosemide 與動脈血氧分析。',
+ learn:'端坐呼吸＋粉紅泡沫痰＝急性肺水腫：坐起、給氧、限液、立刻報告。',
+ out:{good:'王伯伯用藥後尿量增加，下午已能半坐臥睡覺，SpO₂ 回到 95%。',mid:'王伯伯的肺水腫控制住了，但因處理較慢，轉入加護病房觀察一晚。',bad:'王伯伯呼吸衰竭，緊急插管後轉入加護病房。',dead:'王伯伯發生心跳停止，經急救仍不幸過世。'}},
+{key:'606',room:'606',name:'李佳穎',age:34,sex:'女',dx:'右小腿蜂窩性組織炎',bg:'首次靜脈注射抗生素（依醫囑）；藥物過敏史：不詳',
+ onset:130,bell:12,poseBad:'sit',vit:{n:[80,118,72,16,99,36.9],a:[130,82,50,28,90,37.0]},
+ msg:'李小姐（聲音沙啞）：「護理師……我喉嚨好緊，全身好癢……」',
+ see:'抗生素開始滴注約 5 分鐘。李小姐坐起來抓著脖子，臉和頸部冒出一片片紅疹，聲音沙啞。右小腿紅腫範圍和早上差不多，手機還亮著，點滴架的輪子卡在床腳。',
+ cue:{q:'哪一個線索最需要你立刻處理？',o:['抗生素滴注 5 分鐘後臉頸紅疹、聲音沙啞','右小腿紅腫範圍和早上差不多','李小姐剛剛在滑手機','點滴架的輪子卡住了'],a:0,why:'用藥後數分鐘出現皮膚症狀合併上呼吸道症狀（聲音沙啞、喉嚨緊），高度懷疑過敏性休克，呼吸道可能很快阻塞。'},
+ assess:{q:'接下來你要評估哪三項？（選 3）',o:[
+  {t:'測量生命徵象與 SpO₂',ok:1,need:'vs',f:'BP 82/50、HR 130、RR 28、SpO₂ 90%'},
+  {t:'觀察呼吸道並聽診呼吸音',ok:1,f:'嘴唇腫脹、吸氣有喘鳴（stridor／wheezing）'},
+  {t:'檢查全身皮膚',ok:1,f:'全身散在性蕁麻疹，四肢潮紅'},
+  {t:'量測小腿圍評估蜂窩性組織炎',ok:0,f:'原本的問題可以晚點再評估，現在是生命威脅'},
+  {t:'詢問今天的飲食內容',ok:0,f:'可事後補問，不是此刻優先'},
+  {t:'評估睡眠品質',ok:0,f:'與急性過敏反應無關'}]},
+ act:{q:'你的初步處置？（選 3）',o:[
+  {t:'立即停止抗生素輸注，保留 IV 管路',ok:1,f:'移除過敏原，同時保留急救給藥途徑'},
+  {t:'依醫囑給氧，協助舒適臥位（低血壓平躺抬腿，呼吸困難可半坐臥）',ok:1,need:'o2',f:'改善低血氧並維持循環'},
+  {t:'呼叫支援，依過敏性休克流程準備 Epinephrine 0.5 mg IM（大腿外側）',ok:1,f:'Epinephrine 是過敏性休克的第一線藥物，依醫囑／流程給予'},
+  {t:'把點滴速度調慢就好',ok:0,f:'調慢仍持續輸入過敏原，必須立即停止'},
+  {t:'先給口服抗組織胺讓她吞下',ok:0,f:'抗組織胺不是第一線，且喉頭水腫時口服有嗆入風險'},
+  {t:'在紅疹處冰敷止癢',ok:0,f:'只處理皮膚症狀，忽略呼吸道與循環危機'}]},
+ rep:['I：我是 6A 護理師，報告 606 李佳穎小姐，34 歲，蜂窩性組織炎。','S：首次靜脈抗生素滴注 5 分鐘後出現全身蕁麻疹、聲音沙啞、喘鳴，BP 82/50、HR 130、SpO₂ 90%。','B：病人過敏史不詳，這是第一次使用此抗生素。','A：我評估是過敏性休克，呼吸道有阻塞風險。','R：已停藥、保留管路並給氧，請您立即到場，是否依流程給予 Epinephrine 0.5 mg IM，並準備輸液與急救車？'],
+ reply:'立刻給 Epinephrine 0.5 mg IM，我一分鐘內到，急救車推過來！',
+ learn:'用藥後皮膚＋呼吸道＋低血壓＝過敏性休克：停藥、留管路、Epinephrine IM。',
+ out:{good:'李小姐使用 Epinephrine 後喘鳴消失，抗生素已更換，病歷加註過敏紀錄。',mid:'李小姐呼吸道水腫較嚴重，轉入加護病房觀察 24 小時。',bad:'李小姐喉頭水腫嚴重，緊急插管後轉入加護病房。',dead:'李小姐發生心跳停止，經急救仍不幸過世。'}},
+{key:'er',room:'er',name:'黃志強',age:55,sex:'男',dx:'胸痛（救護車送入）',bg:'EMS 交班：胸悶 30 分鐘、冒冷汗；高血壓、吸菸 30 年',
+ onset:175,bell:0,poseBad:'sit',vit:{n:[92,150,92,20,96,36.7],a:[58,96,60,24,93,36.6]},
+ msg:'急診學姊：「6A 支援！救護車送胸痛病人進來，人手不夠，請你先接手評估！」',
+ see:'黃先生坐在擔架上，右手壓著胸口，說像大石頭壓著、痛到左手臂，額頭全是冷汗。他戴著婚戒，一直擔心車子停在路邊會被拖吊，救護車的擔架還沒收好。',
+ cue:{q:'哪一個線索最需要你立刻處理？',o:['胸口壓迫感延伸到左手臂並冒冷汗','病人戴著婚戒','病人擔心車子被拖吊','救護車擔架還沒收好'],a:0,why:'壓迫性胸痛放射至左臂合併冒冷汗，是急性冠心症的典型表現，時間就是心肌。'},
+ assess:{q:'接下來你要評估哪三項？（選 3）',o:[
+  {t:'到院 10 分鐘內完成 12 導程心電圖',ok:1,need:'ecg',f:'II、III、aVF 導程 ST 段上升：下壁 STEMI'},
+  {t:'測量生命徵象與 SpO₂',ok:1,f:'BP 148/90、HR 96、SpO₂ 95%（隨後 HR 下降到 58）'},
+  {t:'詢問疼痛開始時間、性質與用藥（含 PDE5 抑制劑）',ok:1,f:'30 分鐘前開始，壓迫感 8 分；昨晚服用 Sildenafil'},
+  {t:'測量身高體重算 BMI',ok:0,f:'不影響急性處置'},
+  {t:'評估營養狀態',ok:0,f:'不是急性胸痛的優先項目'},
+  {t:'安排腹部超音波',ok:0,f:'延誤心電圖與再灌流治療'}]},
+ act:{q:'你的初步處置？（選 3）',o:[
+  {t:'依醫囑給予 Aspirin 嚼服（確認無過敏、無活動性出血）',ok:1,f:'抑制血小板凝集，降低死亡率'},
+  {t:'建立 IV 管路並抽心肌酵素',ok:1,need:'iv',f:'備好給藥途徑與診斷資料'},
+  {t:'持續心電圖監測，急救車與電擊器備於床旁',ok:1,f:'STEMI 早期致命心律不整風險高'},
+  {t:'立刻給舌下硝化甘油',ok:0,f:'24 小時內用過 PDE5 抑制劑，且下壁梗塞可能合併右心室梗塞，可能引發嚴重低血壓，需醫師評估'},
+  {t:'讓病人自己走去照胸部 X 光',ok:0,f:'活動增加心肌耗氧，且途中可能發生致命心律不整'},
+  {t:'請病人先去掛號櫃檯補資料',ok:0,f:'延誤再灌流治療'}]},
+ rep:['I：我是支援急診的 6A 護理師，報告黃志強先生，55 歲，救護車送入胸痛。','S：壓迫性胸痛 8 分放射到左臂、冒冷汗，12 導程 II、III、aVF ST 上升，HR 由 96 降到 58。','B：高血壓、吸菸 30 年，昨晚服用 Sildenafil。','A：我評估是下壁 STEMI，可能合併心搏過緩。','R：請您立即評估並啟動 STEMI 流程通知心導管室，因服用 Sildenafil，硝化甘油是否先保留？'],
+ reply:'好，馬上啟動 STEMI，心導管室 30 分鐘內準備好。硝化甘油先不要給，做得好。',
+ learn:'胸痛 10 分鐘內 12 導程；用過 PDE5 抑制劑不可給硝化甘油。',
+ out:{good:'黃先生在 70 分鐘內完成心導管打通血管，左心室功能保留良好。',mid:'黃先生完成心導管，但延遲造成部分心肌受損，需長期心臟復健。',bad:'黃先生發生心因性休克，轉入加護病房使用升壓劑。',dead:'黃先生發生心室頻脈後心跳停止，經急救仍不幸過世。'}},
+{key:'603',room:'603',name:'陳志明',age:58,sex:'男',dx:'社區型肺炎、第 2 型糖尿病',bg:'住院第 2 天；靜脈抗生素依醫囑；Metformin 暫停',
+ onset:245,bell:35,poseBad:'lie',vit:{n:[96,124,72,20,95,38.0],a:[122,92,58,26,91,39.2]},
+ msg:'太太：「護理師，我先生怪怪的，叫他都不太理我……」',
+ see:'陳先生側躺著，叫他名字才勉強睜眼，問他在哪裡卻答「在公司」。痰液是淡黃色，他昨天才抱怨伙食太鹹，點滴還剩約 100 mL。皮膚摸起來燙燙的、四肢末端偏涼。',
+ cue:{q:'哪一個線索最需要你立刻處理？',o:['原本對答清楚，現在叫名字才睜眼、答非所問','痰液是淡黃色','昨天抱怨伙食太鹹','點滴剩 100 mL'],a:0,why:'急性意識改變是敏感但常被忽略的敗血症警訊，代表腦部灌流或代謝已受影響。'},
+ assess:{q:'接下來你要評估哪三項？（選 3）',o:[
+  {t:'測量生命徵象與 SpO₂',ok:1,need:'vs',f:'T 39.2°C、BP 92/58、HR 122、RR 26、SpO₂ 91%'},
+  {t:'用 qSOFA 快速篩檢',ok:1,f:'RR ≥22、意識改變、SBP ≤100：qSOFA 3 分'},
+  {t:'檢視近 6 小時尿量',ok:1,f:'6 小時尿量 90 mL（<0.5 mL/kg/hr），疑似急性腎損傷'},
+  {t:'測量腰圍',ok:0,f:'與急性病況無關'},
+  {t:'檢查指甲是否過長',ok:0,f:'不是優先項目'},
+  {t:'評估住院環境適應',ok:0,f:'此時應聚焦器官灌流'}]},
+ act:{q:'你的初步處置？（選 3）',o:[
+  {t:'依醫囑給氧並監測 SpO₂',ok:1,need:'o2',f:'改善組織氧合'},
+  {t:'確認 IV 管路通暢，依醫囑準備血液培養、乳酸與輸液',ok:1,f:'敗血症組合處置越早開始，死亡率越低'},
+  {t:'拉起床欄、側臥保持呼吸道，密切觀察意識',ok:1,f:'意識改變有吸入與跌倒風險'},
+  {t:'先給退燒藥壓下體溫再說',ok:0,f:'未經醫囑不可給藥，且只處理數字會掩蓋病情'},
+  {t:'請太太餵他喝水補充水分',ok:0,f:'意識改變時由口進食有嗆入風險'},
+  {t:'等下次常規巡房再測一次',ok:0,f:'敗血症每延遲 1 小時，死亡率上升'}]},
+ rep:['I：我是 6A 護理師，報告 603 陳志明先生，58 歲，社區型肺炎合併糖尿病。','S：病人意識改變、答非所問，T 39.2、BP 92/58、HR 122、RR 26、SpO₂ 91%。','B：住院第 2 天使用靜脈抗生素，近 6 小時尿量 90 mL。','A：qSOFA 3 分，我評估是敗血症，可能已有器官灌流不足。','R：已給氧並維持呼吸道，請您馬上來看病人，是否啟動敗血症處置：血液培養、乳酸與輸液？'],
+ reply:'qSOFA 3 分，馬上抽兩套血液培養和乳酸，輸液先開 30 mL/kg，我現在過去。',
+ learn:'意識改變＋呼吸快＋血壓低＝qSOFA，敗血症要在 1 小時內開始處置。',
+ out:{good:'陳先生在 1 小時內完成敗血症處置，隔天退燒、意識恢復清楚。',mid:'陳先生血壓需要升壓劑支持，轉入加護病房治療。',bad:'陳先生發生敗血性休克合併急性腎損傷，轉入加護病房洗腎。',dead:'陳先生多重器官衰竭，經急救仍不幸過世。'}},
+{key:'608',room:'608',kind:'or',name:'吳美玲',age:45,sex:'女',dx:'膽結石，預定腹腔鏡膽囊切除術',bg:'10:30 手術；午夜起禁食；對 Sulfa 類藥物過敏',
+ onset:285,bell:0,vit:{n:[82,124,78,16,99,36.6],a:[82,124,78,16,99,36.6]},
+ msg:'手術室來電：「608 吳美玲可以送了，請準備好送開刀房。」',
+ see:'吳小姐換好手術衣坐在床上，有點緊張，手上還戴著戒指，嘴裡有一副活動假牙。床頭放著同意書資料夾。',
+ check:{q:'送手術室前，哪四項是必須完成的確認？（選 4）',o:[
+  {t:'以兩種以上方式辨識病人（姓名＋病歷號）並核對手圈',ok:1,f:'避免開錯人，是手術安全第一步'},
+  {t:'確認手術同意書與麻醉同意書已簽署',ok:1,f:'法定必要文件'},
+  {t:'確認禁食時間並記錄',ok:1,f:'降低麻醉時吸入性肺炎風險'},
+  {t:'移除假牙、戒指等飾品，再次確認過敏史',ok:1,f:'假牙可能阻塞呼吸道，金屬飾品影響電燒安全'},
+  {t:'請病人先吃一點早餐避免低血糖',ok:0,f:'術前禁食，進食會增加吸入風險'},
+  {t:'把所有點滴都拔掉方便推床',ok:0,f:'術中需要靜脈管路給藥'},
+  {t:'等手術室打第二次電話再準備',ok:0,f:'延誤手術時程'}]},
+ rep:['I：我是 6A 護理師，送 608 吳美玲小姐，45 歲，預定腹腔鏡膽囊切除術。','S：病人意識清楚，BP 124/78、HR 82，生命徵象穩定。','B：膽結石合併反覆膽囊炎，對 Sulfa 類藥物過敏，自午夜起禁食。','A：同意書齊全、手圈已核對、假牙與飾品已移除，術前焦慮約 4 分。','R：請協助進行 Time-out，術後回病房時請通知我接病人。'],
+ reply:'收到，資料很完整。我們進行 Time-out，術後會通知你。',
+ learn:'術前交接：身分、同意書、禁食、移除假牙飾品、過敏史，一項都不能少。',
+ out:{good:'吳小姐準時進入手術室，手術順利，傍晚回到病房。',mid:'吳小姐手術延後 1 小時，等待補齊資料。',bad:'吳小姐因術前準備不完整，手術被迫改期。',dead:'吳小姐因術前準備不完整，手術被迫改期。'}},
+{key:'605',room:'605',name:'張秀蘭',age:82,sex:'女',dx:'泌尿道感染、心房顫動',bg:'口服抗凝血劑依醫囑；平日可自行進食與如廁',
+ onset:365,bell:30,poseBad:'lie',vit:{n:[78,146,82,18,97,36.6],a:[92,186,98,20,95,36.7]},
+ msg:'女兒：「護理師，我媽講話怪怪的，湯匙一直掉！」',
+ see:'張阿嬤半躺著，右邊嘴角往下垂，講話含糊不清，右手拿不住湯匙。她一直說想回家，尿袋是淡黃色，假牙放在床旁桌上。',
+ cue:{q:'哪一個線索最需要你立刻處理？',o:['講話含糊、右手拿不住湯匙、嘴角歪斜','一直說想回家','尿袋顏色淡黃','假牙放在桌上'],a:0,why:'突發單側無力與言語障礙是急性中風（BE-FAST）的警訊，時間就是大腦。'},
+ assess:{q:'接下來你要評估哪三項？（選 3）',o:[
+  {t:'BE-FAST 評估',ok:1,f:'右側臉部下垂、右上肢無力、言語不清'},
+  {t:'確認最後正常時間（LKW）',ok:1,f:'女兒說 10:20 吃早餐時還一切正常'},
+  {t:'測血糖排除低血糖',ok:1,need:'glu',f:'血糖 132 mg/dL，排除低血糖造成的類中風症狀'},
+  {t:'請阿嬤喝口水看會不會嗆',ok:0,f:'未經正式吞嚥篩檢前禁止由口進食'},
+  {t:'評估尿失禁型態',ok:0,f:'不是此刻優先'},
+  {t:'做跌倒風險量表',ok:0,f:'重要但應在中風流程啟動之後'}]},
+ act:{q:'你的初步處置？（選 3）',o:[
+  {t:'禁食（NPO），床頭抬高約 30 度',ok:1,f:'降低吸入性肺炎風險'},
+  {t:'依院內流程啟動腦中風小組（Stroke code）',ok:1,f:'爭取血栓溶解或取栓治療時間'},
+  {t:'監測生命徵象與 GCS，記錄症狀出現時間',ok:1,need:'vs',f:'提供團隊判斷治療適應症'},
+  {t:'先給一顆降血壓藥',ok:0,f:'未經醫囑不可給藥；急性缺血中風的血壓目標需醫師判斷'},
+  {t:'扶阿嬤下床走走看有沒有比較好',ok:0,f:'單側無力下床極易跌倒'},
+  {t:'讓阿嬤先睡一下再觀察',ok:0,f:'延誤黃金治療時間'}]},
+ rep:['I：我是 6A 護理師，報告 605 張秀蘭女士，82 歲，泌尿道感染合併心房顫動。','S：病人突發右側臉部下垂、右上肢無力、言語不清，BP 186/98。','B：口服抗凝血劑中，最後正常時間是 10:20，血糖 132。','A：BE-FAST 陽性，我評估是急性中風。','R：已禁食並抬高床頭，請您立即評估、啟動中風小組並安排緊急腦部電腦斷層，並確認抗凝血劑是否影響治療選擇。'],
+ reply:'好，啟動 Stroke code，馬上排 CT，抗凝血劑的最後服藥時間幫我查一下。',
+ learn:'BE-FAST＋LKW＋血糖：中風先禁食、啟動中風小組，記錄最後正常時間。',
+ out:{good:'張阿嬤在黃金時間內完成取栓，右手力氣恢復大半，可以開始復健。',mid:'張阿嬤錯過最佳治療時間，右側仍無力，轉入中風病房復健。',bad:'張阿嬤中風範圍擴大，意識變差，轉入加護病房。',dead:'張阿嬤發生大範圍腦梗塞，經急救仍不幸過世。'}},
+{key:'607',room:'hall',kind:'fall',name:'劉德福',age:84,sex:'男',dx:'攝護腺刮除術後第 2 天',bg:'夜間曾有譫妄；服用 Aspirin 與睡前安眠藥；留置導尿管',
+ onset:440,bell:20,poseBad:'floor',vit:{n:[84,138,80,18,97,36.7],a:[92,156,88,20,96,36.7]},
+ msg:'訪客：「護理師！走廊有一個爺爺坐在地上！」',
+ see:'劉爺爺坐在走廊東側的地上，一手扶著額頭，額頭腫了一個包，導尿管被拉扯、尿袋掉在地上。他抱怨病房冷氣太冷，一直想站起來。',
+ cue:{q:'哪一個線索最需要你優先注意？',o:['額頭腫起而且有服用 Aspirin，可能有顱內出血風險','爺爺的拖鞋掉了一隻','爺爺抱怨冷氣太冷','爺爺說想回家'],a:0,why:'抗血小板藥物＋頭部撞擊，即使當下清醒也可能延遲出現顱內出血。'},
+ assess:{q:'接下來你要評估哪三項？（選 3）',o:[
+  {t:'原地評估意識、瞳孔與 GCS，先不要移動',ok:1,f:'GCS 15、瞳孔等大有反應，額頭 2 公分腫塊'},
+  {t:'檢查頸部、四肢與髖部有無疼痛或變形',ok:1,f:'頸部不痛，雙髖無縮短外旋，四肢可自主活動'},
+  {t:'測量生命徵象',ok:1,need:'vs',f:'BP 156/88、HR 92、SpO₂ 96%'},
+  {t:'先問爺爺為什麼不按呼叫鈴',ok:0,f:'責備無助於評估，也會讓病人不敢求助'},
+  {t:'請爺爺自己站起來走兩步',ok:0,f:'未排除骨折與頭部外傷前不可讓病人站起'},
+  {t:'先清理地上的尿液',ok:0,f:'環境處理重要，但應在評估病人之後'}]},
+ act:{q:'你的初步處置？（選 3）',o:[
+  {t:'確認無骨折後，以多人協助或移位輔具讓爺爺回床',ok:1,f:'避免二次傷害與工作人員受傷'},
+  {t:'檢查並固定導尿管，依醫囑定時神經學評估',ok:1,f:'頭部外傷需持續觀察意識變化'},
+  {t:'啟動防跌措施（低床、床欄、呼叫鈴放手邊）並完成異常事件通報',ok:1,f:'預防再次跌倒，系統性改善'},
+  {t:'一個人用力把爺爺拉起來',ok:0,f:'可能造成骨折移位與護理人員受傷'},
+  {t:'再給一顆安眠藥讓他好好睡',ok:0,f:'未經醫囑，且鎮靜藥會增加跌倒並掩蓋意識變化'},
+  {t:'直接用約束帶綁在床上就好',ok:0,f:'約束必須符合規範與醫囑，且不是第一線措施'}]},
+ rep:['I：我是 6A 護理師，報告 607 劉德福先生，84 歲，攝護腺刮除術後第 2 天。','S：病人在走廊跌倒，額頭 2 公分腫塊，GCS 15、瞳孔等大，BP 156/88。','B：夜間有譫妄紀錄，服用 Aspirin 與安眠藥。','A：目前無骨折跡象，但有顱內出血風險。','R：已協助回床並啟動防跌措施，請您評估是否需要安排頭部電腦斷層與神經學監測頻率。'],
+ reply:'好，有吃 Aspirin 就排一個頭部 CT，神經學評估先每小時一次。',
+ learn:'跌倒先原地評估、不急著扶起；有抗凝或抗血小板藥要想到顱內出血。',
+ out:{good:'劉爺爺頭部電腦斷層正常，防跌措施完善，當晚沒有再跌倒。',mid:'劉爺爺電腦斷層有少量出血，轉神經外科觀察。',bad:'劉爺爺出現硬腦膜下出血，意識變差，緊急開刀。',dead:'劉爺爺顱內出血擴大，經急救仍不幸過世。'}},
+{key:'602',room:'602',name:'林秀琴',age:66,sex:'女',dx:'右側全髖關節置換術後第 1 天',bg:'Hemovac 引流；PCA 止痛；抗凝血劑依醫囑；糖尿病',
+ onset:490,bell:30,poseBad:'lie',vit:{n:[84,128,76,18,98,37.2],a:[124,88,52,24,95,36.4]},
+ msg:'林阿姨：「護理師……我頭好暈，覺得好冷……」',
+ see:'林阿姨臉色蒼白、手腳濕冷，有點躁動。Hemovac 引流球一小時內又滿了，裡面是鮮紅色血液約 250 mL，傷口敷料也滲出一大片。她說傷口痛 3 分，家屬帶來的花束放在窗台，早餐托盤還沒收。',
+ cue:{q:'哪一個線索最需要你立刻處理？',o:['Hemovac 一小時內鮮紅 250 mL','傷口疼痛 3 分','花束放在窗台','早餐托盤還沒收'],a:0,why:'術後短時間大量鮮紅引流，合併蒼白濕冷與躁動，是出血造成低血容性休克的警訊。'},
+ assess:{q:'接下來你要評估哪三項？（選 3）',o:[
+  {t:'測量生命徵象',ok:1,need:'vs',f:'BP 88/52、HR 124、RR 24、SpO₂ 95%'},
+  {t:'檢查傷口敷料與引流量',ok:1,f:'敷料滲血範圍擴大，引流 1 小時鮮紅 250 mL'},
+  {t:'評估意識、膚色與微血管回填',ok:1,f:'臉色蒼白、四肢濕冷、CRT 3 秒、躁動'},
+  {t:'評估腸蠕動音',ok:0,f:'術後腸蠕動重要，但不是休克的優先評估'},
+  {t:'測量髖關節活動角度',ok:0,f:'出血時移動患肢會加重出血與脫位風險'},
+  {t:'詢問飲食喜好',ok:0,f:'與急性出血無關'}]},
+ act:{q:'你的初步處置？（選 3）',o:[
+  {t:'加壓傷口敷料，維持髖關節外展、平躺保暖',ok:1,f:'減少出血、預防脫位與失溫'},
+  {t:'確認 IV 管路通暢，依醫囑準備輸液與備血',ok:1,need:'iv',f:'維持循環血量'},
+  {t:'下一劑抗凝血劑先暫緩，立即報告醫師確認',ok:1,f:'出血時繼續抗凝會惡化，需醫師決定'},
+  {t:'協助病人下床走動促進循環',ok:0,f:'低血壓下床會暈倒、跌倒並加重出血'},
+  {t:'把引流球負壓放掉讓它不要一直流',ok:0,f:'不可自行改變引流裝置，會掩蓋真正的出血量'},
+  {t:'給病人一杯熱飲提神',ok:0,f:'可能需要緊急手術止血，應先禁食'}]},
+ rep:['I：我是 6A 護理師，報告 602 林秀琴女士，66 歲，右側全髖關節置換術後第 1 天。','S：病人頭暈、蒼白濕冷，BP 88/52、HR 124，Hemovac 1 小時鮮紅 250 mL。','B：術後使用抗凝血劑與 PCA，有糖尿病。','A：我評估是術後出血合併低血容性休克。','R：已加壓傷口、保暖並暫緩抗凝血劑，請您立即來看病人，是否抽 CBC、備血並通知骨科？'],
+ reply:'好，馬上抽 CBC 和備血兩袋，抗凝血劑停掉，我通知主刀醫師。',
+ learn:'術後引流突然大量鮮紅＋心跳快血壓低＝出血性休克：加壓、輸液、暫停抗凝、立即報告。',
+ out:{good:'林阿姨輸血兩袋後血壓穩定，引流量逐漸減少，傍晚可以在床上吃飯。',mid:'林阿姨出血較多，需回手術室止血，術後轉加護病房觀察。',bad:'林阿姨失血性休克，緊急回手術室並轉入加護病房。',dead:'林阿姨失血過多導致心跳停止，經急救仍不幸過世。'}}
+];
+
+const ORDERS=[
+ {key:'M1',t:15,room:'602',drug:'Cefazolin 1 g IV q8h（術後預防性抗生素）',chart:'602 林秀琴｜病歷號 A1023456',band:'林秀琴｜A1023456｜過敏：無',info:'上一劑 00:00；手圈、床頭卡、醫囑一致。',
+  o:['三讀五對無誤，依醫囑給藥並記錄','術後不需要抗生素，不給','先等家屬來再給','改成口服比較方便'],a:0,why:'病人、藥名、劑量、途徑、時間都正確，依醫囑給藥並記錄。'},
+ {key:'M2',t:75,room:'601',drug:'Furosemide 40 mg IV st',chart:'601 王建國｜病歷號 A0988123',band:'王建國｜A0988123｜過敏：無',info:'今晨 K⁺ 2.9 mEq/L（↓）；正在使用 Digoxin。',
+  o:['直接給藥，利尿比較重要','K⁺ 2.9 偏低且使用 Digoxin，先通知醫師確認補鉀與給藥時機','劑量減半自己先給','改測一次血糖'],a:1,why:'利尿劑會再降低血鉀，低血鉀合併毛地黃容易引發致命心律不整，需先與醫師確認。'},
+ {key:'M3',t:215,room:'603',drug:'Augmentin（Amoxicillin/Clavulanate）1.2 g IV q8h',chart:'603 陳志明｜病歷號 A1100678',band:'陳志明｜A1100678｜紅色過敏手圈：Penicillin',info:'新開立的抗生素，第一劑。',
+  o:['姓名病歷號都對，直接給','病人對 Penicillin 過敏，Augmentin 含 Amoxicillin，不給藥並立即通知醫師更換','先打一半看看有沒有反應','給藥前先給抗組織胺就好'],a:1,why:'Amoxicillin 屬於 Penicillin 類，過敏病人使用可能引發過敏性休克。'},
+ {key:'M4',t:400,room:'602',drug:'Regular Insulin 依血糖 sliding scale SC（血糖 256 → 4 U）',chart:'602 林秀琴｜病歷號 A1023456',band:'林秀珍｜A1023465｜過敏：無',info:'剛測血糖 256 mg/dL。',
+  o:['血糖 256，依 scale 給 4 U','手圈姓名與病歷號和醫囑不符，停止給藥並重新確認病人身分','給 2 U 比較保險','請病人自己說名字就好'],a:1,why:'手圈是「林秀珍、A1023465」，和醫囑「林秀琴、A1023456」不同，必須停下來確認身分，避免給錯人。'}
+];
+
+const INTERRUPTS=[
+ {key:'I1',t:100,who:'家屬',pos:[-7,1.6],q:'「小姐不好意思，請問配膳室在哪裡？我想裝熱水。」',
+  o:['「沿著走廊往東走到底，北側那間就是配膳室，門上有標示，熱水小心燙。我要去處理病人，有需要請按鈴。」','「我很忙，你自己找。」','放下所有工作，親自帶他走過去','「去問清潔阿姨。」'],a:0,
+  why:'口頭清楚指路、提醒安全，並說明自己正在照護病人，兼顧服務與優先順序。'},
+ {key:'I2',t:330,who:'傳送人員',pos:[-25,1.8],q:'「我來推 601 王伯伯去照胸部 X 光。」',dyn:true},
+ {key:'I3',t:560,who:'家屬',pos:[-3,1.8],q:'「我爸爸的診斷書現在就要！你們到底要讓我等多久？」',
+  o:['「我理解您很急。我正在處理一位不穩定的病人，10 分鐘內回來協助您辦理，請先在護理站稍坐。」','「這不是我的工作。」','停下手邊急救，先幫他處理文件','假裝沒聽到直接走過去'],a:0,
+  why:'同理情緒、說明原因、給出明確時間，溫和設立界線。'}
+];
+
+const CPR=['確認反應與呼吸（10 秒內）','呼叫 Code Blue，推急救車與 AED','開始胸外按壓：每分鐘 100–120 下、深度 5–6 公分','連接 AED／監視器，依節律決定是否電擊','依醫囑給予 Epinephrine 1 mg IV，每 3–5 分鐘'];
+const CPRX=['先打電話通知家屬','先把護理紀錄寫完'];
+
+/* ======================= 場景 ======================= */
+const ROOMS=[
+ {id:'meet',n:'交班會議室',x0:-40,x1:-30,z0:-15,z1:-3,s:'N',c:0xd9c9ee},
+ {id:'601',n:'601',x0:-30,x1:-20,z0:-15,z1:-3,s:'N',c:0xf0dcc0,bed:1},
+ {id:'602',n:'602',x0:-20,x1:-10,z0:-15,z1:-3,s:'N',c:0xf0dcc0,bed:1},
+ {id:'603',n:'603',x0:-10,x1:0,z0:-15,z1:-3,s:'N',c:0xf0dcc0,bed:1},
+ {id:'prep',n:'準備室',x0:0,x1:10,z0:-15,z1:-3,s:'N',c:0xbfe3d0},
+ {id:'605',n:'605',x0:10,x1:20,z0:-15,z1:-3,s:'N',c:0xf0dcc0,bed:1},
+ {id:'606',n:'606',x0:20,x1:30,z0:-15,z1:-3,s:'N',c:0xf0dcc0,bed:1},
+ {id:'pantry',n:'配膳室',x0:30,x1:40,z0:-15,z1:-3,s:'N',c:0xf4d3ae},
+ {id:'er',n:'急診室',x0:-40,x1:-22,z0:3,z1:15,s:'S',c:0xf7c3bc,door:4},
+ {id:'607',n:'607',x0:-22,x1:-12,z0:3,z1:15,s:'S',c:0xf0dcc0,bed:1},
+ {id:'ns',n:'護理站',x0:-12,x1:4,z0:3,z1:15,s:'S',c:0xb7dfe3,open:1},
+ {id:'608',n:'608',x0:4,x1:14,z0:3,z1:15,s:'S',c:0xf0dcc0,bed:1},
+ {id:'or',n:'手術室',x0:14,x1:40,z0:3,z1:15,s:'S',c:0xb8e6cc,door:4}
+];
+const roomOf=id=>ROOMS.find(r=>r.id===id);
+const cx=r=>(r.x0+r.x1)/2;
+
+let R,scene,cam,clock3;
+const cols=[];const mcache={};
+const M=c=>mcache[c]||(mcache[c]=new THREE.MeshStandardMaterial({color:c,roughness:.82,metalness:0}));
+let BOX,SPH,CAP;
+function box(w,h,d,c,x,y,z,col,parent){const m=new THREE.Mesh(BOX,typeof c==='number'?M(c):c);m.scale.set(w,h,d);m.position.set(x,y,z);(parent||scene).add(m);if(col)cols.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});return m}
+function wall(x0,z0,x1,z1,c=0xe6dccb){const t=.3,h=2.4;if(z0===z1)box(Math.abs(x1-x0)+t,h,t,c,(x0+x1)/2,h/2,z0,1);else box(t,h,Math.abs(z1-z0)+t,c,x0,h/2,(z0+z1)/2,1)}
+function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
+function label(txt,bg='#0b3a42',fg='#fff',h=.62){const c=document.createElement('canvas'),x=c.getContext('2d'),S=64;x.font=`700 ${S*.62}px "Noto Sans TC",sans-serif`;const w=Math.ceil(x.measureText(txt).width)+S*.8;c.width=w;c.height=S;x.font=`700 ${S*.62}px "Noto Sans TC",sans-serif`;x.fillStyle=bg;rr(x,0,0,w,S,S/2);x.fill();x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,S/2+2);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(h*w/S,h,1);return s}
+
+function mkChar(o){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(CAP,M(o.body));body.scale.set(1,1,.9);body.position.y=.78;g.add(body);
+ if(o.coat){const c=new THREE.Mesh(CAP,M(o.coat));c.scale.set(1.08,.78,1);c.position.y=.92;g.add(c)}
+ const head=new THREE.Mesh(SPH,M(o.skin||0xf6cfae));head.scale.setScalar(.27);head.position.y=1.5;g.add(head);
+ const hair=new THREE.Mesh(SPH,M(o.hair||0x3b2a22));hair.scale.set(.285,.2,.285);hair.position.set(0,1.6,-.03);g.add(hair);
+ if(o.cap){const cp=box(.36,.1,.24,o.cap,0,1.78,0,0,g)}
+ for(const s of[-1,1]){const e=new THREE.Mesh(SPH,M(0x1b1b1b));e.scale.setScalar(.035);e.position.set(s*.09,1.53,.24);g.add(e)}
+ const sh=new THREE.Mesh(new THREE.CircleGeometry(.42,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.18}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
+ g.userData.body=body;scene.add(g);return g;
+}
+function mkPatient(skin,gown){
+ const g=new THREE.Group();
+ const torso=new THREE.Mesh(CAP,M(gown));torso.scale.set(1,.9,.85);g.add(torso);
+ const hm=new THREE.MeshStandardMaterial({color:skin,roughness:.8});const head=new THREE.Mesh(SPH,hm);head.scale.setScalar(.25);g.add(head);
+ const hair=new THREE.Mesh(SPH,M(0xbdb6ad));hair.scale.set(.26,.18,.26);g.add(hair);
+ const legs=box(.86,.24,1.15,0x8fc6c9,0,.86,.5,0,g);
+ g.userData={torso,head,hair,hm,skin:new THREE.Color(skin)};setPose(g,'lie');return g;
+}
+function setPose(g,p){const {torso,head,hair}=g.userData;g.userData.pose=p;
+ const P={lie:[[0,.9,-.3],Math.PI/2,[0,.94,-.95]],sit:[[0,1.2,-.6],.22,[0,1.72,-.5]],tripod:[[0,1.15,-.35],.62,[0,1.58,.0]],floor:[[0,.55,0],.35,[0,1.05,.15]]}[p];
+ torso.position.set(...P[0]);torso.rotation.x=P[1];head.position.set(...P[2]);hair.position.set(P[2][0],P[2][1]+.08,P[2][2]-.04);
+}
+function mkBed(parent){box(1.25,.5,2.35,0xe8e6e1,0,.38,0,0,parent);box(1.12,.16,2.2,0xffffff,0,.7,0,0,parent);box(.8,.12,.45,0xdde9f5,0,.82,-.8,0,parent);box(1.25,.9,.1,0xc8d4d6,0,.6,-1.2,0,parent);for(const s of[-1,1])box(.05,.22,1,0xb9c3c6,s*.63,.95,-.2,0,parent)}
+function mkMonitor(parent){const c=document.createElement('canvas');c.width=256;c.height=160;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ box(.1,1.25,.1,0x9aa6aa,0,.62,0,0,parent);box(.86,.6,.12,0x2a3236,0,1.5,0,0,parent);const p=new THREE.Mesh(new THREE.PlaneGeometry(.78,.5),new THREE.MeshBasicMaterial({map:t}));p.position.set(0,1.5,.065);parent.add(p);return {c,x:c.getContext('2d'),t,ph:0}}
+
+/* ======================= 狀態 ======================= */
+const SHIFT=660;
+const S={t:0,run:false,paused:false,phase:'title',score:0,chaos:0,bag:[],bagMax:3,tools:[],nick:'',diff:1,gps:null,toolIdx:0,log:{orders:{},inter:{}},flags:{},stats:{proactive:0}};
+const P={x:-35,z:0,yaw:0,camYaw:0,vx:0,vz:0};
+let player,doctor,orNurse,arrow;const beds={};const npcs={};const beacons=[];
+const doctorRoute=[[-33,1],[-25,1],[-25,-7,6],[-25,1],[-15,1],[-15,-7,6],[-15,1],[-5,1],[-5,-7,6],[-5,1],[-4,3.6,8],[15,1],[15,-7,6],[15,1],[25,1],[25,-7,6],[25,1],[9,1],[9,7,6],[9,1],[-17,1],[-17,7,6],[-17,1],[-31,1],[-31,8,6],[-31,1]];
+const D={i:0,wait:0,call:0};
+
+function bedPose(roomId){const r=roomOf(roomId);if(roomId==='er')return{x:-31,z:10.5,rot:Math.PI};if(roomId==='or')return{x:27,z:10,rot:Math.PI};return r.s==='N'?{x:cx(r),z:-10.5,rot:0}:{x:cx(r),z:10.5,rot:Math.PI}}
+
+function buildWorld(){
+ BOX=new THREE.BoxGeometry(1,1,1);SPH=new THREE.SphereGeometry(1,20,14);CAP=new THREE.CapsuleGeometry(.32,.62,6,14);
+ // 地板
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(84,34),M(0x8fa9ad));fl.rotation.x=-Math.PI/2;fl.position.y=-.01;scene.add(fl);
+ const cor=new THREE.Mesh(new THREE.PlaneGeometry(80,6),M(0xcfd8d0));cor.rotation.x=-Math.PI/2;cor.position.y=0;scene.add(cor);
+ // 地板導引線
+ const line=(x0,x1,z,c)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,.22),M(c));m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,.01,z);scene.add(m)};
+ line(-40,-4,1.9,0xff6b5f);line(-4,40,1.9,0x2fae7b);line(-40,40,-1.9,0x4a90c9);
+ for(const r of ROOMS){
+  const w=r.x1-r.x0,d=r.z1-r.z0;const f=new THREE.Mesh(new THREE.PlaneGeometry(w-.1,d-.1),M(r.c));f.rotation.x=-Math.PI/2;f.position.set(cx(r),.005,(r.z0+r.z1)/2);scene.add(f);
+  const back=r.s==='N'?r.z0:r.z1,front=r.s==='N'?r.z1:r.z0;
+  wall(r.x0,back,r.x1,back);wall(r.x0,r.z0,r.x0,r.z1);wall(r.x1,r.z0,r.x1,r.z1);
+  // 窗
+  box(Math.min(5,w*.5),.9,.06,0xbfe7f5,cx(r),1.5,back+(r.s==='N'?.17:-.17));
+  if(!r.open){const g=(r.door||3)/2;wall(r.x0,front,cx(r)-g,front);wall(cx(r)+g,front,r.x1,front);
+   const lamp=box(.7,.18,.34,new THREE.MeshStandardMaterial({color:0x7ee0a8,emissive:0x2fae7b,emissiveIntensity:.6}),cx(r),2.62,front);r.lamp=lamp;}
+  const lb=label(r.n,r.id==='er'?'#c62f24':r.id==='or'?'#167a52':'#0b3a42');lb.position.set(cx(r),3.25,front);scene.add(lb);
+ }
+ wall(-40,-3,-40,3);wall(40,-3,40,3);
+ // 護理站
+ box(12,1.1,.8,0x9fd0d3,-4,.55,5.2,1);box(.8,1.1,4,0x9fd0d3,-10,.55,7,1);
+ box(.9,.6,.1,0x23343a,-7,1.45,5.1);box(.7,.4,.05,new THREE.MeshBasicMaterial({color:0x6fe3ff}),-7,1.45,5.04);
+ box(.4,.18,.3,0xff9a3c,-1.5,1.2,5.1);
+ for(const x of[-8,-5,-2,1])box(.6,.5,.6,0x3d6f78,x,.25,8);
+ box(5,.8,1.6,0xe7d6b8,-35,.4,-9,1);for(const x of[-37,-35,-33])box(.5,.5,.5,0x8c7bb0,x,.25,-7.4);
+ // 準備室櫃
+ for(const x of[1.5,4,6.5])box(1.6,2,.6,0xbfe1cf,x,1,-14.4,1);box(4,.9,1,0xe8e6e1,5,.45,-8,1);
+ // 配膳室
+ box(3,1,.8,0xd8c3a5,35,.5,-14.3,1);box(.6,1.4,.6,0xc0c0c0,38,.7,-14.2,1);
+ // 走廊植栽與長椅
+ for(const x of[-38,-20,0,20,38]){box(.5,.5,.5,0xc4885a,x,.25,-2.5,1);const pl=new THREE.Mesh(SPH,M(0x4fa36c));pl.scale.setScalar(.45);pl.position.set(x,.85,-2.5);scene.add(pl)}
+ box(2.2,.45,.6,0x5a8fa0,-10,.22,2.6,1);box(2.2,.45,.6,0x5a8fa0,12,.22,2.6,1);
+ // 病床與病人
+ for(const r of ROOMS){if(!r.bed&&r.id!=='er')continue;const bp=bedPose(r.id);const g=new THREE.Group();g.position.set(bp.x,0,bp.z);g.rotation.y=bp.rot;scene.add(g);mkBed(g);
+  cols.push({x0:bp.x-.65,x1:bp.x+.65,z0:bp.z-1.2,z1:bp.z+1.2});
+  const mg=new THREE.Group();mg.position.set(-1.05,0,-.9);mg.rotation.y=.5;g.add(mg);const mon=mkMonitor(mg);
+  box(.06,2,.06,0xb0b8bb,.85,1,-.95,0,g);box(.22,.32,.08,0xeaf6ff,.85,1.75,-.95,0,g);
+  const pt=mkPatient([0xf2c7a6,0xe9b892,0xf6d3b8][Math.random()*3|0],r.id==='er'?0xe7eef2:0xa9c9e8);g.add(pt);
+  const c=CASES.find(k=>k.room===r.id)||CASES.find(k=>k.key===r.id);
+  if(r.id==='er'||r.id==='607')pt.visible=r.id==='607';
+  beds[r.id]={g,pt,mon,bp,c};
+ }
+ // 手術室
+ box(1.1,.9,2.3,0x9bb7c0,27,.45,10,1);const ol=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,.2,24),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff4c8,emissiveIntensity:.8}));ol.position.set(27,3,10);scene.add(ol);
+ box(1,1,.6,0x6d8b8f,31,.5,13,1);box(1,1.6,.6,0x55767a,23,.8,13.5,1);
+ orNurse=mkChar({body:0x3e9e83,skin:0xf1c9a5,cap:0x3e9e83,hair:0x222222});orNurse.position.set(24.5,0,7.5);orNurse.rotation.y=Math.PI;
+ const orl=label('刷手護理師','#167a52');orl.position.set(0,2.25,0);orNurse.add(orl);cols.push({x0:24,x1:25,z0:7,z1:8});
+ const orPt=mkPatient(0xf3cfb3,0xa9c9e8);orPt.position.set(27,0,10);orPt.rotation.y=Math.PI;orPt.position.y=.15;orPt.visible=false;scene.add(orPt);beds.orpt=orPt;
+ // 急診擔架車與救護車入口
+ box(4,2.2,.3,0xffffff,-38,1.1,14.7);const amb=label('救護車入口','#c62f24');amb.position.set(-38,2.9,14.3);scene.add(amb);
+ // 跌倒病人
+ const fp=mkChar({body:0xa9c9e8,hair:0xd8d2ca,skin:0xeec3a2});fp.position.set(33,0,1.2);fp.rotation.y=-Math.PI/2;fp.userData.body.position.y=.42;fp.userData.body.rotation.x=.35;fp.children[1].position.set(0,1.0,.2);fp.children[2].position.set(0,1.1,.17);fp.children[3].position.set(-.09,1.03,.44);fp.children[4].position.set(.09,1.03,.44);fp.visible=false;npcs.fall=fp;
+ // 玩家
+ player=mkChar({body:0x5fb3d9,skin:0xf6cfae,cap:0xffffff,hair:0x2b1d16});
+ const pl=label('你','#ffb020','#2b1b00',.5);pl.position.set(0,2.2,0);player.add(pl);
+ // 醫師
+ doctor=mkChar({body:0x2f4b5a,coat:0xfdfdfd,skin:0xe9bf9a,hair:0x1e1e1e});const dl=label('主治醫師','#2457a5');dl.position.set(0,2.3,0);doctor.add(dl);doctor.position.set(-33,0,1);
+ // 導航箭頭
+ arrow=new THREE.Mesh(new THREE.ConeGeometry(.28,.7,4),new THREE.MeshStandardMaterial({color:0xffb020,emissive:0xffb020,emissiveIntensity:.5}));arrow.rotation.order='YXZ';scene.add(arrow);
+ for(let i=0;i<10;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,7,20,1,true),new THREE.MeshBasicMaterial({color:0xffb020,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));b.position.y=3.5;b.visible=false;scene.add(b);beacons.push(b)}
+}
+function mkNpc(key,who,pos,col){const n=mkChar({body:col,skin:0xf0c8a6,hair:0x4a3326});n.position.set(pos[0],0,pos[1]);const l=label(who+'？','#7b3fb3');l.position.set(0,2.3,0);n.add(l);npcs[key]=n;return n}
+
+/* ======================= 生命徵象 ======================= */
+function sev(c){if(!c)return 0;if(c.st==='wait')return 0;if(c.st==='code')return 1.4;if(c.st==='dead')return 2;if(c.st==='done')return clamp((70-c.stab)/70,0,1)*.6;return clamp(.35+(70-c.stab)/80,0,1)}
+function vitals(c){const s=Math.min(1,sev(c)),n=c.vit.n,a=c.vit.a;return n.map((v,i)=>lerp(v,a[i],s))}
+function drawMon(b,dt){const m=b.mon,c=b.c,x=m.x;if(!c)return;const st=c.st;const v=vitals(c);const code=st==='code'||st==='dead';
+ x.fillStyle='#071417';x.fillRect(0,0,256,160);m.ph+=dt*v[0]/60;
+ x.strokeStyle=code?'#ff4b3e':'#3cf08a';x.lineWidth=3;x.beginPath();for(let i=0;i<150;i++){const ph=(m.ph*1-(150-i)/60)%1;let y=70;if(code)y=70+Math.sin(i*.9+m.ph*30)*14*(st==='code'?1:0);else{const p=(ph+1)%1;if(p<.04)y=70-34;else if(p<.07)y=70+14;else if(p>.25&&p<.33)y=70-8}i?x.lineTo(8+i,y):x.moveTo(8+i,y)}x.stroke();
+ const alarm=sev(c)>.45||code;x.font='700 34px sans-serif';x.fillStyle=code?'#ff4b3e':'#3cf08a';x.textAlign='right';x.fillText(code?'---':Math.round(v[0]),246,40);
+ x.font='700 22px sans-serif';x.fillStyle='#55d6ff';x.fillText(code?'--':Math.round(v[4])+'%',246,76);x.fillStyle='#fff';x.font='600 18px sans-serif';x.fillText(code?'--/--':Math.round(v[1])+'/'+Math.round(v[2]),246,104);x.fillStyle='#ffd34d';x.fillText('RR '+(code?'--':Math.round(v[3])),246,128);
+ x.textAlign='left';x.font='600 14px sans-serif';x.fillStyle='#8fb';x.fillText(c.room.toUpperCase()+' '+c.name,8,150);
+ if(alarm&&(performance.now()/300|0)%2){x.strokeStyle='#ff4b3e';x.lineWidth=8;x.strokeRect(4,4,248,152)}m.t.needsUpdate=true}
+
+/* ======================= 介面工具 ======================= */
+function toast(t,k=''){const d=document.createElement('div');d.className=k;d.textContent=t;$('toasts').prepend(d);setTimeout(()=>d.remove(),k==='bad'?4200:3200);while($('toasts').children.length>2)$('toasts').lastChild.remove()}
+let AC;function beep(f=880,d=.15,v=.08,type='sine'){try{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.stop(AC.currentTime+d+.02)}catch(e){}}
+function addScore(n){S.score=Math.max(0,S.score+n)}
+function addChaos(n){S.chaos=clamp(S.chaos+n,0,10)}
+function open(html,mount){S.paused=true;$('panel').innerHTML=html;$('pwrap').hidden=false;$('panel').scrollTop=0;mount&&mount($('panel'))}
+function close(){$('pwrap').hidden=true;S.paused=S.phase==='end';}
+function ptHead(c,extra=''){return `<div class="pt"><div class="av">${esc(c.name[0])}</div><div><b>${esc(c.room==='hall'?'607':c.room==='er'?'急診':c.room)}　${esc(c.name)}（${c.age} 歲 ${c.sex}）</b><small>${esc(c.dx)}｜${esc(c.bg)}</small>${extra}</div></div>`}
+function needName(k){return ITEMS[k]}
+function hasItem(k){return S.bag.includes(k)}
+
+/* ======================= 交班與用物 ======================= */
+function handover(first){
+ const rows=CASES.filter(c=>c.room!=='er').map(c=>`<tr><td><b>${c.key==='607'?'607':c.room}</b></td><td>${esc(c.name)} ${c.age}${c.sex}</td><td>${esc(c.dx)}</td><td>${esc(c.bg)}</td></tr>`).join('');
+ open(`<h2>${first?'08:00 上班交班':'本班病人交班單'}</h2><p class="sub">${first?'大夜班學姊：「這是今天你負責的病人。病房很滿，先挑一樣用物帶在身上，不夠再回準備室拿。」':'隨時可回會議室查看。'}</p>
+ <div class="scroll"><table><thead><tr><th>床</th><th>病人</th><th>診斷</th><th>病史與醫囑重點</th></tr></thead><tbody>${rows}</tbody></table></div>
+ ${first?`<p class="q">選一樣用物帶出發：</p><div class="opts" id="its">${Object.entries(ITEMS).map(([k,n])=>`<button class="opt" data-k="${k}">${esc(n)}</button>`).join('')}</div>`:''}
+ <div class="row"><button class="btn" id="hok" ${first?'disabled':''}>${first?'帶著用物出發':'關閉'}</button></div>`,p=>{
+  let pick=null;p.querySelectorAll('#its .opt').forEach(b=>b.onclick=()=>{pick=b.dataset.k;p.querySelectorAll('#its .opt').forEach(x=>x.setAttribute('aria-pressed',x===b));$('hok').disabled=false});
+  $('hok').onclick=()=>{if(first){S.bag=[pick];S.phase='shift';S.t=0;toast('白班開始！注意呼叫鈴、醫囑與突發事件','good');beep(660,.2)}close()}});
+}
+function prepRoom(){
+ const max=S.bagMax;
+ const draw=p=>{p.innerHTML=`<h2>準備室</h2><p class="sub">背包 ${S.bag.length}/${max}。點選用物放入或取出背包。</p><div class="opts">${Object.entries(ITEMS).map(([k,n])=>`<button class="opt" data-k="${k}" aria-pressed="${hasItem(k)}">${esc(n)}${hasItem(k)?'<span class="fb">已在背包，點一下放回</span>':''}</button>`).join('')}</div><div class="row"><button class="btn" id="pc">完成</button></div>`;
+  p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(hasItem(k))S.bag=S.bag.filter(x=>x!==k);else if(S.bag.length<max)S.bag.push(k);else{toast('背包滿了，先放回一樣','warn');return}draw(p)});$('pc').onclick=close};
+ open('',draw);
+}
+
+/* ======================= 病人照護流程 ======================= */
+function startCare(c){
+ if(c.st==='pre'||c.st==='bell'){if(c.st==='pre'){addScore(100);S.stats.proactive++;c.res.pro=true;toast('主動巡房發現異常！+100','good')}else if(c.belled>0&&S.t-c.bellAt>45){c.res.late=true}c.st='care';c.step='cue'}
+ if(c.kind==='or'){orCheck(c);return}
+ ({cue:cueStep,assess:c=>multi(c,'assess'),act:c=>multi(c,'act')})[c.step](c);
+}
+function cueStep(c){
+ const opts=shuf(c.cue.o.map((t,i)=>({t,ok:i===c.cue.a})));
+ open(`${ptHead(c)}<p class="bubble">${esc(c.msg)}</p><div class="see">${esc(c.see)}</div><p class="q">${esc(c.cue.q)}</p><div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o.t)}</button>`).join('')}</div><div id="fb"></div>`,p=>{
+  p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[b.dataset.i];p.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(opts[x.dataset.i].ok)x.classList.add('ok')});if(!o.ok)b.classList.add('no');
+   c.res.cue=o.ok;if(o.ok){addScore(100);c.stab=clamp(c.stab+5,0,100);addChaos(-.5)}else{addScore(-20);c.stab-=8;addChaos(1)}
+   $('fb').innerHTML=`<div class="fbox ${o.ok?'ok':'no'}"><b>${o.ok?'看見了！':'先等等。'}</b> ${esc(c.cue.why)}</div><div class="row"><button class="btn" id="nx">開始評估</button></div>`;
+   $('nx').onclick=()=>{c.step='assess';multi(c,'assess')}})});
+}
+function multi(c,key,isCheck){
+ const sec=isCheck?c.check:c[key];const need=isCheck?4:3;
+ const opts=shuf(sec.o.map(o=>({...o})));const sel=new Set();
+ const title={assess:'評估',act:'初步處置',check:'術前確認'}[isCheck?'check':key];
+ open(`${ptHead(c)}<h2>${title}</h2><p class="q">${esc(sec.q)}</p><div class="opts">${opts.map((o,i)=>{const lk=o.need&&!hasItem(o.need);return `<button class="opt" data-i="${i}" ${lk?'disabled':''}>${esc(o.t)}${lk?`<span class="lock">需要：${esc(needName(o.need))}（到準備室拿）</span>`:''}</button>`}).join('')}</div>
+ <div class="row"><button class="btn" id="ok" disabled>確認（0/${need}）</button>${opts.some(o=>o.need&&!hasItem(o.need))?'<button class="btn alt" id="leave">先去準備室拿用物</button>':''}</div><div id="fb"></div>`,p=>{
+  p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(sel.has(i))sel.delete(i);else if(sel.size<need)sel.add(i);b.setAttribute('aria-pressed',sel.has(i));$('ok').disabled=sel.size!==need;$('ok').textContent=`確認（${sel.size}/${need}）`});
+  const lv=$('leave');if(lv)lv.onclick=()=>{close();toast('病人還在等你！快去準備室再回來','warn')};
+  $('ok').onclick=()=>{let n=0;p.querySelectorAll('.opt').forEach(b=>{const i=+b.dataset.i,o=opts[i];b.disabled=true;const picked=sel.has(i);
+    if(picked&&o.ok){b.classList.add('ok');n++}else if(picked){b.classList.add('no')}else if(o.ok)b.classList.add('miss');
+    if(picked||o.ok)b.insertAdjacentHTML('beforeend',`<span class="fb">${picked&&o.ok?'✓ ':picked?'✗ ':'漏掉：'}${esc(o.f)}</span>`)});
+   const wrong=need-n;addScore(n*40-wrong*20);c.stab=clamp(c.stab+n*3-wrong*7,-5,100);addChaos(wrong?wrong*.6:-.6);
+   if(isCheck)c.res.as=n;else c.res[key==='assess'?'as':'ac']=n;
+   $('ok').remove();lv&&lv.remove();
+   const nxt=isCheck?'帶病人到手術室交班':key==='assess'?'進行處置':'去找醫師報告';
+   $('fb').innerHTML=`<div class="fbox ${wrong?'no':'ok'}">答對 ${n}/${need}。${wrong?'標示為黃色的是漏掉的重點。':'判斷精準！'}</div><div class="row"><button class="btn" id="nx">${nxt}</button></div>`;
+   $('nx').onclick=()=>{if(isCheck){c.st='transfer';c.repT=150;close();beds[c.room].pt.visible=false;toast('推床送往手術室（東側綠色區域），找刷手護理師交班','good');S.gps='c'+c.key;return}
+    if(key==='assess'){c.step='act';multi(c,'act')}else{c.st='report';c.repT=REPT();close();toast(`請找醫師或到護理站打電話，用 ISBAR 報告 ${c.name}`,'warn');S.gps='c'+c.key;
+     if(c.kind==='fall'){npcs.fall.visible=false;beds['607'].pt.visible=true}}}}});
+}
+function orCheck(c){multi(c,'check',true)}
+const REPT=()=>Math.round(80/S.diff);
+
+function isbar(c,who){
+ const parts=c.rep.map((t,i)=>({t,i}));const ch=shuf(CHAT).slice(0,2).map(t=>({t,i:-1}));const opts=shuf(parts.concat(ch));let idx=0,err=0;
+ const nm=who==='or'?'刷手護理師':who==='phone'?'主治醫師（電話）':'主治醫師';
+ const scold=['給我數據！你的評估呢？','先講你是誰、報告哪一床！','這跟病人有什麼關係？','你到底要我做什麼？順序不對。'];
+ open(`${ptHead(c)}<h2>ISBAR 報告給${nm}</h2><p class="sub">依 I → S → B → A → R 的順序點選句子，夾雜的閒話不要點。</p><div class="tx" id="tx"><p style="color:#889">（報告內容會出現在這裡）</p></div><div id="dr"></div><div class="opts">${opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.t.replace(/^[ISBAR]：/,''))}</button>`).join('')}</div><div id="fb"></div>`,p=>{
+  p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[b.dataset.k];
+   if(o.i===idx){b.disabled=true;b.classList.add('ok');if(idx===0)$('tx').innerHTML='';$('tx').insertAdjacentHTML('beforeend',`<p><b>${'ISBAR'[idx]}</b>　${esc(o.t.slice(2))}</p>`);idx++;$('dr').innerHTML='';
+    if(idx===5){p.querySelectorAll('.opt').forEach(x=>x.disabled=true);const pts=Math.max(30,150-err*30);addScore(pts);c.res.isbar=err===0;c.res.isErr=err;
+     if(c.repT<0)c.res.late=true;c.st='done';c.doneAt=S.t;addChaos(err?0:-1);
+     $('fb').innerHTML=`<div class="doc"><i>醫</i><div>${esc(c.reply)}</div></div><div class="fbox ok"><b>學習重點：</b>${esc(c.learn)}</div><div class="row"><button class="btn" id="nx">完成</button></div>`;
+     $('nx').onclick=()=>{close();if(c.kind==='or'){beds.orpt.visible=true}reward(c);if(S.gps==='c'+c.key)S.gps=null}}}
+   else{err++;addScore(-20);addChaos(.8);beep(220,.25,.08,'square');b.classList.add('no');setTimeout(()=>b.classList.remove('no'),500);$('dr').innerHTML=`<div class="doc mad"><i>醫</i><div>${esc(o.i<0?'這跟病人有什麼關係？講重點！':scold[Math.min(idx,3)])}</div></div>`}})});
+}
+function reward(c){
+ const perfect=c.res.cue!==false&&(c.res.as===(c.kind==='or'?4:3))&&(c.kind==='or'||c.res.ac===3)&&c.res.isbar;
+ if(!perfect||S.toolIdx>=3)return;const k=['shoe','phone','cart'][S.toolIdx++];S.tools.push(k);if(k==='cart')S.bagMax=4;toast('全對獎勵：獲得'+TOOLS[k],'good');beep(988,.12);setTimeout(()=>beep(1318,.18),130);
+}
+function cpr(c){
+ const opts=shuf(CPR.map((t,i)=>({t,i})).concat(CPRX.map(t=>({t,i:-1}))));let idx=0,err=0;
+ open(`${ptHead(c)}<h2 style="color:#c0281c">Code Blue！病人沒有反應</h2><p class="sub">依正確順序點選急救步驟。</p><div class="tx" id="tx"></div><div class="opts">${opts.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o.t)}</button>`).join('')}</div><div id="fb"></div>`,p=>{
+  p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[b.dataset.k];if(o.i===idx){b.disabled=true;b.classList.add('ok');$('tx').insertAdjacentHTML('beforeend',`<p><b>${idx+1}</b>　${esc(o.t)}</p>`);idx++;
+    if(idx===5){p.querySelectorAll('.opt').forEach(x=>x.disabled=true);const ok=err<=2;c.res.cpr=err;if(ok){c.st='rosc';c.stab=25;addScore(150-err*30)}else{c.st='dead'}
+     $('fb').innerHTML=`<div class="fbox ${ok?'ok':'no'}"><b>${ok?'恢復自發性循環（ROSC）':'急救未成功'}</b>　${ok?'病人轉入加護病房。':'步驟錯誤太多，延誤了關鍵時間。'}急救重點：高品質壓胸、盡早電擊、減少中斷。</div><div class="row"><button class="btn" id="nx">繼續</button></div>`;$('nx').onclick=close}}
+   else{err++;b.classList.add('no');beep(200,.2,.08,'square');setTimeout(()=>b.classList.remove('no'),500)}})});
+}
+
+/* ======================= 醫囑給藥 ======================= */
+function orderPanel(){
+ const av=ORDERS.filter(o=>o.st==='new'||o.st==='taken');
+ open(`<h2>護理站電腦｜醫囑系統</h2><p class="sub">接單後到病床邊執行給藥前核對（三讀五對）。</p>${av.length?av.map(o=>`<div class="card"><h3>${esc(o.room)}｜${esc(o.drug)}</h3><div>${esc(o.chart)}</div><div class="row"><button class="btn ${o.st==='taken'?'alt':''}" data-k="${o.key}" ${o.st==='taken'?'disabled':''}>${o.st==='taken'?'已備藥，請到床邊':'接單並備藥'}</button></div></div>`).join(''):'<p>目前沒有新醫囑。</p>'}<div class="row"><button class="btn alt" id="cl">關閉</button></div>`,p=>{
+  p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const o=ORDERS.find(x=>x.key===b.dataset.k);o.st='taken';toast(`已備好 ${o.drug.split('（')[0]}，到 ${o.room} 床邊核對`,'good');close();S.gps='o'+o.key});$('cl').onclick=close});
+}
+function medCheck(o){
+ const c=CASES.find(k=>k.room===o.room);const opts=shuf(o.o.map((t,i)=>({t,ok:i===o.a})));
+ open(`<h2>給藥前核對｜${esc(o.room)}</h2><div class="cards"><div class="card"><h3>醫囑</h3>${esc(o.drug)}<br><small>${esc(o.chart)}</small></div><div class="card"><h3>病人手圈</h3>${esc(o.band)}</div><div class="card"><h3>相關資料</h3>${esc(o.info)}</div></div><p class="q">你的決定？</p><div class="opts">${opts.map((x,i)=>`<button class="opt" data-i="${i}">${esc(x.t)}</button>`).join('')}</div><div id="fb"></div>`,p=>{
+  p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const x=opts[b.dataset.i];p.querySelectorAll('.opt').forEach(y=>{y.disabled=true;if(opts[y.dataset.i].ok)y.classList.add('ok')});if(!x.ok)b.classList.add('no');
+   o.st='done';o.ok=x.ok;o.late=S.t-o.appear>150;if(x.ok){addScore(o.late?80:120);addChaos(-.5)}else{addScore(-80);addChaos(1.5);if(c&&c.st!=='wait'&&c.st!=='dead')c.stab-=15}
+   $('fb').innerHTML=`<div class="fbox ${x.ok?'ok':'no'}"><b>${x.ok?'核對正確！':'給藥錯誤事件！'}</b> ${esc(o.why)}</div><div class="row"><button class="btn" id="nx">完成</button></div>`;$('nx').onclick=()=>{close();if(S.gps==='o'+o.key)S.gps=null}})});
+}
+
+/* ======================= 干擾事件 ======================= */
+function interPanel(it){
+ let o=it.o,a=it.a,why=it.why;
+ if(it.dyn){const c=CASES[0];const unstable=!(c.st==='done'&&c.stab>=55);
+  o=['「王伯伯剛剛呼吸窘迫，目前還不穩定，先暫緩檢查，我請醫師評估是否改床邊 X 光。」','「確認身分、氧氣與管路後，攜帶可攜式氧氣陪同送檢。」','「直接推走吧，我沒空。」','「你兩個小時後再來。」'];
+  a=unstable?0:1;why=unstable?'病人不穩定時離開病房檢查風險高，應暫緩並與醫師討論床邊檢查。':'病人已穩定，確認身分、氧氣與管路安全後即可送檢。'}
+ const opts=shuf(o.map((t,i)=>({t,ok:i===a})));
+ open(`<div class="pt"><div class="av" style="background:linear-gradient(160deg,#e6d3ff,#b892e6);color:#4b2580">${esc(it.who[0])}</div><div><b>${esc(it.who)}</b><small>突發干擾事件</small></div></div><p class="bubble">${esc(it.q)}</p><p class="q">你怎麼回應？</p><div class="opts">${opts.map((x,i)=>`<button class="opt" data-i="${i}">${esc(x.t)}</button>`).join('')}</div><div id="fb"></div>`,p=>{
+  p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const x=opts[b.dataset.i];p.querySelectorAll('.opt').forEach(y=>{y.disabled=true;if(opts[y.dataset.i].ok)y.classList.add('ok')});if(!x.ok)b.classList.add('no');
+   it.st='done';it.ok=x.ok;if(x.ok){addScore(60);addChaos(-1)}else{addScore(-40);addChaos(1.5);CASES.forEach(c=>{if(['pre','bell','care','report'].includes(c.st))c.stab-=6})}
+   $('fb').innerHTML=`<div class="fbox ${x.ok?'ok':'no'}">${esc(why)}</div><div class="row"><button class="btn" id="nx">繼續工作</button></div>`;$('nx').onclick=()=>{close();npcs[it.key].visible=false}})});
+}
+
+/* ======================= 報告管道 ======================= */
+function pendingReports(){return CASES.filter(c=>c.st==='report'&&c.kind!=='or')}
+function chooseReport(who){const l=pendingReports();if(!l.length){toast('目前沒有需要報告的病人');return}if(l.length===1){isbar(l[0],who);return}
+ open(`<h2>要報告哪一位？</h2><div class="opts">${l.map(c=>`<button class="opt" data-k="${c.key}">${esc(c.key==='607'?'607':c.room==='er'?'急診':c.room)} ${esc(c.name)}｜${esc(c.dx)}</button>`).join('')}</div>`,p=>p.querySelectorAll('.opt').forEach(b=>b.onclick=()=>isbar(CASES.find(c=>c.key===b.dataset.k),who)))}
+function phonePanel(){open(`<h2>護理站電話</h2><p class="sub">醫師現在位置：${esc(docWhere())}</p><div class="opts"><button class="opt" id="ph1">打電話 ISBAR 報告醫師</button><button class="opt" id="ph2">廣播請醫師回護理站</button></div><div class="row"><button class="btn alt" id="cl">關閉</button></div>`,p=>{$('ph1').onclick=()=>chooseReport('phone');$('ph2').onclick=()=>{D.call=25;close();toast('已廣播：「主治醫師請回 6A 護理站」','good')};$('cl').onclick=close})}
+function docWhere(){const x=doctor.position.x,z=doctor.position.z;const r=ROOMS.find(r=>x>=r.x0&&x<=r.x1&&z>=r.z0&&z<=r.z1);return r?r.n:'走廊'}
+
+/* ======================= 互動點 ======================= */
+const INTER=[];
+function addInter(x,z,r,lab,act,dyn){INTER.push({x,z,r,lab,act,dyn})}
+function setupInter(){
+ addInter(-35,-7,2.6,()=>S.phase==='handover'?'接收交班':S.phase==='shift'?(S.t>SHIFT-90?'下班交班（結算）':'查看交班單'):null,()=>S.phase==='shift'&&S.t>SHIFT-90?endShift():handover(S.phase==='handover'));
+ addInter(-7,4.2,2.2,()=>S.phase==='shift'?'醫囑系統'+(ORDERS.some(o=>o.st==='new')?'（新醫囑）':''):null,orderPanel);
+ addInter(-1.5,4.2,2,()=>S.phase==='shift'?'電話／廣播':null,phonePanel);
+ addInter(5,-7.6,2.4,()=>S.phase==='shift'?'準備室取用物':null,prepRoom);
+ for(const id of['601','602','603','605','606','607','608','er']){const bp=bedPose(id);const sx=bp.rot?-1.6:1.6;
+  addInter(bp.x+sx,bp.z,2.3,()=>bedLabel(id),()=>bedAct(id))}
+ addInter(33,1.2,2.2,()=>{const c=CASES.find(k=>k.kind==='fall');return['pre','bell','care'].includes(c.st)?'評估跌倒的爺爺':c.st==='code'?'開始 CPR':null},()=>{const c=CASES.find(k=>k.kind==='fall');c.st==='code'?cpr(c):startCare(c)});
+ addInter(24.5,8.3,2.2,()=>{const c=CASES.find(k=>k.kind==='or');return c.st==='transfer'?'手術室交班（ISBAR）':null},()=>isbar(CASES.find(k=>k.kind==='or'),'or'));
+ addInter(0,0,2.6,()=>S.phase==='shift'&&pendingReports().length?'向醫師 ISBAR 報告':null,()=>chooseReport('doc'),'doctor');
+ for(const it of INTERRUPTS)addInter(it.pos[0],it.pos[1],2.2,()=>it.st==='active'?'回應'+it.who:null,()=>interPanel(it));
+}
+function bedCase(id){return CASES.find(c=>c.room===id||(id==='607'&&c.key==='607'&&c.st==='done'))}
+function bedLabel(id){if(S.phase!=='shift')return null;const c=CASES.find(c=>c.room===id);const o=ORDERS.find(o=>o.room===id&&o.st==='taken');
+ if(c){if(c.st==='pre'||c.st==='bell')return c.kind==='or'?'術前準備':'評估病人';if(c.st==='care')return '繼續處置';if(c.st==='code')return '開始 CPR'}
+ if(o)return '給藥前核對';if(c&&c.st==='report')return '等待報告醫師中';if(id==='er'&&c&&c.st==='wait')return null;return '查看病人'}
+function bedAct(id){const c=CASES.find(c=>c.room===id);const o=ORDERS.find(o=>o.room===id&&o.st==='taken');
+ if(c&&['pre','bell','care'].includes(c.st))return startCare(c);if(c&&c.st==='code')return cpr(c);if(o)return medCheck(o);
+ if(c&&c.st==='report'){toast('已完成處置，請找醫師或打電話報告','warn');return}
+ const cc=c||CASES.find(k=>k.key===id);if(!cc)return;
+ open(`${ptHead(cc)}<div class="see">${esc(cc.st==='wait'?'病人目前狀況穩定，生命徵象在可接受範圍。巡房時多看一眼，就能早一步發現變化。':cc.st==='done'?'已處置並報告，病人持續觀察中。':cc.st==='rosc'?'病人急救後恢復循環，等待轉入加護病房。':cc.st==='dead'?'急救未成功。':'病人已離開病房。')}</div><div class="row"><button class="btn" id="cl">離開</button></div>`,p=>$('cl').onclick=close);}
+
+/* ======================= 遊戲主循環 ======================= */
+function resetCases(){for(const c of CASES){c.st='wait';c.stab=70;c.res={};c.step=null;c.belled=0;c.repT=0}for(const o of ORDERS){o.st='wait'}for(const it of INTERRUPTS)it.st='wait'}
+function trigger(){
+ for(const c of CASES){if(c.st==='wait'&&S.t>=c.onset){c.st=c.bell?'pre':'bell';c.onAt=S.t;if(!c.bell){c.belled=1;c.bellAt=S.t;alarm(c)}
+   if(c.room==='er'){beds.er.pt.visible=true;}if(c.kind==='fall'){beds['607'].pt.visible=false;npcs.fall.visible=true}
+   const b=beds[c.room];if(b&&c.poseBad)setPose(b.pt,c.poseBad)}
+  if(c.st==='pre'&&S.t>=c.onAt+c.bell/S.diff){c.st='bell';c.belled=1;c.bellAt=S.t;alarm(c)}}
+ for(const o of ORDERS)if(o.st==='wait'&&S.t>=o.t){o.st='new';o.appear=S.t;toast(`新醫囑：${o.room} ${o.drug.split('（')[0]}`,'warn');beep(740,.12)}
+ for(const it of INTERRUPTS){if(it.st==='wait'&&S.t>=it.t){it.st='active';it.at=S.t;const n=npcs[it.key]||mkNpc(it.key,it.who,it.pos,it.key==='I2'?0x7a8f99:0xd98b5f);n.visible=true;toast(`${it.who}在找你`,'warn')}
+  if(it.st==='active'&&S.t-it.at>60){it.st='done';it.ok=false;it.ign=true;addChaos(1);npcs[it.key].visible=false;toast(`你忽略了${it.who}，抱怨電話打到護理長那裡了`,'bad')}}
+}
+function alarm(c){const where=c.room==='er'?'急診室':c.kind==='fall'?'走廊東側':c.room;toast(`${where}：${c.msg}`,'bad');beep(880,.15);setTimeout(()=>beep(880,.15),220);setTimeout(()=>beep(880,.15),440)}
+function tickCases(dt){
+ const k=S.diff*(S.chaos>=7?1.3:1)*dt;
+ for(const c of CASES){
+  if(c.kind==='or'){if((c.st==='bell'||c.st==='care'||c.st==='transfer')){if(c.st!=='transfer'&&S.t-c.onAt>150&&!c.res.late){c.res.late=true;addChaos(1);toast('手術室催促：608 怎麼還沒送來？','bad')}}continue}
+  if(c.st==='pre')c.stab-=.22*k;else if(c.st==='bell')c.stab-=.32*k;else if(c.st==='care')c.stab-=.2*k;
+  else if(c.st==='report'){c.stab-=.08*k;c.repT-=dt*(S.chaos>=7?1.3:1);if(c.repT<=0){c.stab-=15;addChaos(1);c.repT=40;c.res.late=true;toast(`${c.name}一直沒有醫師來看，病況又惡化了！`,'bad')}}
+  else if(c.st==='done')c.stab=Math.min(90,c.stab+.25*dt);
+  if(['pre','bell','care','report'].includes(c.st)&&c.stab<=0){c.st='code';c.codeT=40;c.res.code=true;addChaos(2);toast(`Code Blue！${c.name}沒有呼吸心跳！`,'bad');for(let i=0;i<5;i++)setTimeout(()=>beep(1046,.12,.1,'square'),i*180);S.gps='c'+c.key}
+  if(c.st==='code'){c.codeT-=dt;if(c.codeT<=0){c.st='dead';c.res.cprLate=true;addChaos(2);toast(`${c.name}急救延誤，不幸過世。`,'bad')}}
+ }
+ S.chaos=Math.max(0,S.chaos-.012*dt*(S.tools.includes('phone')?1.5:1));
+}
+function tickDoctor(dt){
+ let tx,tz;if(D.call>0){D.call-=dt;tx=-4;tz=3.6}else{const w=doctorRoute[D.i];tx=w[0];tz=w[1]}
+ const dx=tx-doctor.position.x,dz=tz-doctor.position.z,d=Math.hypot(dx,dz);
+ const near=Math.hypot(P.x-doctor.position.x,P.z-doctor.position.z)<2.4&&pendingReports().length;
+ if(near){doctor.rotation.y=Math.atan2(P.x-doctor.position.x,P.z-doctor.position.z);return}
+ if(d>.1){const s=Math.min(d,2.1*dt);doctor.position.x+=dx/d*s;doctor.position.z+=dz/d*s;doctor.rotation.y=Math.atan2(dx,dz);doctor.userData.body.position.y=.78+Math.abs(Math.sin(S.t*9))*.05}
+ else if(D.call<=0){D.wait+=dt;const w=doctorRoute[D.i];if(D.wait>=(w[2]||0)){D.wait=0;D.i=(D.i+1)%doctorRoute.length}}
+}
+function collide(nx,nz){const r=.38;for(const b of cols){if(nx+r>b.x0&&nx-r<b.x1&&nz+r>b.z0&&nz-r<b.z1){const pushL=nx+r-b.x0,pushR=b.x1-(nx-r),pushU=nz+r-b.z0,pushD=b.z1-(nz-r);const m=Math.min(pushL,pushR,pushU,pushD);if(m===pushL)nx-=pushL;else if(m===pushR)nx+=pushR;else if(m===pushU)nz-=pushU;else nz+=pushD}}return[nx,nz]}
+
+const keys={};const joy={x:0,y:0};
+function move(dt){
+ let ix=joy.x,iy=joy.y;if(keys.KeyW||keys.ArrowUp)iy-=1;if(keys.KeyS||keys.ArrowDown)iy+=1;if(keys.KeyA)ix-=1;if(keys.KeyD)ix+=1;
+ if(keys.ArrowLeft)P.camYaw+=1.8*dt;if(keys.ArrowRight)P.camYaw-=1.8*dt;
+ const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
+ const sp=5.2*(S.tools.includes('shoe')?1.25:1);
+ const fx=-Math.sin(P.camYaw),fz=-Math.cos(P.camYaw),rx=-fz,rz=fx;
+ const vx=(fx*-iy+rx*ix)*sp,vz=(fz*-iy+rz*ix)*sp;
+ if(Math.abs(vx)+Math.abs(vz)>.05){const[nx,nz]=collide(P.x+vx*dt,P.z+vz*dt);P.x=clamp(nx,-39.5,39.5);P.z=clamp(nz,-14.6,14.6);const ty=Math.atan2(vx,vz);let dy=ty-P.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.yaw+=dy*Math.min(1,12*dt);player.userData.body.position.y=.78+Math.abs(Math.sin(performance.now()/90))*.06}
+ player.position.set(P.x,0,P.z);player.rotation.y=P.yaw;
+}
+function camUpdate(dt){const port=innerWidth<innerHeight,d=port?7.2:8.5,h=port?11.5:9.5;const tx=P.x+Math.sin(P.camYaw)*d,tz=P.z+Math.cos(P.camYaw)*d;cam.position.x+=(tx-cam.position.x)*Math.min(1,6*dt);cam.position.z+=(tz-cam.position.z)*Math.min(1,6*dt);cam.position.y=h;cam.lookAt(P.x,1,P.z)}
+
+/* 任務與標記 */
+function tasks(){
+ const L=[];
+ if(S.phase==='handover')L.push({id:'meet',t:'到交班會議室接班',k:'#ffb020',x:-35,z:-7,u:5});
+ for(const c of CASES){const bp=c.kind==='fall'?{x:33,z:1.2}:c.room==='or'?null:bedPose(c.room);const nm=(c.kind==='fall'?'走廊':c.room==='er'?'急診':c.room)+' '+c.name;
+  if(c.st==='bell'||c.st==='care')L.push({id:'c'+c.key,t:c.kind==='or'?`術前準備：${nm}`:`${c.st==='care'?'繼續處置':'呼叫鈴'}：${nm}`,k:'#ff5a4e',x:bp.x,z:bp.z,u:9-c.stab/20});
+  if(c.st==='code')L.push({id:'c'+c.key,t:`CODE BLUE：${nm}（${Math.ceil(c.codeT)} 秒）`,k:'#ff1e10',x:bp.x,z:bp.z,u:20});
+  if(c.st==='report')L.push({id:'c'+c.key,t:`ISBAR 報告：${c.name}（${Math.max(0,Math.ceil(c.repT))} 秒）`,k:'#ff8a1f',x:doctor.position.x,z:doctor.position.z,u:8});
+  if(c.st==='transfer')L.push({id:'c'+c.key,t:`送手術室交班：${c.name}`,k:'#ff8a1f',x:24.5,z:8.3,u:7})}
+ for(const o of ORDERS){if(o.st==='new')L.push({id:'o'+o.key,t:`新醫囑：${o.room}（到護理站電腦）`,k:'#e5b100',x:-7,z:4.2,u:3});if(o.st==='taken'){const bp=bedPose(o.room);L.push({id:'o'+o.key,t:`給藥核對：${o.room}`,k:'#e5b100',x:bp.x+(bp.rot?-1.6:1.6),z:bp.z,u:3.5})}}
+ for(const it of INTERRUPTS)if(it.st==='active')L.push({id:'i'+it.key,t:`${it.who}在找你`,k:'#9a5bd6',x:it.pos[0],z:it.pos[1],u:2});
+ if(S.phase==='shift'&&S.t>SHIFT-60)L.push({id:'end',t:'下班前回會議室：準備交班',k:'#0e7c80',x:-35,z:-7,u:1});
+ return L.sort((a,b)=>b.u-a.u);
+}
+let lastTaskHtml='';
+function hud(){
+ const mm=Math.floor(S.t/SHIFT*480);const h=8+Math.floor(mm/60),m=mm%60;$('clock').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+ $('score').textContent=Math.round(S.score);
+ $('chaos').innerHTML=Array.from({length:10},(_,i)=>`<i class="${i<S.chaos?(S.chaos>=7?'hot':'on'):''}"></i>`).join('');
+ $('bag').innerHTML=S.bag.map(k=>`<span>${esc(ITEMS[k])}</span>`).join('')+S.tools.map(k=>`<span class="tool">${esc(TOOLS[k].split('（')[0])}</span>`).join('');
+ $('vign').style.opacity=S.chaos>=5?(.25+(S.chaos-5)*.08+(S.chaos>=7?Math.sin(performance.now()/200)*.08:0)):0;
+ $('phoneBtn').hidden=!(S.tools.includes('phone')&&S.phase==='shift');
+ const L=tasks();if(S.gps&&!L.find(t=>t.id===S.gps))S.gps=null;
+ const html=L.slice(0,4).map(t=>`<button data-id="${t.id}" style="--k:${t.k}" aria-pressed="${(S.gps||L[0].id)===t.id}"><span>${esc(t.t)}</span><em>${Math.round(Math.hypot(t.x-P.x,t.z-P.z))}m</em></button>`).join('');
+ if(html!==lastTaskHtml){$('tasks').innerHTML=html;lastTaskHtml=html}
+ return L;
+}
+function markers(L){
+ let i=0;for(const t of L.slice(0,10)){const b=beacons[i++];b.visible=true;b.position.x=t.x;b.position.z=t.z;b.material.color.set(t.k);b.material.opacity=.22+Math.sin(performance.now()/250+i)*.08}
+ for(;i<beacons.length;i++)beacons[i].visible=false;
+ const tgt=L.find(t=>t.id===S.gps)||L[0];
+ if(tgt&&Math.hypot(tgt.x-P.x,tgt.z-P.z)>2.5){arrow.visible=true;const a=Math.atan2(tgt.x-P.x,tgt.z-P.z);arrow.position.set(P.x+Math.sin(a)*1.1,2.7+Math.sin(performance.now()/200)*.08,P.z+Math.cos(a)*1.1);arrow.rotation.set(Math.PI/2,a,0);arrow.material.color.set(tgt.k);arrow.material.emissive.set(tgt.k)}else arrow.visible=false;
+ for(const r of ROOMS){if(!r.lamp)continue;const c=CASES.find(c=>c.room===r.id);let col=0x2fae7b,blink=false;if(c){if(c.st==='bell'||c.st==='care'){col=0xff3b2f;blink=true}else if(c.st==='code'){col=0xff1e10;blink=true}else if(c.st==='report')col=0xff9a1f}
+  if(r.id==='or'&&CASES.find(k=>k.kind==='or').st==='transfer'){col=0xff9a1f}
+  const on=!blink||(performance.now()/250|0)%2;r.lamp.material.emissive.setHex(on?col:0x222222);r.lamp.material.color.setHex(col)}
+ return tgt;
+}
+function minimap(L){const cv=$('mini'),x=cv.getContext('2d'),W=cv.width,H=cv.height;const sx=W/84,sz=H/34;const X=v=>(v+42)*sx,Z=v=>(v+17)*sz;
+ x.clearRect(0,0,W,H);for(const r of ROOMS){x.fillStyle=r.id==='er'?'#f3b3ad':r.id==='or'?'#9fd8bd':r.id==='ns'?'#9fd0d3':'#e9e4d8';x.fillRect(X(r.x0)+1,Z(r.z0)+1,(r.x1-r.x0)*sx-2,(r.z1-r.z0)*sz-2);x.fillStyle='#0b3a42';x.font='700 15px sans-serif';x.textAlign='center';x.fillText(r.n.length>3?r.n.slice(0,2):r.n,X(cx(r)),Z((r.z0+r.z1)/2)+5)}
+ x.fillStyle='#f6f4ee';x.fillRect(X(-40),Z(-3),80*sx,6*sz);
+ const tp=performance.now()/300;for(const t of L){x.fillStyle=t.k;x.beginPath();x.arc(X(t.x),Z(t.z),5+Math.sin(tp)*1.5,0,7);x.fill()}
+ x.fillStyle='#2457a5';x.beginPath();x.arc(X(doctor.position.x),Z(doctor.position.z),5,0,7);x.fill();x.fillStyle='#fff';x.font='700 10px sans-serif';x.fillText('醫',X(doctor.position.x),Z(doctor.position.z)+3.5);
+ x.save();x.translate(X(P.x),Z(P.z));x.rotate(-P.yaw+Math.PI);x.fillStyle='#ffb020';x.strokeStyle='#2b1b00';x.lineWidth=2;x.beginPath();x.moveTo(0,-9);x.lineTo(6,7);x.lineTo(0,3);x.lineTo(-6,7);x.closePath();x.fill();x.stroke();x.restore()}
+
+let curInter=null;
+function interCheck(){
+ if(S.phase==='title'||S.phase==='end'){curInter=null;return}
+ let best=null,bd=1e9;for(const it of INTER){let x=it.x,z=it.z;if(it.dyn==='doctor'){x=doctor.position.x;z=doctor.position.z}const d=Math.hypot(P.x-x,P.z-z);if(d<it.r&&d<bd){const l=it.lab();if(l){best={it,l};bd=d}}}
+ curInter=best;$('act').classList.toggle('on',!!best);$('prompt').hidden=!best;if(best)$('prompt').textContent=best.l;
+}
+function doInter(){if(!curInter||S.paused)return;if(AC&&AC.state==='suspended')AC.resume();curInter.it.act()}
+
+let last=performance.now(),acc=0,monT=0;
+function loop(now){
+ requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;
+ if(S.phase==='shift'&&!S.paused){S.t+=dt;trigger();tickCases(dt);if(S.t>=SHIFT)endShift()}
+ if(!S.paused&&S.phase!=='title'){move(dt);tickDoctor(S.phase==='shift'?dt:0)}
+ camUpdate(dt);
+ acc+=dt;let L=[];if(acc>.15){acc=0;if(S.phase!=='title'){L=hud();markers(L);minimap(L);interCheck()}}else if(S.phase!=='title'){markers(tasks())}
+ monT+=dt;if(monT>.12){for(const id in beds){const b=beds[id];if(!b.mon)continue;if(Math.hypot(b.bp.x-P.x,b.bp.z-P.z)<16)drawMon(b,monT)}monT=0}
+ // 病人呼吸與膚色
+ for(const id in beds){const b=beds[id];if(!b.pt||!b.c||!b.pt.userData)continue;const c=b.c,v=vitals(c);const tor=b.pt.userData.torso;if(!tor)continue;const br=c.st==='code'||c.st==='dead'?0:Math.sin(now/1000*v[3]/60*6.28)*.035;tor.scale.set(1+br,.9,.85+br);
+  const s=Math.min(1,sev(c));b.pt.userData.hm.color.copy(b.pt.userData.skin).lerp(new THREE.Color(c.key==='606'?0xf08a8a:0xb9c3d6),s*.8);
+  if(c.st==='done'&&b.pt.userData.pose!=='lie'&&c.kind!=='fall')setPose(b.pt,c.key==='601'?'sit':'lie')}
+ R.render(scene,cam);
+}
+
+/* ======================= 結算 ======================= */
+function codeOf(c){if(c.st==='dead')return 5;if(c.st==='rosc')return 4;if(c.st==='wait')return -1;if(['pre','bell'].includes(c.st))return 3;if(['care','report','transfer','code'].includes(c.st))return 2;return c.res.late?1:0}
+const CODE=['及時','延誤','未完成','沒巡到','惡化到 CPR','急救延誤／死亡'];
+function endShift(){
+ S.phase='end';S.paused=true;
+ const maxS=CASES.length*560+ORDERS.length*120+INTERRUPTS.length*60;const pct=S.score/maxS;const grade=pct>=.75?'S':pct>=.6?'A':pct>=.45?'B':'C';
+ const story=CASES.map(c=>{const code=codeOf(c);let k='good',col='#1f9d55';if(code===5){k='dead';col='#c0281c'}else if(code===4||code===3||code===2||c.stab<30){k='bad';col='#e0521f'}else if(code===1||c.stab<55){k='mid';col='#e5a400'}
+  if(c.kind==='or'){k=code===0?'good':code===1?'mid':'bad';col=k==='good'?'#1f9d55':k==='mid'?'#e5a400':'#e0521f'}
+  if(code<0)col='#b9b3a6';
+  return `<div style="--k:${col}"><b>${esc(c.kind==='fall'?'607':c.room==='er'?'急診':c.room)} ${esc(c.name)}<span class="pill">${CODE[code]||'未發生'}</span></b>${code<0?'本班提早結算，病況尚未發生變化。':esc(c.out[k])}<br><small style="color:#5b6a6e">${esc(c.learn)}</small></div>`}).join('');
+ const med=ORDERS.map(o=>`<tr><td>${esc(o.room)}</td><td>${esc(o.drug.split('（')[0])}</td><td>${o.st!=='done'?'<span class="low">未執行</span>':o.ok?'正確':'<span class="low">錯誤</span>'}</td></tr>`).join('');
+ const run={ts:Date.now(),score:Math.round(S.score),grade,diff:S.diff,chaos:+S.chaos.toFixed(1),pro:S.stats.proactive,tools:S.tools.length,
+  cases:Object.fromEntries(CASES.map(c=>[c.key,[codeOf(c),c.res.cue?1:0,c.res.as||0,c.res.ac||0,c.res.isbar?1:0]])),
+  orders:Object.fromEntries(ORDERS.map(o=>[o.key,o.st==='done'&&o.ok?1:0])),inter:Object.fromEntries(INTERRUPTS.map(i=>[i.key,i.ok?1:0]))};
+ open(`<div style="display:flex;gap:16px;align-items:center"><div class="grade">${grade}</div><div><h2>16:00 下班交班</h2><p class="sub" style="margin:4px 0 0">${esc(S.nick)}｜分數 ${Math.round(S.score)}｜主動發現 ${S.stats.proactive} 次｜混亂度 ${S.chaos.toFixed(1)}</p></div></div>
+ <h3 style="margin-top:14px">今天，病人們的結局</h3><div class="story">${story}</div>
+ <h3>給藥核對</h3><div class="scroll"><table><thead><tr><th>床</th><th>藥物</th><th>結果</th></tr></thead><tbody>${med}</tbody></table></div>
+ <p id="up" class="sub" style="margin-top:12px">成績上傳中…</p>
+ <div class="row"><button class="btn" id="again">再值一次班</button></div>`,p=>{$('again').onclick=()=>location.reload()});
+ upload(run);
+}
+
+/* ======================= 教師後台（Artifact 資料庫） ======================= */
+let DB=null,USER=null;
+async function caps(){try{if(!window.claude||!window.claude.use)return;DB=await window.claude.use('db');USER=await window.claude.use('user');if(USER&&await USER.canEdit())$('teachBtn').hidden=false}catch(e){}}
+async function upload(run){try{window.shhGate&&window.shhGate.result({分數:run.score,等級:run.grade})}catch(e){}const el=()=>$('up');try{if(!DB||!USER){el()&&(el().textContent='未登入 claude.ai 或沒有上傳權限：成績只顯示在這個畫面，請截圖給老師。');return}
+ const id=await USER.id();const ref=DB.doc('scores/'+id);const snap=await ref.get();const d=snap.exists?{...snap.data()}:{};
+ const runs=[...(d.runs||[]),run].slice(-40);await ref.set({nick:S.nick,runs,best:Math.max(run.score,d.best||0),last:run.ts});el()&&(el().textContent='成績已上傳到教師後台。')}catch(e){el()&&(el().textContent='上傳失敗（可能沒有 Contributor 權限）：請截圖給老師。')}}
+async function teacher(){
+ open('<h2>教師後台</h2><p class="sub">讀取中…</p>');
+ try{const qs=await DB.collection('scores').get();const docs=qs.docs.map(d=>({id:d.id,...d.data()}));
+  const agg={};for(const c of CASES)agg[c.key]={n:0,cue:0,as:0,ac:0,is:0,ok:0};const ordA={};ORDERS.forEach(o=>ordA[o.key]={n:0,ok:0});
+  for(const d of docs)for(const r of d.runs||[]){for(const k in r.cases){const a=agg[k];if(!a)continue;const v=r.cases[k];if(v[0]<0)continue;a.n++;a.cue+=v[1];a.as+=v[2];a.ac+=v[3];a.is+=v[4];a.ok+=v[0]===0?1:0}for(const k in (r.orders||{})){if(ordA[k]){ordA[k].n++;ordA[k].ok+=r.orders[k]}}}
+  const pc=(a,b)=>b?Math.round(a/b*100):0;const cell=v=>`<td class="${v<60?'low':''}">${v}%</td>`;
+  const rows=docs.map(d=>{const rs=d.runs||[];const lr=rs[rs.length-1]||{};return `<tr><td>${esc(d.nick||'（未命名）')}</td><td>${rs.length}</td><td>${esc(d.best||0)}</td><td>${esc(lr.grade||'-')}</td><td>${rs.slice(-12).map(r=>`<span title="${esc(r.score)}" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px;background:${r.grade==='S'?'#1f9d55':r.grade==='A'?'#0e7c80':r.grade==='B'?'#e5a400':'#e0521f'}"></span>`).join('')}</td><td><button class="btn alt" style="min-height:36px;padding:6px 10px" data-del="${esc(d.id)}">刪除</button></td></tr>`}).join('');
+  const st=CASES.map(c=>{const a=agg[c.key];const asMax=c.kind==='or'?4:3;return `<tr><td>${esc(c.kind==='fall'?'607 跌倒':c.room==='er'?'急診胸痛':c.room)}</td><td>${a.n}</td>${cell(pc(a.cue,a.n))}${cell(pc(a.as,a.n*asMax))}${cell(c.kind==='or'?100:pc(a.ac,a.n*3))}${cell(pc(a.is,a.n))}${cell(pc(a.ok,a.n))}</tr>`}).join('');
+  const csv=['暱稱,場次,最佳分,時間,分數,等級,難度,混亂度,'+CASES.map(c=>c.key+'結果,'+c.key+'線索,'+c.key+'評估,'+c.key+'處置,'+c.key+'ISBAR').join(',')+','+ORDERS.map(o=>o.key).join(',')];
+  for(const d of docs)for(const r of d.runs||[])csv.push([`"${String(d.nick||'').replace(/"/g,'""')}"`,(d.runs||[]).length,d.best,new Date(r.ts).toLocaleString('zh-TW'),r.score,r.grade,r.diff,r.chaos,...CASES.map(c=>(r.cases[c.key]||[]).join(',')),...ORDERS.map(o=>(r.orders||{})[o.key]??'')].join(','));
+  $('panel').innerHTML=`<h2>教師後台</h2><p class="sub">共 ${docs.length} 位學員。低於 60% 以紅字標示。結果碼：0 及時、1 延誤、2 未完成、3 沒巡到、4 CPR、5 急救延誤／死亡。</p>
+  <h3>學員總覽</h3><div class="scroll"><table><thead><tr><th>暱稱</th><th>場次</th><th>最佳</th><th>最近等級</th><th>最近 12 場</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="6">尚無成績</td></tr>'}</tbody></table></div>
+  <h3 style="margin-top:14px">站別分析</h3><div class="scroll"><table><thead><tr><th>站別</th><th>次數</th><th>線索</th><th>評估</th><th>處置</th><th>ISBAR</th><th>及時率</th></tr></thead><tbody>${st}</tbody></table></div>
+  <h3 style="margin-top:14px">給藥核對正確率</h3><p>${ORDERS.map(o=>`${esc(o.room)} ${esc(o.drug.split(' ')[0])}：<b class="${pc(ordA[o.key].ok,ordA[o.key].n)<60?'low':''}">${pc(ordA[o.key].ok,ordA[o.key].n)}%</b>`).join('　')}</p>
+  <div class="row"><button class="btn" id="csv">複製 CSV（貼到 Excel）</button><button class="btn alt" id="cl">關閉</button></div><p id="cm" class="sub"></p>`;
+  $('cl').onclick=close;$('csv').onclick=async()=>{try{await navigator.clipboard.writeText('\ufeff'+csv.join('\n'));$('cm').textContent='已複製，可直接貼到 Excel。'}catch(e){$('cm').textContent='瀏覽器不允許自動複製，請改用電腦版。'}};
+  $('panel').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.c){try{await DB.doc('scores/'+b.dataset.del).delete();teacher()}catch(e){b.textContent='失敗'}}else{b.dataset.c=1;b.textContent='再按一次確認刪除'}});
+ }catch(e){$('panel').innerHTML='<h2>教師後台</h2><p>讀取失敗，請確認你是這個頁面的擁有者或編輯者。</p><div class="row"><button class="btn alt" id="cl">關閉</button></div>';$('cl').onclick=close}
+}
+
+/* ======================= 病人一覽 / 暫停 ======================= */
+function patientList(){const tag={wait:'穩定',pre:'穩定',bell:'呼叫中',care:'處置中',report:'待報告',done:'已處置',code:'CPR',rosc:'急救後',dead:'死亡',transfer:'送手術室'};
+ open(`<h2>病人一覽</h2><p class="sub">只顯示你看得到的資訊：「穩定」不代表沒有變化，要靠巡房發現。</p><div class="cards">${CASES.filter(c=>c.room!=='er'||c.st!=='wait').map(c=>{const vis=c.st==='pre'?'wait':c.st;const s=['wait','pre'].includes(c.st)?70:clamp(c.stab,0,100);return `<div class="card ${['bell','code','care'].includes(vis)?'red':''}"><h3>${esc(c.kind==='fall'?'607':c.room==='er'?'急診':c.room)} ${esc(c.name)}</h3><div>${esc(c.dx)}</div><div><b>${tag[vis]}</b></div><div class="bar"><i style="width:${s}%;background:${s>55?'#1f9d55':s>30?'#e5a400':'#e0521f'}"></i></div></div>`}).join('')}</div><div class="row"><button class="btn" id="cl">回到病房</button></div>`,p=>$('cl').onclick=close)}
+function pauseMenu(){open(`<h2>暫停</h2><div class="opts"><button class="opt" id="r1">繼續值班</button><button class="opt" id="r2">查看交班單</button><button class="opt" id="r3">提早下班（直接結算）</button></div>`,p=>{$('r1').onclick=close;$('r2').onclick=()=>handover(false);$('r3').onclick=()=>{close();endShift()}})}
+
+/* ======================= 輸入 ======================= */
+function bindInput(){
+ addEventListener('keydown',e=>{keys[e.code]=true;if((e.code==='KeyE'||e.code==='Space')&&$('pwrap').hidden){e.preventDefault();doInter()}if(e.code==='Escape'&&!$('pwrap').hidden&&S.phase!=='end'&&S.phase!=='handover')close()});
+ addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+ const jz=$('joy'),kn=$('knob');let jid=null;
+ const jm=e=>{const r=jz.getBoundingClientRect();let x=e.clientX-r.left-66,y=e.clientY-r.top-66;const l=Math.hypot(x,y);if(l>48){x*=48/l;y*=48/l}kn.style.transform=`translate(${x}px,${y}px)`;joy.x=x/48;joy.y=y/48};
+ jz.addEventListener('pointerdown',e=>{jid=e.pointerId;jz.setPointerCapture(jid);jm(e)});jz.addEventListener('pointermove',e=>{if(e.pointerId===jid)jm(e)});
+ const je=()=>{jid=null;joy.x=joy.y=0;kn.style.transform=''};jz.addEventListener('pointerup',je);jz.addEventListener('pointercancel',je);
+ let dragId=null,lx=0;const cv=$('c');
+ cv.addEventListener('pointerdown',e=>{dragId=e.pointerId;lx=e.clientX;cv.setPointerCapture(dragId)});
+ cv.addEventListener('pointermove',e=>{if(e.pointerId!==dragId)return;P.camYaw-=(e.clientX-lx)*.008;lx=e.clientX});
+ cv.addEventListener('pointerup',()=>dragId=null);cv.addEventListener('pointercancel',()=>dragId=null);
+ $('act').onclick=doInter;$('listBtn').onclick=()=>{if(S.phase==='shift'&&!S.paused)patientList()};$('pauseBtn').onclick=()=>{if(S.phase==='shift'&&!S.paused)pauseMenu()};
+ $('phoneBtn').onclick=()=>{if(!S.paused)chooseReport('phone')};
+ $('tasks').addEventListener('click',e=>{const b=e.target.closest('button');if(b)S.gps=b.dataset.id});
+ $('pwrap').addEventListener('pointerdown',e=>e.stopPropagation());
+}
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?58:48;cam.updateProjectionMatrix()}
+
+/* ======================= 啟動 ======================= */
+document.querySelectorAll('#diff button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#diff button').forEach(x=>x.setAttribute('aria-pressed',x===b));S.diff=+b.dataset.d});
+document.body.classList.add('game-hidden');
+async function init(){
+ if(!window.THREE){$('goBtn').textContent='3D 引擎載入失敗，請重新整理';return}
+ await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);
+ R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.75));
+ scene=new THREE.Scene();scene.background=new THREE.Color(0xcfe6ea);scene.fog=new THREE.Fog(0xcfe6ea,28,62);
+ cam=new THREE.PerspectiveCamera(50,1,.1,200);cam.position.set(-35,8,8);
+ scene.add(new THREE.HemisphereLight(0xfffaf0,0x7f98a0,.72));const sun=new THREE.DirectionalLight(0xfff0d6,.62);sun.position.set(12,30,10);scene.add(sun);
+ buildWorld();resetCases();setupInter();bindInput();resize();addEventListener('resize',resize);
+ requestAnimationFrame(loop);caps();
+ if(location.protocol==='file:'||location.hostname==='localhost')window.__G={S,P,CASES,ORDERS,INTERRUPTS,startCare,endShift,beds,doInter,interCheck:()=>{interCheck();return curInter&&curInter.l}};
+}
+$('goBtn').onclick=()=>{try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+ S.nick=$('nick').value.trim()||'無名護理師';$('start').hidden=true;document.body.classList.remove('game-hidden');S.phase='handover';
+ toast('先到左上方「交班會議室」接班（跟著箭頭走）','good')};
+$('teachBtn').onclick=()=>teacher();
+init();
+}
+</script>
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="city"></script>
+</body>
+</html>

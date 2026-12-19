@@ -1,0 +1,905 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>無聲的墜落</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: 夜班病房 × 調查檔案。深藍綠夜色為底，證物以米黃檔案紙呈現；叫人鈴琥珀色是唯一強調色，SOP 條文以青綠標記。 */
+:root{
+  --night:#0d181c; --panel:#13242a; --panel-2:#1a3037; --line:#2b444b;
+  --ink:#e4ece8; --muted:#97aca9;
+  --amber:#e9b04a; --amber-ink:#1d1405;
+  --paper:#efe5cf; --paper-ink:#2a241b; --paper-line:#cbbd9c;
+  --danger:#e06a58; --ok:#6cc4a1; --sop:#7fd0c8;
+  --floor:#1b2d33; --wall:#3d5a62; --bed:#2c4950;
+  --angel:#fbf3dc; --angel-ink:#2b2414;
+  --f-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--night);color:var(--ink)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--night)}
+.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.3}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.label{font-size:12px;letter-spacing:.12em;color:var(--muted)}
+.note{font-size:13px;color:var(--muted)}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--night);border-bottom:1px solid var(--line);padding-block:10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.brand{font-family:var(--f-display);font-weight:900;font-size:20px;letter-spacing:.06em}
+.brand small{font-family:var(--f-mono);font-size:11px;color:var(--amber);letter-spacing:.1em;margin-left:8px;font-weight:500}
+.meters{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px}
+.meters b{font-family:var(--f-mono);color:var(--amber);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:7px 14px;font-size:14px}
+.btn:hover{border-color:var(--amber)}
+.btn.primary{background:var(--amber);color:var(--amber-ink);border-color:var(--amber);font-weight:700}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+
+.nav{display:flex;gap:6px;overflow-x:auto;padding-block:12px;scrollbar-width:thin}
+.nav button{flex:0 0 auto;display:flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-size:14px;color:var(--muted)}
+.nav button[aria-current="true"]{border-color:var(--amber);color:var(--ink);background:var(--panel-2)}
+.nav button:disabled{opacity:.4;cursor:not-allowed}
+.nav .lk{font-size:12px;font-family:var(--f-mono)}
+.nav .done{color:var(--ok)}
+
+.stage-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-end;justify-content:space-between;margin:8px 0 16px}
+.stage-head h2{font-size:clamp(22px,4vw,30px)}
+.stage-head p{margin:4px 0 0;color:var(--muted);max-width:64ch}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.goal{font-size:12px;border-radius:4px;padding:2px 8px;background:var(--amber);color:var(--amber-ink);font-weight:700}
+.sop{font-size:12px;border-radius:4px;padding:2px 8px;border:1px solid var(--sop);color:var(--sop);font-family:var(--f-mono)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.panel h3{font-size:18px;margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* SOP lesson card */
+.callout{border:1px solid var(--amber);background:#2f2a1a;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:15px}
+.callout b{color:var(--amber)}
+.howto{font-size:14px;color:var(--ink);background:var(--panel);border-left:3px solid var(--amber);padding:6px 10px;margin:8px 0 0;border-radius:0 6px 6px 0}
+.lesson{border:1px solid var(--sop);border-radius:10px;padding:16px 18px;background:#11292b;margin-top:16px}
+.lesson h3{font-size:17px;color:var(--sop);margin-bottom:8px}
+.lesson ul,.lesson ol{margin:0;padding-left:1.2em}
+.lesson li{margin-bottom:4px}
+.lesson .ref{font-family:var(--f-mono);font-size:12px;color:var(--sop)}
+
+.room{width:100%;height:auto;display:block;border-radius:8px;background:var(--floor)}
+.hs{cursor:pointer}
+.hs circle.ring{pointer-events:none;fill:none;stroke:var(--amber);stroke-width:2;opacity:.85}
+.hs circle.dot{fill:var(--amber)}
+.hs text{font-family:var(--f-mono);font-size:13px;fill:var(--amber-ink);font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.hs.seen circle.dot{fill:var(--ok)}
+.hs.seen circle.ring{stroke:var(--ok);opacity:.4}
+.hs:not(.seen) circle.ring{animation:pulse 2.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+.seen-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:3px 11px;font-size:13px}
+.chip.tagged{border-color:var(--amber)}
+
+.lock{border:1px dashed var(--amber);border-radius:10px;padding:16px;background:var(--panel-2)}
+.lock-icons{display:flex;gap:10px;margin:10px 0}
+.lock-icons span{flex:1;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px 2px;font-size:13px;background:var(--panel)}
+.lock-icons svg{display:block;margin:0 auto 4px;width:26px;height:26px;stroke:var(--ink);fill:none;stroke-width:1.6}
+.code-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.code{font-family:var(--f-mono);font-size:26px;letter-spacing:.5em;width:8.2em;max-width:100%;padding:6px 0 6px .5em;text-align:center;background:var(--night);border:1px solid var(--line);border-radius:8px;color:var(--amber)}
+.msg{min-height:1.6em;font-size:14px;margin-top:8px}
+.msg.bad{color:var(--danger)} .msg.good{color:var(--ok)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.unlocked{border-style:solid;border-color:var(--ok)}
+
+.paper{background:var(--paper);color:var(--paper-ink);border-radius:4px;padding:18px 20px;box-shadow:0 1px 0 var(--paper-line),0 10px 24px rgba(0,0,0,.35);position:relative}
+.paper .no{font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;color:#7a6a4c}
+.paper h4{font-family:var(--f-display);font-size:20px;margin:2px 0 8px}
+.paper p{margin:0 0 6px}
+.tag{display:inline-block;margin-top:8px;border:1.5px solid #b0452f;color:#b0452f;font-family:var(--f-mono);font-weight:600;padding:2px 10px;border-radius:3px;transform:rotate(-2deg)}
+.records{display:grid;gap:10px}
+details.rec{background:var(--paper);color:var(--paper-ink);border-radius:4px}
+details.rec summary{padding:10px 14px;cursor:pointer;font-weight:700;list-style:none;display:flex;gap:10px;align-items:baseline}
+details.rec summary::-webkit-details-marker{display:none}
+details.rec summary .no{font-family:var(--f-mono);font-size:12px;color:#7a6a4c;font-weight:500}
+details.rec[open] summary{border-bottom:1px solid var(--paper-line)}
+details.rec .body{padding:10px 14px 14px;font-size:15px}
+details.rec ul{margin:0;padding-left:1.2em}
+
+.drugs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.drug{border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:6px 10px;font-size:14px;text-align:left}
+.drug[aria-pressed="true"]{border-color:var(--amber);background:#2f2a1a}
+.drug.placed{opacity:.55}
+.bins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.bins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bin{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);min-height:110px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.bin .bn{font-family:var(--f-mono);font-size:12px;color:var(--amber)}
+.bin .bt{font-size:14px;font-weight:700;line-height:1.35}
+.bin .in{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+
+.wit-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.wit-list button{border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:5px 12px;font-size:14px}
+.wit-list button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.talk{display:flex;flex-direction:column;gap:10px}
+.say{background:var(--paper);color:var(--paper-ink);border-radius:12px 12px 12px 2px;padding:10px 14px;max-width:92%}
+.ask{align-self:flex-end;background:var(--panel-2);border:1px solid var(--line);border-radius:12px 12px 2px 12px;padding:6px 12px;font-size:14px;max-width:85%}
+.topics{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.topics button{border:1px dashed var(--amber);background:transparent;color:var(--amber);border-radius:999px;padding:4px 12px;font-size:13px}
+.topics button:disabled{border-style:solid;color:var(--muted);border-color:var(--line);cursor:default}
+
+.phone{max-width:280px;margin:0 auto;border:10px solid #050a0c;border-radius:34px;background:#0a1316;padding:22px 16px;box-shadow:0 0 0 1px var(--line)}
+.phone .clock{font-family:var(--f-mono);text-align:center;font-size:34px;color:var(--ink)}
+.phone .sub{text-align:center;font-size:12px;color:var(--muted);margin-bottom:12px}
+.pins{display:flex;justify-content:center;gap:12px;margin-bottom:16px}
+.pins i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink)}
+.pins i.on{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{aspect-ratio:1;border-radius:50%;border:none;background:#1b2b30;font-family:var(--f-mono);font-size:22px;max-width:100%}
+.pad button:active{background:#2b4148}
+.chat{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.chat .from{font-size:11px;color:var(--muted)}
+.chat .b{background:#25424a;border-radius:12px;padding:8px 12px}
+.chat .b.me{background:#3a5d3f}
+
+.tl{display:flex;flex-direction:column;gap:8px}
+.tl-item{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--paper);color:var(--paper-ink);border-radius:4px;padding:10px 12px}
+.tl-item .n{font-family:var(--f-mono);font-weight:600;color:#7a6a4c}
+.tl-item .ctl{display:flex;gap:4px}
+.tl-item .ctl button{border:1px solid var(--paper-line);background:#fff8e6;border-radius:4px;width:34px;height:34px;color:var(--paper-ink)}
+.tl-item .ctl button:disabled{opacity:.35}
+.tl-item .ch{font-family:var(--f-display);font-size:26px;font-weight:900;color:#b0452f;width:1.4em;text-align:center}
+.phrase{font-family:var(--f-display);font-size:clamp(26px,6vw,40px);font-weight:900;letter-spacing:.2em;color:var(--amber);text-align:center;margin:14px 0 4px}
+
+.morse{width:100%;border-collapse:collapse;font-size:15px}
+.morse th,.morse td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:middle}
+.morse th{font-size:12px;letter-spacing:.1em;color:var(--muted);font-weight:500}
+select{width:100%;background:var(--night);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit;font-size:14px}
+.morse .pts{font-family:var(--f-mono);color:var(--amber);text-align:right;width:3.5em}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;font-size:15px}
+.total b{font-family:var(--f-mono);font-size:34px;color:var(--amber)}
+.tries{display:flex;gap:6px}
+.tries i{width:12px;height:12px;border-radius:50%;background:var(--ok)}
+.tries i.used{background:var(--danger)}
+.scroll{overflow-x:auto}
+.data{font-size:15px}
+.data dt{font-weight:700;margin-top:8px}
+.data dd{margin:0}
+
+.q{margin-bottom:20px}
+.q h3,.q h4{font-size:16px;margin:0 0 8px;font-family:var(--f-body);font-weight:700}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opts.row{flex-direction:row;flex-wrap:wrap}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--panel-2);cursor:pointer;font-size:15px}
+.opt input{margin-top:6px;accent-color:var(--amber)}
+.opt.ok{border-color:var(--ok)}
+.opt.no{border-color:var(--danger);opacity:.7}
+.opt .ref{font-family:var(--f-mono);font-size:12px;color:var(--sop);margin-left:auto;white-space:nowrap}
+.risk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.risk-grid .opt{font-size:14px;padding:6px 10px}
+
+.verdict{text-align:center;padding:28px 12px 8px}
+.verdict .score{font-family:var(--f-mono);font-size:clamp(56px,14vw,96px);color:var(--amber);line-height:1}
+.verdict .rank{font-family:var(--f-display);font-size:24px;margin-top:6px}
+.narr{font-family:var(--f-display);font-size:18px;line-height:1.9;max-width:62ch;margin:0 auto}
+.narr p{margin:0 0 14px}
+.scoretable,.soptable{width:100%;border-collapse:collapse;font-size:15px}
+.scoretable td,.soptable td,.soptable th{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top;text-align:left}
+.scoretable td:last-child{text-align:right;font-family:var(--f-mono);color:var(--amber);white-space:nowrap}
+.soptable th{font-size:12px;letter-spacing:.1em;color:var(--muted);font-weight:500}
+.soptable td:first-child{font-family:var(--f-mono);color:var(--sop);white-space:nowrap}
+.soptable td:last-child{color:var(--danger)}
+.soptable{min-width:620px}
+.cheese{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:12px 0}
+@media (max-width:760px){.cheese{grid-template-columns:minmax(0,1fr)}}
+.slice{background:#e8c86a;color:#2c2208;border-radius:6px;padding:10px;font-size:13px;line-height:1.5}
+.slice b{display:block;font-family:var(--f-display);font-size:15px;margin-bottom:4px}
+.miss{columns:2 240px;font-size:14px;padding-left:1.2em;margin:0}
+.miss li{break-inside:avoid;margin-bottom:4px}
+.steps{padding-left:1.3em;margin:0}
+.steps li{margin-bottom:4px}
+
+.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;padding-block:32px}
+@media (max-width:820px){.intro{grid-template-columns:minmax(0,1fr)}}
+.intro h1{font-size:clamp(44px,9vw,84px);font-weight:900;letter-spacing:.08em;line-height:1.1}
+.intro .kicker{font-family:var(--f-mono);color:var(--amber);letter-spacing:.2em;font-size:13px}
+.intro .lede{color:var(--muted);max-width:52ch}
+.brief{font-size:15px}
+.field{display:flex;flex-direction:column;gap:4px;margin:12px 0}
+.field input,.paper select{background:#fff8e6;border:1px solid var(--paper-line);border-radius:6px;padding:8px 10px;color:var(--paper-ink);font:inherit}
+.paper .label{color:#7a6a4c}
+.how{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.how li{display:flex;gap:10px}
+.how b{font-family:var(--f-mono);color:var(--amber);font-weight:600}
+.basis{margin-top:14px;font-size:13px;color:var(--sop);border-left:2px solid var(--sop);padding-left:10px}
+
+.modal{position:fixed;inset:0;background:rgba(3,8,10,.72);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px))}
+.modal .paper{max-width:460px;width:100%;max-height:85vh;overflow:auto}
+.modal .close{position:absolute;top:8px;right:10px;border:none;background:transparent;font-size:22px;color:var(--paper-ink)}
+
+/* angel */
+.angel-fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:8px;border:1px solid var(--amber);background:var(--angel);color:var(--angel-ink);border-radius:999px;padding:6px 16px 6px 8px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.angel-fab svg{width:38px;height:38px}
+.angel-card{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:16;width:min(380px,calc(100vw - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:min(75vh,520px);overflow:auto;background:var(--angel);color:var(--angel-ink);border-radius:16px;padding:16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.55);animation:float-in .35s ease-out}
+@keyframes float-in{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.angel-card .head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.angel-card .head svg{width:56px;height:56px;flex:0 0 auto;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.angel-card .name{font-family:var(--f-display);font-weight:900;font-size:18px}
+.angel-card .say2{font-size:14px}
+.angel-card .x{position:absolute;top:8px;right:12px;border:none;background:transparent;font-size:22px;color:var(--angel-ink)}
+.hint{border-top:1px dashed #cbb98a;padding-top:10px;margin-top:10px;font-size:15px}
+.hint .lv{font-family:var(--f-mono);font-size:12px;color:#8a6d2a;letter-spacing:.08em}
+.hint .ref{display:inline-block;margin-top:4px;font-family:var(--f-mono);font-size:12px;color:#1f6f68;border:1px solid #1f6f68;border-radius:4px;padding:0 6px}
+.angel-card .btn{background:#fff;border-color:#cbb98a;color:var(--angel-ink);margin-top:10px}
+.angel-card .btn.primary{background:var(--amber);border-color:var(--amber)}
+
+/* rewind ending */
+.rewind{border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#0b1417 0%,#13242a 55%,#3a3020 100%);border:1px solid var(--line);padding:28px max(16px,3vw) 32px}
+.rw-top{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.rw-face{width:150px;height:150px}
+.rw-face .hand{transform-origin:75px 75px}
+.rw-spin .hm{animation:rw-h 3.2s cubic-bezier(.2,.7,.2,1) both}
+.rw-spin .hh{animation:rw-hh 3.2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rw-h{from{transform:rotate(0deg)}to{transform:rotate(-5760deg)}}
+@keyframes rw-hh{from{transform:rotate(180deg)}to{transform:rotate(-300deg)}}
+.rw-clock{font-family:var(--f-mono);font-size:clamp(44px,11vw,72px);color:var(--amber);line-height:1;font-variant-numeric:tabular-nums}
+.rw-day{font-size:14px;letter-spacing:.2em;color:var(--muted)}
+.rw-title{font-family:var(--f-display);font-weight:900;font-size:clamp(26px,5vw,38px);letter-spacing:.12em;margin-top:6px}
+.rw-list{list-style:none;margin:28px auto 0;padding:0;max-width:720px;display:flex;flex-direction:column;gap:14px;position:relative}
+.rw-list::before{content:"";position:absolute;left:4.6em;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--sop),var(--amber))}
+.rw-item{display:grid;grid-template-columns:4em minmax(0,1fr);gap:1.4em;align-items:start}
+.rw-item .t{font-family:var(--f-mono);color:var(--sop);text-align:right;padding-top:12px;font-size:15px}
+.rw-item .c{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;position:relative}
+.rw-item .c::before{content:"";position:absolute;left:calc(-0.7em - 6px);top:16px;width:10px;height:10px;border-radius:50%;background:var(--sop);box-shadow:0 0 0 4px #13242a}
+.rw-item h4{font-family:var(--f-display);font-size:17px;margin:0 0 4px}
+.rw-item p{margin:0;font-size:15px}
+.rw-item .ref{font-family:var(--f-mono);font-size:12px;color:var(--sop);margin-top:6px;display:block}
+.rw-item.dawn .c{background:var(--paper);color:var(--paper-ink);border-color:var(--paper-line)}
+.rw-item.dawn .c::before{background:var(--amber)}
+.rw-item.dawn .t{color:var(--amber)}
+.rw-anim .rw-item{animation:rw-in .6s ease-out both;animation-delay:calc(3.4s + var(--i) * .9s)}
+.rw-anim .rw-end{animation:rw-in .8s ease-out both;animation-delay:calc(3.6s + 7 * .9s)}
+@keyframes rw-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.rw-end{text-align:center;margin-top:32px}
+.rw-end .line{font-family:var(--f-display);font-size:clamp(20px,4vw,26px);font-weight:600}
+.stamp{display:inline-block;margin-top:18px;border:3px solid var(--danger);color:var(--danger);font-family:var(--f-display);font-weight:900;font-size:clamp(26px,6vw,36px);letter-spacing:.3em;padding:6px 18px 6px 28px;border-radius:6px;transform:rotate(-6deg)}
+.rw-meta{margin-top:14px;font-size:14px;color:var(--muted)}
+.rw-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.rw-skip{display:block;margin:10px auto 0}
+@media (max-width:600px){.angel-card{max-height:45vh}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+
+<div class="wrap" id="app"></div>
+<div id="modal-root"></div>
+<div id="angel-root"></div>
+
+<script>
+(function(){
+/* ============ DATA ============ */
+const SOPDOC='S8100229 預防病人跌倒評估及照護作業標準規範（115-05-T）';
+const SCENE=[
+ {id:'A1',name:'床高',x:262,y:205,text:'床面停在最高位置，床墊離地約 80 公分。',tag:'3',tagWhere:'床墊邊緣下方貼著一張小標籤'},
+ {id:'A2',name:'床欄',x:334,y:250,text:'四片床欄全部拉起。床尾床單被拉向床尾，床尾板外側有新鮮擦痕。'},
+ {id:'A3',name:'床輪',x:206,y:318,text:'床輪煞車踏板在「解除」位置，輕推床會滑動。',tag:'8',tagWhere:'煞車踏板背面貼著標籤'},
+ {id:'A4',name:'叫人鈴',x:176,y:78,text:'叫人鈴掛在床頭左側欄杆外，電線在點滴架上繞了兩圈。病人右手背有靜脈留置針，慣用右手。',tag:'1',tagWhere:'拆開纏繞的電線，線夾上寫著數字'},
+ {id:'A5',name:'床頭燈',x:368,y:66,text:'床頭燈開關是關的，牆上夜燈插座空著，走廊燈光只照到門口。',tag:'6',tagWhere:'床頭燈開關旁貼著標籤'},
+ {id:'A6',name:'地面痕跡',x:378,y:342,text:'床尾右側地板有一圈已乾的淡黃色痕跡，邊緣有拖擦紋。'},
+ {id:'A7',name:'尿壺',x:556,y:196,text:'乾淨的空尿壺放在窗邊桌上，距離病床約 2 公尺。'},
+ {id:'A8',name:'襪子',x:226,y:356,text:'床下有一隻白色棉襪（無止滑顆粒），病人腳上只穿著另一隻。床邊沒有拖鞋。'},
+ {id:'A9',name:'點滴架',x:300,y:388,text:'帶輪點滴架停在床尾外約 1.5 公尺，輸液幫浦管路有一處明顯折痕。'},
+ {id:'A10',name:'抽屜',x:394,y:96,text:'病人的眼鏡收在床頭櫃抽屜的眼鏡盒裡。病史有白內障，平時說看東西霧霧的。'},
+ {id:'A11',name:'床頭牌',x:232,y:40,text:'床邊沒有掛「預防跌倒警示牌」，手圈上也沒有貼高危跌倒病人標示貼紙。'},
+ {id:'A12',name:'遺體',x:262,y:120,text:'仰臥，被子平整。右手肘有新鮮瘀青。後枕部頭髮下摸到約 4×3 公分頭皮血腫。右瞳孔 6 mm、無對光反應；左瞳孔 3 mm。手圈：陳榮輝，男，生日 1944/03/15。'},
+ {id:'D1',name:'門口鞋印',x:84,y:384,text:'門口地板有一枚運動鞋鞋印，不屬於任何醫護人員。',tag:'9',tagWhere:'鞋印旁貼著標籤'},
+ {id:'D3',name:'窗戶',x:610,y:120,text:'窗戶沒有上鎖。',tag:'2',tagWhere:'窗框上貼著標籤'}
+];
+const RECORDS=[
+ {id:'B1',t:'入院跌倒評估單',h:'<p>Morse 跌倒評估（入院時，住院第 1 天）：</p><ul><li>跌倒史：無 — 0</li><li>次要診斷：有 — 15</li><li>行走輔助：無／臥床 — 0</li><li>靜脈注射：有 — 20</li><li>步態：正常 — 0</li><li>精神狀態：正常 — 0</li></ul><p><b>總分 35，未達高危。</b>姿位性低血壓、單腳站立平衡測試欄位空白。之後 3 天沒有任何重新評估紀錄。</p>'},
+ {id:'B2',t:'給藥紀錄 MAR',h:'<ul><li>Furosemide 40 mg PO QD 08:00（前一日新開立）— 實際給藥 <b>18:05</b>，備註「上午檢查延後」</li><li>Apixaban 5 mg BID 09:00／21:00</li><li>Tamsulosin 0.4 mg HS 21:00</li><li>Amlodipine 5 mg QD 08:00</li><li>Zolpidem 10 mg HS PRN（前一日 21:40 新開立）— 22:00 首次給藥</li><li>胰島素 RI 依血糖給予</li></ul>'},
+ {id:'B3',t:'生命徵象與活動測試',h:'<p>前一日 10:00 復健師協助：平躺 132/78 mmHg；站立 3 分鐘 108/64 mmHg，病人表示頭暈，坐下休息後緩解。</p><p>前一日 11:00 物理治療紀錄：未使用輔具，單腳站立、另一腳膝屈 45 度，維持 2 秒即失去平衡。</p><p>22:00：118/66 mmHg，HR 88（不規則），SpO₂ 96%。</p>'},
+ {id:'B4',t:'護理紀錄',h:'<ul><li>16:00「下床時起身費力、步伐小、身體前傾，需扶床欄與牆面行走。病人表示想自己走去廁所，已衛教需按鈴。」</li><li>19:30「傍晚稍混亂，問現在在哪裡，家屬表示在家也會這樣。」</li><li>02:00「睡眠中。」</li><li>04:00「睡眠中，打呼聲大，呼吸平順。」</li></ul>'},
+ {id:'B5',t:'交班單（小夜→大夜）',h:'<p>交班內容：肺炎抗生素、IV 速率、血糖。</p><p>「跌倒風險」欄：<b>空白</b>。未提新增安眠藥，未提離床警報。</p>'},
+ {id:'B6',t:'輸液幫浦事件紀錄',h:'<p class="mono">02:34　管路阻塞警報<br>02:41　警報經按鍵解除<br>02:42 之後　輸注正常</p>'},
+ {id:'B7',t:'血糖紀錄',h:'<p>前一日 21:00：168 mg/dL<br>06:05（急救評估時）：138 mg/dL</p>'},
+ {id:'B8',t:'轉入交接單',h:'<ul><li>轉出單位：胸腔內科病房</li><li>跌倒風險評估（Morse、姿位性低血壓、單腳站立平衡測試）：<b>空白</b></li><li>環境介紹（叫人鈴、燈、廁所）：打勾，無簽名</li></ul>'},
+ {id:'B9',t:'護理計畫與衛教紀錄',h:'<p>護理計畫健康問題：清除呼吸道功能失效、體溫過高。</p><p>「高風險跌倒」健康問題：<b>未建立</b>。</p><p>NIS 衛教紀錄：無跌倒相關衛教項目，未發「預防跌倒不知不可」衛教單張。</p>'}
+];
+const DRUGS=['Furosemide 40 mg（18:05 給）','Zolpidem 10 mg（22:00 首次）','Tamsulosin 0.4 mg','Amlodipine 5 mg','Apixaban 5 mg','胰島素 RI'];
+const DRUG_ANS=[0,1,1,1,2,3];
+const BINS=['讓人半夜起床','讓人頭暈或意識不清','讓跌倒後傷得更重','與本案死因無關'];
+const WIT=[
+ {id:'C1',name:'女兒 陳美玲',base:'「我爸昨晚還好好的，說明天想吃稀飯！他的手錶不見了，一定有人進來過！」',topics:[
+  ['你離開前做了什麼？','「我怕他掉下床，四邊欄杆都拉起來了。他怕亮我就把燈關了，尿壺放窗邊桌上，怕他打翻。」'],
+  ['護理師有跟你說怎麼防跌嗎？','「沒有耶，也沒拿單張給我。我以為欄杆拉起來就最安全。」'],
+  ['他最近跌倒過嗎？','「……說了你們會不會綁他？我手機裡有跟我弟講這件事。」'],
+  ['他是什麼樣的人？','「他很怕麻煩人，常說護士很忙，不要吵她們。」'],
+  ['安眠藥是誰提的？','「是我請醫生開的，他一直睡不好。」'],
+  ['手錶呢？','「啊……手錶上禮拜拿去修了，我忘了。」'],
+  ['門口的運動鞋印？','「昨晚我兒子有來看外公，他穿運動鞋。」'],
+  ['你的手機密碼？','「是我爸的生日，他記不住別的，我就設一樣的。」']]},
+ {id:'C2',name:'小夜 王護理師',base:'「22:00 給藥、換點滴，一切都很正常。」',topics:[
+  ['換點滴時床的高度？','「換點滴時我把床升高……有沒有降回來，我不確定。」'],
+  ['離床警報有開嗎？','「前一晚誤響十幾次，家屬抱怨。20:00 我先關掉，想說等一下再開，後來太忙忘了。」'],
+  ['新開安眠藥有重新評估嗎？','「沒有，我以為入院評過就好了。」'],
+  ['交班時說了什麼？','「那晚很忙，只交了抗生素和血糖。」']]},
+ {id:'C3',name:'大夜 林護理師',base:'「02:00、04:00 巡房，他都在睡。」',topics:[
+  ['幫浦警報是怎麼回事？','「02:41 幫浦叫，我進去按掉、把管子順好。他說沒事，我沒開大燈，怕吵醒他。」'],
+  ['04:00 看到什麼？','「他打呼很大聲，我以為睡得很熟。」'],
+  ['那晚人力如何？','「我一個人顧 12 床，另一床血氧一直掉，我在那邊處理很久。」']]},
+ {id:'C4',name:'隔壁病人 張阿姨',base:'「我晚上都睡不好。」',topics:[
+  ['半夜有聽到聲音嗎？','「兩點半左右，聽到隔壁『咚』一聲很悶，我以為東西掉了。後來好像有拖東西的聲音。」']]},
+ {id:'C5',name:'清潔人員 阿雄',base:'「我只負責打掃，什麼都不知道。」',topics:[
+  ['812 的地板有拖過嗎？','「23:00 拖過，有放『小心地滑』牌，00:00 地乾了我就收走了。」']]},
+ {id:'C6',name:'主治 李醫師',base:'「肺炎有在好轉，我很意外。」',topics:[
+  ['安眠藥的劑量？','「Zolpidem 是值班醫師依家屬要求開的。高齡者通常從較低劑量開始。」'],
+  ['抗凝血劑的影響？','「Apixaban 是心房顫動長期用藥，會讓出血不容易止住。」'],
+  ['窗戶會有人進出嗎？','「8 樓，窗戶有限位器，只能推開 10 公分。」']]}
+];
+const EVENTS=[
+ ['首次服用 Zolpidem 10 mg','立'],
+ ['女兒拉起四片床欄、關燈、把尿壺移到窗邊後離開','即'],
+ ['巡房時病人喃喃說「我要回家」','評'],
+ ['從床尾爬出、起身頭暈、滑倒撞到後腦','估'],
+ ['輸液幫浦發出管路阻塞警報','通'],
+ ['病人自己爬回床上、蓋好被子','知'],
+ ['護理師進房按掉警報，病人說「沒事」','醫'],
+ ['巡房記錄「睡眠中，打呼聲大」','師']
+];
+const TL_START=[3,6,0,7,2,5,1,4];
+const MORSE=[
+ {k:'跌倒史（3 個月內）',o:[['無',0],['有',25]],a:1},
+ {k:'次要診斷',o:[['無',0],['有',15]],a:1},
+ {k:'行走輔助',o:[['無／臥床／護理人員協助',0],['拐杖／助行器',15],['扶家具行走',30]],a:2},
+ {k:'靜脈注射／留置針',o:[['無',0],['有',20]],a:1},
+ {k:'步態',o:[['正常／臥床／輪椅',0],['虛弱',10],['障礙（起身困難、步伐小、需扶物）',20]],a:2},
+ {k:'精神狀態',o:[['了解自身能力',0],['高估能力或忘記限制',15]],a:1}
+];
+const DIRECT=['無，Morse 未超過 45 分前不需列為高危','失智症','視力缺損或視力模糊（白內障）','下肢手術','帕金森疾病'];
+const DIRECT_ANS=2;
+const REASSESS=[
+ ['前一日 14:00 由胸腔內科病房轉入本單位',1],
+ ['前一日新開立 Furosemide（開始使用利尿劑）',1],
+ ['前一日 19:30 傍晚意識混亂（病情變化）',1],
+ ['前一日 22:00 首次使用 Zolpidem（鎮靜安眠藥）',1],
+ ['前一日 22:00 更換點滴瓶',0],
+ ['23:30 女兒離開病房',0],
+ ['住院第 2、3、4 天的白班',1],
+ ['02:30 跌倒之後',1]
+];
+const PREV=[
+ ['手圈貼上高危跌倒病人標示貼紙',1,'5.3.1'],
+ ['手圈標示與床邊警示牌擇一執行即可',0,'5.3.1、5.3.3'],
+ ['提供適當語言版本的「預防跌倒不知不可」衛教單張，說明跌倒風險並勾選符合的照護措施',1,'5.3.2'],
+ ['衛教單張一律發中文版即可',0,'5.3.2'],
+ ['床邊掛上「預防跌倒警示牌」',1,'5.3.3'],
+ ['護理計畫新增「高風險跌倒」健康問題，訂定目標、措施及評值',1,'5.3.5'],
+ ['依 Morse 評估結果提供個別性防範措施，並呈現在護理紀錄上',1,'5.3.5'],
+ ['護理計畫只需白班評值',0,'5.3.5'],
+ ['白班及小夜班進行護理計畫評值',1,'5.3.5'],
+ ['給予病人相關預防跌倒衛教指導，衛教項目留有紀錄並評值',1,'5.4'],
+ ['口頭衛教即可，不必留紀錄',0,'5.4'],
+ ['對病人及家屬提供個別性的預防跌倒護理指導',1,'3.5.2'],
+ ['隨時察覺並去除病室環境中可能造成跌倒的潛在危險因素',1,'3.5.3'],
+ ['入院時評估過後，住院期間不必再評估',0,'5.1.2'],
+ ['每日白班以 Morse 評估一次，用藥或病情改變時重新評估',1,'5.1.2'],
+ ['Morse 未超過 45 分但有「跌（藥）」註記時，不需任何防跌衛教',0,'5.4']
+];
+const RISKS=[
+ ['高齡 82 歲',1],['夜間低血糖',0],['3 個月內跌倒史',1],['傍晚才給利尿劑造成夜尿',1],['床在最高位',1],['有人夜間闖入病房',0],
+ ['攝護腺肥大、尿急',1],['首次使用安眠藥且高齡劑量偏高',1],['床輪未固定',1],['姿位性低血壓',1],['四片床欄全拉起，從床尾爬出',1],
+ ['肺炎惡化致呼吸衰竭',0],['叫人鈴不在伸手可及處',1],['夜間譫妄、定向感混亂',1],['Tamsulosin 致低血壓',1],['夜間照明不足',1],
+ ['窗戶未上鎖',0],['地面尿液濕滑',1],['白內障視力模糊、眼鏡不在手邊',1],['Amlodipine 降血壓',1],['尿壺不在伸手可及處',1],['單腳站立平衡不佳、步態不穩',1],
+ ['未穿止滑鞋襪',1],['手錶遭竊引發衝突',0],['抗凝血劑加重跌倒後出血',1],['帶輪點滴架被當支撐、管路牽絆',1],['怕麻煩、不按鈴的個性',1],
+ ['入院評估漏收跌倒史',1],['未做姿位性低血壓與單腳站立測試',1],['視力模糊未直接列為高危',1],['轉入與新增藥物後未重新評估',1],['住院期間未執行每日白班評估',1],['食物嗆咳窒息',0],
+ ['無手圈標示與床邊警示牌',1],['未建立「高風險跌倒」護理計畫',1],['離床警報關閉未恢復',1],
+ ['交班遺漏跌倒風險與新增安眠藥',1],['處理幫浦警報時未開燈評估病人',1],['04:00 鼾聲樣呼吸未嘗試喚醒',1],['家屬未獲防跌衛教與衛教單張',1],['夜班人力負荷高（1:12）',1]
+];
+const TRUE_RISKS=RISKS.filter(r=>r[1]).length;
+const HERRINGS=[['門口運動鞋印',1],['不見的手錶',1],['沒上鎖的窗戶',1],['病人的糖尿病與胰島素',1],['四片全拉起的床欄',0],['被關閉的離床警報',0]];
+const CAUSES=['肺炎惡化導致呼吸衰竭','夜間低血糖導致意識喪失','跌倒撞擊後腦，在抗凝血劑作用下發生延遲性硬腦膜下出血','心房顫動引發急性缺血性中風','有人夜間侵入病房造成傷害'];
+const CAUSE_ANS=2;
+const STAGES=['現場勘查','藥櫃之謎','證人與手機','還原時間線','正確評估','預防措施','結案報告','真相','時光倒轉'];
+const META=[
+ {g:'辨識危險・環境',s:['3.4.3','3.5.3','5.3.1','5.3.3']},
+ {g:'辨識危險・藥物',s:['5.1.2','5.4']},
+ {g:'正確評估・資料收集',s:['5.1.1','3.5.2','5.3.2']},
+ {g:'跌倒後處置',s:['4.1','5.5']},
+ {g:'正確評估',s:['5.1.1','5.1.2','5.2']},
+ {g:'預防措施',s:['5.3','5.4','3.5.2']}
+];
+/* 小天使三段提示：[內容, 對應條文] */
+const HINTS=[
+ [['箱子上的四個圖示，各對應房間裡的一樣東西，數字就貼在那樣東西上。','SOP 3.5.3 隨時察覺並去除病室環境潛在危險'],
+  ['床→床高（A1）、輪→床輪（A3）、鈴→叫人鈴（A4）、燈→床頭燈（A5）。窗戶和鞋印上的數字是干擾。','SOP 3.5.3'],
+  ['依圖示順序讀出：床 3、輪 8、鈴 1、燈 6，密碼 3816。','—']],
+ [['每個藥問三個問題：會讓人半夜起床嗎？會頭暈或意識不清嗎？會讓跌倒後傷得更重嗎？SOP 列出的特殊藥物有：鎮靜安眠、利尿劑、降壓藥、麻醉止痛劑、瀉藥。','SOP 5.1.2'],
+  ['B7 血糖正常，可以排除胰島素。Apixaban 是抗凝血劑，不會讓人跌倒，但會讓跌倒後出血擴大。降壓藥和 α 阻斷劑都會造成姿位性低血壓。','SOP 5.1.2、5.4'],
+  ['Furosemide → 欄 1；Zolpidem、Tamsulosin、Amlodipine → 欄 2；Apixaban → 欄 3；胰島素 → 欄 4。密碼 1311。','—']],
+ [['住院及轉入時都要評估跌倒風險。入院紀錄寫「跌倒史：無」，去問問女兒，並查出她手機的密碼。','SOP 5.1.1'],
+  ['女兒說密碼是爸爸的生日。生日寫在病人的手圈上，就在現場證物 A12。','SOP 5.1.1'],
+  ['生日 1944/03/15，輸入 0315。','—']],
+ [['先排有時間的線索：B2 22:00 給藥、女兒 23:30 離開、B4 02:00 巡房、C4 兩點半「咚」、B6 02:34 警報、02:41 解除、B4 04:00 巡房。','SOP 4.1'],
+  ['幫浦 02:34 響，是跌倒時管路被扯折。病人在警報響後、護理師 02:41 進房前，自己爬回床上。','SOP 4.1'],
+  ['正確順序：Zolpidem → 女兒離開 → 「我要回家」 → 跌倒 → 幫浦警報 → 爬回床上 → 按掉警報 → 打呼聲大。','—']],
+ [['轉入時的完整評估包含三樣：Morse、姿位性低血壓、單腳站立平衡測試。先判讀兩個測試，再看有沒有符合「直接列入高危」的診斷，最後逐項評 Morse。','SOP 5.1.1、5.2'],
+  ['姿位性：三分鐘內收縮壓降 >20 或舒張壓降 >10 就不通過。單腳站立要維持 ≥5 秒。再評估時機：轉入、病情變化、跌倒後、開始使用鎮靜安眠藥或利尿劑等，加上每日白班。Morse 跌倒史看女兒手機，行走輔助與步態看 B4 16:00，精神狀態看他高估自己、不按鈴。','SOP 5.1.1.2、5.1.1.3、5.1.2'],
+  ['兩個測試都不通過；白內障視力模糊直接列高危；只有「更換點滴瓶」和「女兒離開」不必重評；Morse 25／15／30／20／20／15，總分 125。','—']],
+ [['每個選項都對照標準規範：5.3 規定高危跌倒病人收案後要做的事，再加上 3.5.2、3.5.3、5.1.2、5.4 的要求。錯誤選項都是把規範的要求打了折扣。','SOP 5.3、3.5.2、3.5.3、5.1.2、5.4'],
+  ['注意細節：手圈與警示牌兩者都要；衛教單張要適當語言版本；評值是白班及小夜班；衛教要留紀錄；有「跌（藥）」註記即使未達 45 分也要衛教。','SOP 5.3.1–5.3.5、5.4'],
+  ['正確共 10 項。不該選的 6 項：手圈與警示牌擇一、衛教單張只發中文版、只白班評值、口頭衛教不留紀錄、入院後不再評估、有跌（藥）註記卻不衛教。','—']]
+];
+const COST=[0,0,2,4];
+
+/* ============ STATE ============ */
+const KEY='silent-fall-v2';
+function fresh(){return{started:false,team:'',angelMin:3,startAt:0,endAt:0,unlocked:0,view:0,seen:{},s1:'',s2:'',
+ drugSel:-1,drugs:[-1,-1,-1,-1,-1,-1],wit:'C1',asked:{},pin:'',
+ tl:TL_START.slice(),tlTries:0,
+ morse:[-1,-1,-1,-1,-1,-1],assess:{ortho:-1,leg:-1,direct:-1,re:[]},assessTries:0,assessResets:0,
+ prev:[],prevTries:0,
+ enter:{},swrong:{},tiers:{},auto:{},angelOpen:false,angelWhy:'',
+ report:{cause:-1,risks:[],herrings:[]},submitted:false,confirmReset:false}}
+let S=fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function clean(st){
+ const inb=(arr,n)=>Array.isArray(arr)?[...new Set(arr.filter(i=>Number.isInteger(i)&&i>=0&&i<n))]:[];
+ st.prev=inb(st.prev,PREV.length);
+ st.assess=Object.assign({ortho:-1,leg:-1,direct:-1,re:[]},st.assess||{});st.assess.re=inb(st.assess.re,REASSESS.length);
+ st.report=Object.assign({cause:-1,risks:[],herrings:[]},st.report||{});st.report.risks=inb(st.report.risks,RISKS.length);st.report.herrings=inb(st.report.herrings,HERRINGS.length);
+ if(!Array.isArray(st.tl)||st.tl.length!==8||new Set(st.tl).size!==8)st.tl=TL_START.slice();
+ if(!Array.isArray(st.morse)||st.morse.length!==6)st.morse=[-1,-1,-1,-1,-1,-1];
+ return st}
+function load(){try{const v=localStorage.getItem(KEY);if(v)return clean(Object.assign(fresh(),JSON.parse(v)))}catch(e){}return null}
+
+/* ============ HELPERS ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(ms){const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function elapsed(){return S.startAt?(S.endAt||Date.now())-S.startAt:0}
+function solved(v){return S.unlocked>v}
+function setView(v){S.view=v;if(v<=5&&!solved(v)&&!S.enter[v])S.enter[v]=Date.now()}
+function unlock(n){if(S.unlocked<n)S.unlocked=n;S.angelOpen=false;setView(n);save();render();window.scrollTo({top:0,behavior:'smooth'})}
+function angelCost(){let c=0;Object.values(S.tiers).forEach(t=>{for(let i=1;i<=t;i++)c+=COST[i]});return c}
+function wrongIn(v){S.swrong[v]=(S.swrong[v]||0)+1;const w=S.swrong[v];save();if(w===2||w===4||w===6)openAngel('wrong')}
+function tagsHTML(v){const m=META[v];return `<div class="tags"><span class="goal">${m.g}</span></div>`}
+
+/* ============ RENDER ============ */
+function render(){
+ const app=$('#app');
+ if(!S.started){app.innerHTML=introHTML();renderAngel();return}
+ let h=barHTML()+navHTML();
+ h+=[stage0,stage1,stage2,stage3,stage4,stage5,stage6,stage7,stage8][S.view]();
+ app.innerHTML=h;if(S.view===8)runRewind();renderAngel();
+}
+function introHTML(){return `
+<section class="intro">
+ <div>
+  <div class="kicker">病安調查檔案 No. 812</div>
+  <h1>無聲的墜落</h1>
+  <p class="lede">清晨 06:00，82 歲的陳伯伯在病床上被發現沒有反應。房間整齊，沒有打鬥痕跡，門窗完好。你們是院方的病安調查小組，必須解開六道關卡，查明這一夜到底發生了什麼。</p>
+  <ul class="how">
+   <li><b>辨識</b>在病房與用藥中找出跌倒危險</li>
+   <li><b>評估</b>依標準規範重新完成正確的跌倒評估</li>
+   <li><b>預防</b>選出這位病人應該得到的防跌措施</li>
+   <li><b>求助</b>卡住時小天使會飛出來給提示，越接近答案扣分越多</li>
+  </ul>
+  <p class="basis">關卡依據：雙和醫院 ${SOPDOC}</p>
+ </div>
+ <div class="paper brief">
+  <div class="no">案件簡報・內科病房 812 單人房</div>
+  <h4>陳榮輝，82 歲男性</h4>
+  <p>社區型肺炎住院第 4 天，前一日 14:00 由胸腔內科病房轉入本單位 812 單人房。</p>
+  <p>病史：心房顫動、高血壓、第 2 型糖尿病、良性攝護腺肥大、白內障。右手留置針，生理食鹽水 60 mL/hr。女兒陪病至 23:30，夜間無人陪伴。</p>
+  <p>已簽署 DNR，06:20 醫師宣告死亡。女兒說：「他的手錶不見了，一定有人進來過！」</p>
+  <div class="field"><label class="label" for="team">小組名稱</label><input id="team" maxlength="20" placeholder="例如：第三組" value="${esc(S.team)}"></div>
+  <div class="field"><label class="label" for="angelMin">卡關多久小天使出現（主持人設定）</label>
+   <select id="angelMin">${[2,3,5,8].map(m=>`<option value="${m}" ${S.angelMin===m?'selected':''}>${m} 分鐘</option>`).join('')}</select></div>
+  <button class="btn primary" data-act="start">開始調查</button>
+  <p class="note" style="margin-top:10px;color:#6b5c40">建議 3–6 人共用一個螢幕討論，約 60–75 分鐘。答錯 2 次或卡關超過設定時間，小天使會自動出現。</p>
+ </div>
+</section>`}
+function barHTML(){return `<div class="bar"><div class="brand">無聲的墜落<small>CASE 812</small></div>
+ <div class="meters"><span>${esc(S.team||'調查小組')}</span><span>時間 <b id="clock">${fmt(elapsed())}</b></span><span>提示扣分 <b>${angelCost()}</b></span>
+ ${S.confirmReset?`<span class="confirm">清除進度重新開始？<button class="btn" data-act="reset-yes">確定</button><button class="btn ghost" data-act="reset-no">取消</button></span>`:`<button class="btn ghost" data-act="reset">重新開始</button>`}
+ </div></div>`}
+function navHTML(){return `<nav class="nav" aria-label="調查階段">${STAGES.map((n,i)=>{
+ const locked=i>S.unlocked, done=i<S.unlocked;
+ return `<button data-act="go" data-i="${i}" ${locked?'disabled':''} aria-current="${i===S.view}"><span class="lk ${done?'done':''}">${locked?'鎖':(done?'✓':String(i+1).padStart(2,'0'))}</span>${n}</button>`}).join('')}</nav>`}
+function head(v,title,desc,extra=''){return `<div class="stage-head"><div><h2>${title}</h2><p>${desc}</p>${tagsHTML(v)}</div>${extra}</div>`}
+
+const ICONS={bed:'<svg viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 18v-4M6 11h4a2 2 0 0 1 2 2v1"/></svg>',
+ wheel:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 5v5M12 14v5M5 12h5M14 12h5"/></svg>',
+ bell:'<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+ bulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/></svg>'};
+
+function roomSVG(){
+ const hs=SCENE.map(c=>`<g class="hs ${S.seen[c.id]?'seen':''}" data-act="clue" data-id="${c.id}" role="button" tabindex="0" aria-label="調查：${c.name}"><circle class="ring" cx="${c.x}" cy="${c.y}" r="14"/><circle class="dot" cx="${c.x}" cy="${c.y}" r="12"/><text x="${c.x}" y="${c.y}">${S.seen[c.id]?'✓':'?'}</text></g>`).join('');
+ return `<svg class="room" viewBox="0 0 640 430" role="img" aria-label="812 病房平面圖">
+ <rect x="10" y="10" width="620" height="410" rx="4" fill="var(--floor)" stroke="var(--wall)" stroke-width="6"/>
+ <line x1="40" y1="420" x2="130" y2="420" stroke="var(--floor)" stroke-width="8"/>
+ <path d="M40 420 A90 90 0 0 1 130 330" fill="none" stroke="var(--wall)" stroke-width="1.5" stroke-dasharray="4 4"/>
+ <text x="60" y="408" fill="var(--muted)" font-size="12">門・走廊</text>
+ <rect x="624" y="80" width="10" height="90" fill="#6d8f97"/>
+ <text x="560" y="78" fill="var(--muted)" font-size="12">窗</text>
+ <rect x="520" y="150" width="80" height="90" rx="3" fill="#2a3f45" stroke="var(--wall)"/>
+ <text x="532" y="234" fill="var(--muted)" font-size="11">窗邊桌</text>
+ <rect x="340" y="40" width="70" height="72" rx="3" fill="#2a3f45" stroke="var(--wall)"/>
+ <text x="350" y="126" fill="var(--muted)" font-size="11">床頭櫃</text>
+ <rect x="190" y="52" width="144" height="250" rx="6" fill="var(--bed)" stroke="#5c7d85" stroke-width="2"/>
+ <rect x="190" y="46" width="144" height="10" rx="3" fill="#5c7d85"/>
+ <rect x="180" y="70" width="7" height="100" rx="3" fill="#8aa7ad"/><rect x="180" y="185" width="7" height="100" rx="3" fill="#8aa7ad"/>
+ <rect x="337" y="70" width="7" height="100" rx="3" fill="#8aa7ad"/><rect x="337" y="185" width="7" height="100" rx="3" fill="#8aa7ad"/>
+ <rect x="216" y="70" width="92" height="34" rx="12" fill="#d9d4c4" opacity=".85"/>
+ <rect x="206" y="138" width="112" height="140" rx="8" fill="#6f8e7f" opacity=".9"/>
+ <circle cx="206" cy="304" r="6" fill="#0b1316" stroke="#8aa7ad"/><circle cx="318" cy="304" r="6" fill="#0b1316" stroke="#8aa7ad"/>
+ <path d="M178 80 C150 140 150 300 292 380" fill="none" stroke="#b08a5a" stroke-width="1.5" stroke-dasharray="3 3"/>
+ <ellipse cx="378" cy="342" rx="34" ry="18" fill="#a68b3a" opacity=".35"/>
+ <circle cx="300" cy="388" r="10" fill="none" stroke="#8aa7ad" stroke-width="2"/>
+ ${hs}</svg>`}
+
+function stage0(){
+ const found=SCENE.filter(c=>S.seen[c.id]), done=solved(0);
+ return head(0,'關卡 1・沒有打鬥的現場','點擊病房裡的每個標記調查證物，找出所有會讓病人跌倒的環境危險。有些證物上貼著數字，但不是每個數字都有用。',`<span class="label">已調查 ${found.length}/${SCENE.length}</span>`)+
+ (!done&&found.length===SCENE.length?`<div class="callout"><b>證物都調查完了！</b>只看證物不會自動過關。下一步：把貼著數字的證物，依證物箱上「床、輪、鈴、燈」四個圖示的順序排好，輸入 4 位數密碼，按「開鎖」。</div>`:'')+
+ `<div class="grid2"><div class="panel">${roomSVG()}
+  <div class="seen-list">${found.map(c=>`<button class="chip ${c.tag?'tagged':''}" data-act="clue" data-id="${c.id}">${c.id} ${c.name}${c.tag?'・'+c.tag:''}</button>`).join('')||'<span class="note">尚未調查任何證物。</span>'}</div></div>
+ <div class="lock ${done?'unlocked':''}"><h3>證物箱 1・病歷</h3><p class="note">箱上只有四個圖示，沒有文字。</p>
+ <div class="lock-icons"><span>${ICONS.bed}床</span><span>${ICONS.wheel}輪</span><span>${ICONS.bell}鈴</span><span>${ICONS.bulb}燈</span></div>
+ ${done?`<p class="msg good">已開啟。密碼 3816。</p><button class="btn primary" data-act="go" data-i="1">前往藥櫃之謎</button>`:
+ `<p class="howto">過關方式：輸入 4 位數密碼，按「開鎖」。</p><div class="code-row"><input id="code1" class="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位數密碼" value="${esc(S.s1)}"><button class="btn primary" data-act="try1">開鎖</button></div><div class="msg" id="m1"></div>`}
+ </div></div>`+(done?`<div class="lesson"><h3>SOP 學習卡・辨識環境危險</h3>
+ <ul><li><span class="ref">3.5.3</span> 護理師要隨時提供病人安全的病室環境，察覺並去除病室環境中可能造成病人跌倒的潛在危險因素。<span class="ref">3.4.3</span> 護理長也負有同樣責任。</li>
+ <li>本案現場可能造成跌倒的環境因素：床在最高位、床輪未固定、叫人鈴不在慣用手邊、夜間沒有照明、地面尿液、尿壺放在遠處、未穿止滑襪、帶輪點滴架、眼鏡收在抽屜。</li>
+ <li><span class="ref">5.3.1</span> 高危跌倒病人的手圈要貼高危跌倒病人標示貼紙；<span class="ref">5.3.3</span> 床邊要掛「預防跌倒警示牌」。現場兩者都沒有（A11），代表他從沒被收案為高危。</li></ul></div>`:'');
+}
+
+function stage1(){
+ const done=solved(1);
+ return head(1,'關卡 2・藥櫃之謎','閱讀病歷後，把每個藥放進它在本案扮演的角色。證物箱 2 的密碼，是四個欄位由左到右各有幾個藥。')+
+ `<div class="grid2"><div class="records">${RECORDS.map(r=>`<details class="rec"><summary><span class="no">${r.id}</span>${r.t}</summary><div class="body">${r.h}</div></details>`).join('')}</div>
+ <div class="panel"><h3>藥物分類板</h3><p class="note">先點選一個藥，再點選它所屬的欄位。</p>
+  <div class="drugs">${DRUGS.map((d,i)=>`<button class="drug ${S.drugs[i]>=0?'placed':''}" data-act="drug" data-i="${i}" aria-pressed="${S.drugSel===i}">${d}</button>`).join('')}</div>
+  <div class="bins">${BINS.map((b,j)=>`<button class="bin" data-act="bin" data-j="${j}"><span class="bn">欄 ${j+1}</span><span class="bt">${b}</span><span class="in">${S.drugs.map((x,i)=>x===j?`<span>${esc(DRUGS[i].split('（')[0])}</span>`:'').join('')}</span></button>`).join('')}</div>
+  <div class="lock ${done?'unlocked':''}" style="margin-top:14px"><h3>證物箱 2・證人名單</h3>
+  ${done?`<p class="msg good">已開啟。密碼 1311。</p><button class="btn primary" data-act="go" data-i="2">前往證人訪談</button>`:
+  `<p class="howto">過關方式：6 個藥都放進欄位後，數欄 1 到欄 4 各有幾個藥，依序輸入 4 位數密碼，按「開鎖」。</p><div class="code-row"><input id="code2" class="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位數密碼" value="${esc(S.s2)}"><button class="btn primary" data-act="try2">開鎖</button></div><div class="msg" id="m2"></div>`}
+  </div></div></div>`+(done?`<div class="lesson"><h3>SOP 學習卡・辨識藥物危險與再評估時機</h3>
+ <ul><li>Furosemide 延到傍晚給造成夜尿；Zolpidem 致夜間意識混亂；Tamsulosin 與 Amlodipine 致姿位性低血壓；Apixaban 不增加跌倒機率，但讓跌倒後的顱內出血持續擴大；B7 血糖正常，可排除低血糖。</li>
+ <li><span class="ref">5.1.2</span> 開始使用鎮靜安眠、利尿劑、降壓藥、麻醉止痛劑或瀉藥時，必須用 Morse 重新評估。本案前一日新開 Furosemide 與 Zolpidem，B1 卻沒有任何重評紀錄。</li>
+ <li><span class="ref">5.4</span> NIS 會依高危跌倒藥品清單把藥物分成 3、2、1 分，總分 6 分以上出現「跌（藥）」註記。即使 Morse 未超過 45 分，也要給病人與主要照顧者藥物相關的防跌衛教，並在 NIS 留下紀錄與評值。各藥分數以院內高危跌倒藥品清單為準。</li></ul></div>`:'');
+}
+
+function stage2(){
+ const w=WIT.find(x=>x.id===S.wit), asked=S.asked[w.id]||[], done=solved(2);
+ return head(2,'關卡 3・女兒的手機','訪談證人，追問才會得到細節。女兒的手機裡，藏著入院評估時沒有人知道的事。')+
+ (!done&&(S.asked.C1||[]).includes(7)?`<div class="callout"><b>女兒說了手機密碼的線索！</b>只問完證人不會自動過關。下一步：在右邊的手機上輸入 4 位數密碼解鎖。</div>`:'')+
+ `<div class="grid2"><div class="panel"><div class="wit-list">${WIT.map(x=>`<button data-act="wit" data-id="${x.id}" aria-pressed="${x.id===S.wit}">${x.name}</button>`).join('')}</div>
+  <div class="talk"><div class="say">${w.base}</div>${asked.map(i=>`<div class="ask">${w.topics[i][0]}</div><div class="say">${w.topics[i][1]}</div>`).join('')}</div>
+  <div class="topics">${w.topics.map((t,i)=>`<button data-act="ask" data-i="${i}" ${asked.includes(i)?'disabled':''}>${t[0]}</button>`).join('')}</div></div>
+ <div class="panel">${done?phoneChat():phoneLock()}</div></div>`+(done?`<div class="lesson"><h3>SOP 學習卡・評估資料要收集完整</h3>
+ <ul><li><span class="ref">5.1.1</span> 所有病人住院及轉入時，都要以 Morse 評估跌倒風險。本案入院時記錄「跌倒史：無」，詢問家屬後才知道一週前跌倒過，Morse「跌倒史」從 0 分變成 25 分。</li>
+ <li><span class="ref">3.5.2</span> 對高危險群病人及家屬，要提供預防跌倒措施並給予個別性護理指導；<span class="ref">5.3.2</span> 要提供適當語言版本的「預防跌倒不知不可」衛教單張，說明跌倒風險並勾選符合的照護措施。本案家屬表示沒有拿到單張，也沒有人向她說明。</li></ul></div>`:'');
+}
+function phoneLock(){return `<div class="phone"><div class="clock">06:47</div><div class="sub">陳美玲的手機・輸入密碼</div>
+ <div class="pins">${[0,1,2,3].map(i=>`<i class="${S.pin.length>i?'on':''}"></i>`).join('')}</div>
+ <div class="pad">${[1,2,3,4,5,6,7,8,9,'清',0,'⌫'].map(k=>`<button data-act="pin" data-k="${k}" aria-label="${k}">${k}</button>`).join('')}</div>
+ <div class="msg" id="m3" style="text-align:center"></div></div><p class="howto">過關方式：在手機上輸入 4 位數密碼解鎖。</p>`}
+function phoneChat(){return `<h3>家族群組・一週前</h3><div class="chat">
+ <div><div class="from">美玲</div><div class="b">爸上禮拜半夜起來上廁所又跌倒了，還好沒怎樣。</div></div>
+ <div><div class="from">美玲</div><div class="b">他叫我不要跟醫院講，怕被綁在床上。</div></div>
+ <div style="align-self:flex-end"><div class="from">弟弟</div><div class="b me">那妳晚上要不要留下來？</div></div>
+ <div><div class="from">美玲</div><div class="b">我隔天要上班，欄杆幫他都拉起來應該就好。</div></div></div>
+ <p class="msg good">手機已解鎖（0315，手圈上的生日）。</p>
+ <button class="btn primary" data-act="go" data-i="3">前往還原時間線</button>`}
+
+function stage3(){
+ const done=solved(3);
+ return head(3,'關卡 4・02:30 的時間線','把 8 個事件排成發生的先後順序。每張卡背面都有一個字，順序全對時會拼出一句話。',`<span class="label">已確認 ${S.tlTries} 次</span>`)+
+ `<div class="panel"><div class="tl">${S.tl.map((e,pos)=>`<div class="tl-item"><span class="n">${String(pos+1).padStart(2,'0')}</span><span>${EVENTS[e][0]}</span>
+  ${done?`<span class="ch">${EVENTS[e][1]}</span>`:`<span class="ctl"><button data-act="up" data-p="${pos}" aria-label="上移" ${pos===0?'disabled':''}>↑</button><button data-act="down" data-p="${pos}" aria-label="下移" ${pos===7?'disabled':''}>↓</button></span>`}</div>`).join('')}</div>
+ ${done?`<div class="phrase">立即評估通知醫師</div><div style="text-align:center"><button class="btn primary" data-act="go" data-i="4">前往正確評估</button></div>`:
+ `<p class="howto">過關方式：用 ↑ ↓ 排好 8 個事件的先後順序，按「確認順序」。</p><div class="code-row"><button class="btn primary" data-act="tl-check">確認順序</button><span class="msg" id="m4"></span></div>`}</div>`+
+ (done?`<div class="lesson"><h3>SOP 學習卡・什麼是跌倒、跌倒後怎麼做</h3>
+ <ul><li><span class="ref">4.1</span> 在院內任何場所、任何情境下，不論有沒有受傷，非預期地跌到地面或其他平面，都算跌倒。病人自己爬回床上、說「沒事」，仍然是跌倒事件。</li>
+ <li><span class="ref">5.5</span> 發生跌倒時，負責護理師要立即評估病人、給予處置、通知醫師；夜間與假日還要通知值班護理長，並在護理紀錄寫下經過；24 小時內完成跌倒異常事件通報，上傳單位護理長與病安管理負責人。</li>
+ <li><span class="ref">5.6</span> 護理長要探視病人，了解跌倒原因與預防措施執行情形。</li>
+ </ul></div>`:'');
+}
+
+function morseTotal(){return S.morse.reduce((a,v,i)=>a+(v>=0?MORSE[i].o[v][1]:0),0)}
+function radios(name,opts,val,disabled,row){return `<div class="opts ${row?'row':''}">${opts.map((o,i)=>`<label class="opt"><input type="radio" name="${name}" id="${name}${i}" data-act="as-${name}" data-i="${i}" ${val===i?'checked':''} ${disabled?'disabled':''}>${o}</label>`).join('')}</div>`}
+function stage4(){
+ const total=morseTotal(), A=S.assess, done=solved(4);
+ const ready=S.morse.every(v=>v>=0)&&A.ortho>=0&&A.leg>=0&&A.direct>=0;
+ const locked=S.assessTries>=3&&!done;
+ return head(4,'關卡 5・正確評估','入院評估寫了 35 分，也沒做該做的測試。請依標準規範重新完成一次轉入評估：判讀兩項測試、找出直接列入高危的條件、標出所有該重新評估的時機，再重算 Morse。全部正確，真相保險箱才會打開。',
+ `<div class="tries" aria-label="剩餘嘗試">${[0,1,2].map(i=>`<i class="${i<S.assessTries?'used':''}"></i>`).join('')}</div>`)+
+ `<div class="grid2"><div class="stack">
+  <div class="paper data"><div class="no">彙整自 B3、B4 與證人</div><h4>評估資料</h4><dl>
+  <dt>姿位性低血壓測試</dt><dd>平躺 132/78 mmHg → 站立 3 分鐘 108/64 mmHg，病人頭暈。</dd>
+  <dt>單腳站立平衡測試</dt><dd>未使用輔具，另一腳膝屈 45 度，維持 2 秒。</dd>
+  <dt>病史</dt><dd>白內障，看東西霧霧的；心房顫動、高血壓、糖尿病、攝護腺肥大。</dd>
+  <dt>活動與認知</dt><dd>起身費力、步伐小、需扶床欄與牆面行走；傍晚混亂；不肯按鈴，想自己去廁所。</dd></dl></div>
+  <div class="panel">
+  <div class="q"><h4>A. 姿位性低血壓測試結果</h4>${radios('ortho',['通過','不通過'],A.ortho,done,1)}</div>
+  <div class="q"><h4>B. 單腳站立平衡測試結果</h4>${radios('leg',['通過','不通過'],A.leg,done,1)}</div>
+  <div class="q"><h4>C. 這位病人符合哪一項「直接列入高危跌倒」的條件？</h4>${radios('direct',DIRECT,A.direct,done)}</div>
+  <div class="q" style="margin-bottom:0"><h4>D. 以下哪些時刻，依規範必須用 Morse 重新評估？（複選）</h4><div class="opts">${REASSESS.map((r,i)=>`<label class="opt"><input type="checkbox" id="re${i}" data-act="as-re" data-i="${i}" ${A.re.includes(i)?'checked':''} ${done?'disabled':''}>${r[0]}</label>`).join('')}</div></div>
+  </div></div>
+ <div class="stack"><div class="panel scroll"><h3>E. Morse 跌倒風險評估量表</h3><table class="morse"><thead><tr><th>項目</th><th>評估</th><th>分數</th></tr></thead><tbody>
+ ${MORSE.map((m,i)=>`<tr><td>${m.k}</td><td><select id="mo${i}" data-act="morse" data-i="${i}" ${done?'disabled':''}><option value="-1">— 選擇 —</option>${m.o.map((o,j)=>`<option value="${j}" ${S.morse[i]===j?'selected':''}>${o[0]}（${o[1]}）</option>`).join('')}</select></td><td class="pts">${S.morse[i]>=0?m.o[S.morse[i]][1]:'–'}</td></tr>`).join('')}
+ </tbody></table><div class="total"><span class="note">≦45 分：非高危，每日白班評估<br>＞45 分：高危跌倒，依 5.3 收案</span><b>${total}</b></div></div>
+ <div class="lock ${done?'unlocked':''}"><h3>真相保險箱</h3>
+ ${done?`<p class="msg good">保險箱已開啟：Morse 125 分，高危跌倒。</p><button class="btn primary" data-act="go" data-i="5">前往預防措施</button>`:
+ locked?`<p class="msg bad">3 次機會用完，保險箱暫時鎖住。</p><button class="btn" data-act="assess-reset">重新取得 3 次機會（本關改以低分計）</button>`:
+ `<p class="howto">過關方式：A、B、C 各選一個，D 勾選所有該重評的時機，E 六項都選完，再按下方按鈕。A 到 E 要全部正確才會打開。</p><div class="code-row"><button class="btn primary" data-act="assess-try" ${ready?'':'disabled'}>以 ${total} 分開啟保險箱</button></div><div class="msg" id="m5"></div>`}
+ </div></div></div>`+(done?`<div class="lesson"><h3>SOP 學習卡・怎樣才是正確的評估</h3>
+ <ul><li><span class="ref">5.1.1</span> 住院與轉入時，Morse 要搭配姿位性低血壓與單腳站立平衡測試一起做。<span class="ref">5.1.1.1</span> 病人若有頭暈情形，不宜下床進行評估測試；測試時可視情況提供輔具備用。</li>
+ <li><span class="ref">5.1.1.2</span> 三分鐘內由平躺到站立，收縮壓降 24 mmHg（＞20）、舒張壓降 14 mmHg（＞10），不通過。<span class="ref">5.1.1.3</span> 單腳站立只維持 2 秒（需 ≥5 秒），不通過。</li>
+ <li><span class="ref">5.2.2</span> 視力缺損或視力模糊直接列入高危，不必等 Morse 分數。陳伯伯有白內障，入院當天就該收案。</li>
+ <li><span class="ref">5.2.3</span> Morse ＞45 分為高危。正確分數 25＋15＋30＋20＋20＋15＝125，入院時低估了 90 分。</li>
+ <li><span class="ref">5.1.1、5.1.2</span> 住院及轉入時評估；每日白班評估一次；病情變化（意識、肢體活動改變）、手術後、生產後、跌倒後、開始使用鎮靜安眠、利尿劑、降壓藥、麻醉止痛劑或瀉藥時重新評估。更換點滴瓶、家屬離開不在規範列出的時機中。</li>
+ <li>本案因為沒有收案為高危，5.3 規定的手圈標示、警示牌、護理計畫、衛教單張都沒有執行。</li></ul></div>`:'');
+}
+
+function stage5(){
+ const done=solved(5);
+ return head(5,'關卡 6・如果重來一次','時間倒轉回前一天 14:00，陳伯伯剛轉入 812 房，你們已經知道他是高危跌倒病人。依標準規範，選出所有應該執行的措施；與規範不符的不要選。',`<span class="label">已確認 ${S.prevTries} 次</span>`)+
+ `<div class="panel"><div class="opts">${PREV.map((p,i)=>{
+   const sel=S.prev.includes(i), cls=done?(p[1]?'ok':'no'):'';
+   return `<label class="opt ${cls}"><input type="checkbox" id="pv${i}" data-act="prev" data-i="${i}" ${sel?'checked':''} ${done?'disabled':''}><span>${p[0]}</span>${done?`<span class="ref">SOP ${p[2]}</span>`:''}</label>`}).join('')}</div>
+ ${done?`<p class="msg good" style="margin-top:12px">全部正確。</p><button class="btn primary" data-act="go" data-i="6">撰寫結案報告</button>`:
+ `<p class="howto">過關方式：只勾選符合標準規範的措施，與規範不符的不要勾，再按「確認措施」。全部勾選不會過關。</p><div class="code-row"><button class="btn primary" data-act="prev-check" ${S.prev.length?'':'disabled'}>確認措施</button><span class="msg" id="m6"></span></div>`}</div>`+
+ (done?`<div class="lesson"><h3>SOP 學習卡・高危跌倒病人的預防措施</h3>
+ <ol><li><span class="ref">5.3.1</span> 配戴貼有高危跌倒病人標示的手圈。</li>
+ <li><span class="ref">5.3.2</span> 向病人或主要照顧者說明跌倒風險，提供適當語言版本的「預防跌倒不知不可」衛教單張，勾選符合的措施。</li>
+ <li><span class="ref">5.3.3</span> 床邊掛上預防跌倒警示牌。</li>
+ <li><span class="ref">5.3.5</span> 護理計畫新增「高風險跌倒」健康問題，訂目標、措施與評值，防範措施依 Morse 結果個別化並寫進護理紀錄。</li>
+ <li><span class="ref">5.4</span> 衛教指導項目在 NIS 留下紀錄並評值。</li>
+ <li><span class="ref">5.3.5</span> 白班及小夜班進行護理計畫評值。</li></ol>
+ <p style="margin:8px 0 0">另外：<span class="ref">3.5.2</span> 對病人及家屬提供個別性護理指導；<span class="ref">3.5.3</span> 隨時察覺並去除病室環境中的潛在危險因素；<span class="ref">5.1.2</span> 每日白班評估並在用藥或病情改變時重新評估。</p></div>`:'');
+}
+
+function stage6(){
+ const r=S.report;
+ return `<div class="stage-head"><div><h2>結案報告</h2><p>根據調查結果作答。送出後就會揭曉真相與小組分數，無法修改。</p></div></div>
+ <div class="panel">
+ <div class="q"><h3>1. 陳伯伯的死因是什麼？</h3><div class="opts">${CAUSES.map((c,i)=>`<label class="opt"><input type="radio" name="cause" id="cause${i}" data-act="cause" data-i="${i}" ${r.cause===i?'checked':''}>${c}</label>`).join('')}</div></div>
+ <div class="q"><h3>2. 勾選所有在本案中成立的跌倒風險因子與流程缺口</h3><p class="note">每答對 1 項 +1 分（上限 30 分），每誤選 1 項 −1 分。本案共有 ${TRUE_RISKS} 項。已勾選 ${r.risks.length} 項。</p>
+  <div class="risk-grid">${RISKS.map((x,i)=>`<label class="opt"><input type="checkbox" id="risk${i}" data-act="risk" data-i="${i}" ${r.risks.includes(i)?'checked':''}>${x[0]}</label>`).join('')}</div></div>
+ <div class="q"><h3>3. 哪些線索已被證實與死亡無關？</h3><p class="note">每答對 1 項 +2 分，誤選 −2 分。</p><div class="opts">${HERRINGS.map((x,i)=>`<label class="opt"><input type="checkbox" id="her${i}" data-act="her" data-i="${i}" ${r.herrings.includes(i)?'checked':''}>${x[0]}</label>`).join('')}</div></div>
+ <button class="btn primary" data-act="submit" ${r.cause<0?'disabled':''}>送出結案報告</button>${r.cause<0?' <span class="note">請先回答第 1 題。</span>':''}
+ </div>`}
+
+function score(){
+ const r=S.report,p={};
+ p.cause=r.cause===CAUSE_ANS?10:0;
+ p.tl=[0,10,8,6][S.tlTries]??4;
+ p.assess=S.assessResets>0?4:([0,15,11,7][S.assessTries]??4);
+ p.prev=[0,15,12,9][S.prevTries]??6;
+ let rc=0,rw=0;r.risks.forEach(i=>RISKS[i][1]?rc++:rw++);
+ p.risk=Math.max(0,Math.min(30,rc)-rw);p.rc=rc;p.rw=rw;
+ let hc=0,hw=0;r.herrings.forEach(i=>HERRINGS[i][1]?hc++:hw++);
+ p.her=Math.max(0,hc*2-hw*2);
+ p.wrong=(S.swrong[0]||0)+(S.swrong[1]||0)+(S.swrong[2]||0);
+ p.eff=Math.max(0,12-p.wrong*2);
+ p.hint=angelCost();
+ p.total=Math.max(0,p.cause+p.tl+p.assess+p.prev+p.risk+p.her+p.eff-p.hint);
+ return p}
+function rank(t){return t>=90?'金探員':t>=75?'銀探員':t>=60?'見習探員':'再查一次'}
+
+function stage7(){
+ const p=score(), r=S.report;
+ const missed=RISKS.filter((x,i)=>x[1]&&!r.risks.includes(i)).map(x=>x[0]);
+ const wrongPick=r.risks.filter(i=>!RISKS[i][1]).map(i=>RISKS[i][0]);
+ const layers=[['入院評估','沒問家屬跌倒史，兩項測試沒做，Morse 低估為 35'],['直接收案','白內障視力模糊沒有直接列高危'],['重新評估','轉入、新藥、傍晚混亂、每日白班都沒重評'],['收案措施','沒有手圈標示、警示牌、護理計畫、衛教單張'],['病室環境','床高、輪未鎖、鈴與尿壺搆不到、夜間無照明、地面尿液'],['警報與交班','離床警報關閉未恢復，交班沒提跌倒風險'],['事後察覺','02:41 未開燈評估、04:00 鼾聲未喚醒']];
+ const sopRows=[
+  ['5.1.1','住院及轉入時以 Morse、姿位性低血壓、單腳站立平衡測試評估','轉入本單位後未評估；兩項測試入院時也空白'],
+  ['5.1.2','每日白班評估；病情變化、開始使用利尿劑或鎮靜安眠藥時重評','住院 4 天未重評；新開 Furosemide、Zolpidem 未重評'],
+  ['5.2.2','視力缺損或視力模糊直接列入高危','白內障未列入'],
+  ['5.2.3','Morse ＞45 分列入高危','記錄 35 分，實際 125 分'],
+  ['5.3.1','手圈貼高危跌倒標示貼紙','未貼'],
+  ['5.3.2','提供適當語言版本衛教單張並說明風險','家屬未獲衛教，自行拉起四片床欄、關燈'],
+  ['5.3.3','床邊掛預防跌倒警示牌','未掛'],
+  ['5.3.5','新增「高風險跌倒」護理計畫，白班及小夜班評值','未建立'],
+  ['5.4','「跌（藥）」註記病人給藥物相關衛教並記錄','無衛教紀錄'],
+  ['3.5.3','隨時察覺並去除病室環境潛在危險','床高、床輪、叫人鈴、照明、尿液、尿壺'],
+  ['5.5','跌倒後立即評估、通知醫師與值班護理長、24 小時內通報','02:41 未評估，跌倒沒有被發現']];
+ return `<div class="verdict"><div class="label">${esc(S.team||'調查小組')}・用時 ${fmt(elapsed())}</div><div class="score">${p.total}</div><div class="rank">${rank(p.total)}</div></div>
+ <div class="panel" style="margin-top:16px"><div class="narr">
+ <p>陳伯伯沒有被任何人殺害，房間裡也沒有兇手。</p>
+ <p>02:30，他因為傍晚才吃的利尿劑尿急醒來；首次服用的安眠藥讓他迷迷糊糊。叫人鈴摸不到，燈是暗的，眼鏡收在抽屜裡。他從床尾爬出，站起來一陣頭暈，抓住會滑的點滴架，踩到自己滴下的尿，後腦撞上地板。</p>
+ <p>他怕麻煩大家，自己爬回床上，蓋好被子。幾分鐘後護理師進來按掉警報，他說「沒事」。抗凝血劑讓腦中的出血慢慢擴大，04:00 的打呼聲，是他在求救。</p>
+ <p>這個案子的兇手，是 ${TRUE_RISKS} 個看起來都不嚴重的小洞，剛好在同一晚連成一線。</p></div></div>
+ <div class="panel" style="margin-top:16px"><h3>標準規範 vs 這一夜</h3><p class="note">依據 ${SOPDOC}</p><div class="scroll"><table class="soptable"><thead><tr><th>條文</th><th>規範要求</th><th>本案實際</th></tr></thead><tbody>
+ ${sopRows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="panel" style="margin-top:16px"><h3>瑞士乳酪模型：七層防線，每層都有洞</h3><div class="cheese">${layers.map((l,i)=>`<div class="slice"><b>${i+1} ${l[0]}</b>${l[1]}</div>`).join('')}</div>
+ <p class="note">補起任何一層的洞，陳伯伯都可能活下來。重點不是誰錯了，而是哪個流程讓好人也容易出錯。</p></div>
+ <div class="grid2" style="margin-top:16px"><div class="panel"><h3>計分明細</h3><table class="scoretable"><tbody>
+ <tr><td>死因判定</td><td>${p.cause}/10</td></tr>
+ <tr><td>時間線（確認 ${S.tlTries} 次）</td><td>${p.tl}/10</td></tr>
+ <tr><td>正確評估（嘗試 ${S.assessTries} 次${S.assessResets?'，曾重設':''}）</td><td>${p.assess}/15</td></tr>
+ <tr><td>預防措施（確認 ${S.prevTries} 次）</td><td>${p.prev}/15</td></tr>
+ <tr><td>風險因子（對 ${p.rc}、誤 ${p.rw}）</td><td>${p.risk}/30</td></tr>
+ <tr><td>誤導線索排除</td><td>${p.her}/8</td></tr>
+ <tr><td>解謎效率（前三關錯誤 ${p.wrong} 次）</td><td>${p.eff}/12</td></tr>
+ <tr><td>小天使提示</td><td>−${p.hint}</td></tr>
+ <tr><td><b>總分</b></td><td><b>${p.total}/100</b></td></tr></tbody></table>
+ ${r.cause!==CAUSE_ANS?`<p class="note">正確死因：${CAUSES[CAUSE_ANS]}。</p>`:''}</div>
+ <div class="panel"><h3>漏掉的風險因子（${missed.length}）</h3>${missed.length?`<ul class="miss">${missed.map(m=>`<li>${m}</li>`).join('')}</ul>`:'<p>全部找到了。</p>'}
+ ${wrongPick.length?`<p class="note" style="margin-top:10px">誤選：${wrongPick.join('、')}。這些已被證據排除。</p>`:''}</div></div>
+ <div class="panel" style="margin-top:16px"><h3>跌倒事件發生時（依標準規範）</h3><ol class="steps">
+ <li>負責護理師立即評估病人，給予適當處置（5.5）。</li><li>通知醫師；夜間及假日同時通知值班護理長（5.5）。</li><li>在護理紀錄寫下發生經過（5.5）。</li><li>跌倒後以 Morse 重新評估（5.1.2）。</li><li>24 小時內完成跌倒異常事件通報，上傳單位護理長與病安管理負責人（5.5）。</li><li>護理長探視病人，了解跌倒原因與預防措施執行情形，簽核呈報（5.6）。</li></ol></div>
+ <div class="rewind" style="margin-top:24px;text-align:center"><p class="narr" style="margin-bottom:14px">如果每一層防線都補上，這一夜會不會不一樣？</p><button class="btn primary" data-act="rewind">讓時光倒轉</button></div>`}
+const REWIND=[
+ ['14:00','轉入時的完整評估','護理師以 Morse、姿位性低血壓與單腳站立平衡測試完成評估，並問女兒：「他最近有跌倒過嗎？」得知一週前跌倒。Morse 125 分，加上白內障視力模糊，收案為高危跌倒病人。','5.1.1・5.2'],
+ ['14:30','收案','陳伯伯的手圈貼上高危跌倒病人標示，床邊掛上「預防跌倒警示牌」；護理計畫新增「高風險跌倒」健康問題。','5.3.1・5.3.3・5.3.5'],
+ ['15:00','衛教','護理師把「預防跌倒不知不可」衛教單張交給女兒，說明跌倒風險、勾選照護措施，並在 NIS 留下衛教紀錄。女兒說：「原來上禮拜那一跤這麼重要，我早該說的。」','5.3.2・5.4'],
+ ['18:00','用藥改變就重評','開始使用利尿劑，22:00 又開始使用安眠藥。兩次都以 Morse 重新評估，結果寫進護理紀錄；小夜班完成護理計畫評值。','5.1.2・5.3.5'],
+ ['22:00','去除房內的危險','離開病室前，護理師察覺並去除房內可能讓他跌倒的危險：床降回最低、床輪固定、叫人鈴放回右手邊、留一盞燈、尿壺放回床邊。','3.5.3'],
+ ['02:30','這一次，他按了鈴','陳伯伯尿急醒來，右手一伸就摸到叫人鈴。護理師很快進房，陪他慢慢起身如廁，再扶他回到床上。',''],
+ ['06:00','清晨','窗外天亮了。陳伯伯醒來，對量血壓的護理師說：「早安，今天早餐可以吃稀飯嗎？」','']
+];
+function stage8(){
+ const anim=!S.rewound;
+ return `<section class="rewind ${anim?'rw-anim':''}" aria-label="時光倒轉">
+ <div class="rw-top"><svg class="rw-face ${anim?'rw-spin':''}" viewBox="0 0 150 150" aria-hidden="true">
+  <circle cx="75" cy="75" r="68" fill="none" stroke="var(--line)" stroke-width="4"/>
+  ${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<line x1="${75+56*Math.sin(a)}" y1="${75-56*Math.cos(a)}" x2="${75+62*Math.sin(a)}" y2="${75-62*Math.cos(a)}" stroke="var(--muted)" stroke-width="3"/>`}).join('')}
+  <line class="hand hh" x1="75" y1="75" x2="75" y2="40" stroke="var(--ink)" stroke-width="5" stroke-linecap="round" style="${anim?'':'transform:rotate(60deg)'}"/>
+  <line class="hand hm" x1="75" y1="75" x2="75" y2="22" stroke="var(--amber)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="75" cy="75" r="4" fill="var(--amber)"/></svg>
+  <div class="rw-clock" id="rw-clock">${anim?'06:00':'14:00'}</div>
+  <div class="rw-day" id="rw-day">${anim?'當日清晨':'回到前一天下午'}</div>
+  <h2 class="rw-title">時光倒轉</h2>
+  ${anim?`<button class="btn ghost rw-skip" data-act="rewind-skip">略過動畫</button>`:''}
+ </div>
+ <ol class="rw-list">${REWIND.map((r,i)=>`<li class="rw-item ${i===6?'dawn':''}" style="--i:${i}"><span class="t">${r[0]}</span><div class="c"><h4>${r[1]}</h4><p>${r[2]}</p>${r[3]?`<span class="ref">依規範 ${r[3]}</span>`:''}</div></li>`).join('')}</ol>
+ <div class="rw-end"><div class="line">這一次，每一層防線都補上了。</div>
+ <div class="stamp">結案</div>
+ <div class="rw-meta">CASE 812・${esc(S.team||'調查小組')}・${score().total} 分・${rank(score().total)}</div>
+ <div class="rw-btns"><button class="btn" data-act="go" data-i="7">回到真相</button><button class="btn primary" data-act="reset">再玩一次</button></div></div>
+ </section>`}
+let rwTimer=null;
+function runRewind(){
+ if(S.rewound)return;
+ const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const el=$('#rw-clock'),day=$('#rw-day');if(!el)return;
+ const done=()=>{S.rewound=true;save();el.textContent='14:00';day.textContent='回到前一天下午';const sk=document.querySelector('.rw-skip');if(sk)sk.hidden=true};
+ if(reduce){done();return}
+ if(rwTimer)cancelAnimationFrame(rwTimer);
+ const from=30*60,to=14*60,dur=3200,t0=performance.now();
+ const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3),m=Math.round(from-(from-to)*e),mm=((m%1440)+1440)%1440;
+  el.textContent=String(Math.floor(mm/60)).padStart(2,'0')+':'+String(mm%60).padStart(2,'0');
+  day.textContent=m>=24*60?'當日':'前一天';
+  if(k<1)rwTimer=requestAnimationFrame(step);else done()};
+ rwTimer=requestAnimationFrame(step);
+}
+
+/* ============ ANGEL ============ */
+const ANGEL_SVG=`<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="9" rx="12" ry="3.5" fill="none" stroke="#e9b04a" stroke-width="3"/>
+ <path d="M22 34 C8 26 4 40 10 46 C16 50 22 44 24 40Z" fill="#ffffff" stroke="#cbb98a" stroke-width="1.5"/>
+ <path d="M42 34 C56 26 60 40 54 46 C48 50 42 44 40 40Z" fill="#ffffff" stroke="#cbb98a" stroke-width="1.5"/>
+ <path d="M24 58 L32 34 L40 58Z" fill="#7fd0c8"/><circle cx="32" cy="24" r="10" fill="#f6dcc0"/>
+ <circle cx="28.5" cy="23.5" r="1.4" fill="#2b2414"/><circle cx="35.5" cy="23.5" r="1.4" fill="#2b2414"/>
+ <path d="M28.5 28 Q32 31 35.5 28" fill="none" stroke="#2b2414" stroke-width="1.4" stroke-linecap="round"/>
+ <path d="M29 39 h6 M32 36 v6" stroke="#ffffff" stroke-width="2"/></svg>`;
+function openAngel(why){if(S.view>5||solved(S.view))return;S.angelOpen=true;S.angelWhy=why;save();renderAngel()}
+function renderAngel(){
+ const root=$('#angel-root');const v=S.view;
+ if(!S.started||S.submitted||v>5||solved(v)){root.innerHTML='';document.body.style.paddingBottom='';return}
+ if(!S.angelOpen){document.body.style.paddingBottom='';root.innerHTML=`<button class="angel-fab" data-act="angel-open" aria-label="呼叫小天使">${ANGEL_SVG}小天使</button>`;return}
+ const t=S.tiers[v]||0;
+ const mins=S.enter[v]?Math.floor((Date.now()-S.enter[v])/60000):0;
+ const say={allseen:'證物都看完了！接下來要用找到的數字打開證物箱的密碼鎖，要不要我給點提示？',time:`你們已經在這關想了 ${mins} 分鐘，要不要聽一點提示？`,wrong:'試了好幾次都沒開，我來幫忙！',manual:'需要幫忙嗎？提示一免費，越接近答案扣越多分。'}[S.angelWhy]||'需要幫忙嗎？';
+ let h=`<div class="angel-card" role="dialog" aria-label="小天使提示"><button class="x" data-act="angel-close" aria-label="關閉">×</button>
+ <div class="head">${ANGEL_SVG}<div><div class="name">防跌小天使</div><div class="say2">${say}</div></div></div>`;
+ for(let i=0;i<t;i++){const hn=HINTS[v][i];h+=`<div class="hint"><div class="lv">提示 ${i+1}${COST[i+1]?'・−'+COST[i+1]+' 分':'・免費'}</div>${hn[0]}${hn[1]!=='—'?`<br><span class="ref">${hn[1]}</span>`:''}</div>`}
+ if(t<3){const lab=['看提示一（免費）','看提示二（−2 分）','看答案（−4 分）'][t];h+=`<button class="btn ${t===0?'primary':''}" data-act="angel-tier">${lab}</button>`}
+ h+=` <button class="btn" data-act="angel-close">我們再想想</button></div>`;
+ root.innerHTML=h;
+ padForAngel();
+}
+function padForAngel(){const c=document.querySelector('.angel-card');document.body.style.paddingBottom=c?(c.offsetHeight+32)+'px':''}
+function tickAngel(){
+ if(!S.started||S.submitted)return;const v=S.view;
+ if(v>5||solved(v)||!S.enter[v]||S.angelOpen)return;
+ const mins=(Date.now()-S.enter[v])/60000, auto=S.auto[v]||0, m=S.angelMin;
+ if((auto<1&&mins>=m)||(auto<2&&mins>=m*2)){S.auto[v]=mins>=m*2?2:1;openAngel('time')}
+}
+
+/* ============ MODAL ============ */
+function openClue(id){
+ const c=SCENE.find(x=>x.id===id);S.seen[id]=true;
+ if(!solved(0)&&!S.allSeenPop&&SCENE.every(x=>S.seen[x.id])){S.allSeenPop=true;S.angelOpen=true;S.angelWhy='allseen'}
+ save();
+ $('#modal-root').innerHTML=`<div class="modal" data-act="close-modal"><div class="paper" role="dialog" aria-modal="true" aria-labelledby="ct"><button class="close" data-act="close-modal" aria-label="關閉">×</button>
+ <div class="no">證物 ${c.id}</div><h4 id="ct">${c.name}</h4><p>${c.text}</p>${c.tag?`<p style="font-size:14px;color:#6b5c40">${c.tagWhere}：</p><span class="tag">${c.tag}</span>`:''}</div></div>`;
+ render();const b=document.querySelector('.modal .close');b&&b.focus();
+}
+function closeModal(){$('#modal-root').innerHTML=''}
+
+/* ============ ACTIONS ============ */
+function failMsg(inputSel,msgSel,text){const m=$(msgSel);if(m){m.className='msg bad';m.textContent=text}const i=$(inputSel);if(i){i.classList.remove('shake');void i.offsetWidth;i.classList.add('shake')}}
+function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y)}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-act]');if(!t)return;
+ const a=t.dataset.act;
+ if(t.tagName==='INPUT')return;
+ if(a==='close-modal'){if(e.target===t||t.classList.contains('close'))closeModal();return}
+ if(a==='start'){S.team=($('#team').value||'').trim();S.angelMin=+$('#angelMin').value||3;S.started=true;S.startAt=Date.now();setView(0);save();render();return}
+ if(a==='go'){const i=+t.dataset.i;if(i<=S.unlocked){S.angelOpen=false;setView(i);save();render();window.scrollTo({top:0})}return}
+ if(a==='reset'){if(S.submitted){S=fresh();save();render();return}S.confirmReset=true;render();return}
+ if(a==='reset-no'){S.confirmReset=false;render();return}
+ if(a==='reset-yes'){S=fresh();save();render();return}
+ if(a==='angel-open'){S.angelOpen=true;S.angelWhy='manual';save();renderAngel();return}
+ if(a==='angel-close'){S.angelOpen=false;save();renderAngel();return}
+ if(a==='angel-tier'){const v=S.view;S.tiers[v]=Math.min(3,(S.tiers[v]||0)+1);save();render();return}
+ if(a==='clue'){openClue(t.dataset.id);return}
+ if(a==='try1'){const v=$('#code1').value.trim();S.s1=v;if(v==='3816')unlock(1);else{failMsg('#code1','#m1','鎖沒有開。箱上的四個圖示各對應房間裡哪樣東西？');wrongIn(0)}return}
+ if(a==='drug'){const i=+t.dataset.i;S.drugSel=S.drugSel===i?-1:i;save();render();return}
+ if(a==='bin'){if(S.drugSel<0)return;S.drugs[S.drugSel]=+t.dataset.j;S.drugSel=-1;save();render();return}
+ if(a==='try2'){const v=$('#code2').value.trim();S.s2=v;if(v==='1311')unlock(2);else{failMsg('#code2','#m2','鎖沒有開。重新檢查每個藥的分類，再數每一欄的數量。');wrongIn(1)}return}
+ if(a==='wit'){S.wit=t.dataset.id;save();render();return}
+ if(a==='ask'){const arr=S.asked[S.wit]||(S.asked[S.wit]=[]);const i=+t.dataset.i;if(!arr.includes(i))arr.push(i);save();render();return}
+ if(a==='pin'){const k=t.dataset.k;if(k==='清')S.pin='';else if(k==='⌫')S.pin=S.pin.slice(0,-1);else if(S.pin.length<4)S.pin+=k;
+  if(S.pin.length===4){if(S.pin==='0315'){S.pin='';unlock(3);S.angelOpen=false;setView(2);save();render();return}
+   S.pin='';save();render();const m=$('#m3');m.className='msg bad';m.textContent='密碼錯誤';wrongIn(2);return}
+  save();render();return}
+ if(a==='up'||a==='down'){const p=+t.dataset.p,q=a==='up'?p-1:p+1;[S.tl[p],S.tl[q]]=[S.tl[q],S.tl[p]];save();keepScroll(render);return}
+ if(a==='tl-check'){S.tlTries++;const ok=S.tl.filter((e,i)=>e===i).length;if(ok===8){if(S.unlocked<4)S.unlocked=4;S.angelOpen=false;save();render()}
+  else{save();keepScroll(render);const m=$('#m4');m.className='msg bad';m.textContent=`${ok} 張在正確位置。`;wrongIn(3)}return}
+ if(a==='assess-try'){clean(S);S.assessTries++;const A=S.assess,errs=[];
+  if(A.ortho!==1||A.leg!==1)errs.push('測試判讀（A／B）有誤');
+  if(A.direct!==DIRECT_ANS)errs.push('直接列入高危的條件（C）不對');
+  const need=REASSESS.map((r,i)=>r[1]?i:-1).filter(i=>i>=0),miss=need.filter(i=>!A.re.includes(i)).length,extra=A.re.filter(i=>!REASSESS[i][1]).length;
+  if(miss||extra)errs.push(`再評估時機（D）${miss?'漏選 '+miss+' 項':''}${miss&&extra?'、':''}${extra?'多選 '+extra+' 項':''}`);
+  const tot=morseTotal();if(tot!==125)errs.push(`Morse 總分 ${tot} 分不對`);
+  if(!errs.length){if(S.unlocked<5)S.unlocked=5;S.angelOpen=false;save();render();return}
+  save();keepScroll(render);const m=$('#m5');if(m){m.className='msg bad';m.textContent=errs.join('；')+'。'}wrongIn(4);return}
+ if(a==='assess-reset'){S.assessTries=0;S.assessResets++;save();render();return}
+ if(a==='prev-check'){clean(S);S.prevTries++;const miss=PREV.filter((p,i)=>p[1]&&!S.prev.includes(i)).length,extra=S.prev.filter(i=>!PREV[i][1]).length;
+  if(!miss&&!extra){if(S.unlocked<6)S.unlocked=6;S.angelOpen=false;save();render();return}
+  save();keepScroll(render);const m=$('#m6');m.className='msg bad';m.textContent=`${miss?'還有 '+miss+' 項該做的沒選':''}${miss&&extra?'；':''}${extra?extra+' 項不該做的被選了':''}。`;wrongIn(5);return}
+ if(a==='rewind'){S.unlocked=8;S.view=8;S.rewound=false;save();render();window.scrollTo({top:0});return}
+ if(a==='rewind-skip'){if(rwTimer)cancelAnimationFrame(rwTimer);S.rewound=true;save();render();return}
+ if(a==='submit'){if(S.report.cause<0)return;S.submitted=true;S.endAt=Date.now();S.unlocked=7;S.view=7;S.rewound=false;S.angelOpen=false;save();render();window.scrollTo({top:0});return}
+});
+document.addEventListener('change',e=>{
+ const t=e.target,a=t.dataset&&t.dataset.act;if(!a)return;const i=+t.dataset.i;
+ const toggle=(arr)=>{const k=arr.indexOf(i);if(t.checked&&k<0)arr.push(i);if(!t.checked&&k>=0)arr.splice(k,1)};
+ if(a==='morse'){S.morse[i]=+t.value;save();keepScroll(render);return}
+ if(a==='as-ortho'){S.assess.ortho=i}else if(a==='as-leg'){S.assess.leg=i}else if(a==='as-direct'){S.assess.direct=i}else if(a==='as-re'){toggle(S.assess.re)}
+ else if(a==='prev'){toggle(S.prev)}else if(a==='cause'){S.report.cause=i}else if(a==='risk'){toggle(S.report.risks)}else if(a==='her'){toggle(S.report.herrings)}else return;
+ save();keepScroll(render);
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='code1')S.s1=t.value;if(t.id==='code2')S.s2=t.value});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){closeModal();if(S.angelOpen){S.angelOpen=false;renderAngel()}}
+ const t=e.target;
+ if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('hs')){e.preventDefault();openClue(t.dataset.id)}
+ if(e.key==='Enter'&&t.id==='code1')document.querySelector('[data-act="try1"]').click();
+ if(e.key==='Enter'&&t.id==='code2')document.querySelector('[data-act="try2"]').click();
+});
+setInterval(()=>{const c=$('#clock');if(c&&S.started&&!S.endAt)c.textContent=fmt(elapsed());tickAngel()},1000);
+
+/* ============ BOOT ============ */
+function start(data){
+ if(data&&data.state)S=clean(Object.assign(fresh(),data.state));else{const l=load();if(l)S=l}
+ S.confirmReset=false;render();
+}
+window.claude?.hot?.snapshot?.(()=>({state:S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+})();
+</script>
+
+<script src="../config.js"></script>
+<script src="../gate.js" data-game="fall"></script>
+</body></html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教學遊戲館 管理後台</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fffaf5;--ink:#3a1d12;--mut:#7a4630;--hi:#ffdcbf;--card:#fff;--btn:#d9622b;--acc:#c4462a;--line:#f0dfd3;--bar:#f0a070}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+.band{padding:clamp(24px,4vw,44px) max(4vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--hi)}
+header .in{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4vw,38px);font-weight:900;line-height:1.1}
+h2{font-size:19px;font-weight:900;margin:28px 0 12px}
+.who{font-weight:700;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--btn);color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:#ffffffa6;color:var(--acc)}
+:focus-visible{outline:3px solid #f2b134;outline-offset:2px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.filters label{display:grid;gap:4px;font-size:13.5px;font-weight:700;color:var(--mut)}
+.filters select,.filters input{min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.kpi b{display:block;font-size:clamp(28px,4vw,40px);font-weight:900;line-height:1.05;color:var(--acc)}
+.kpi span{font-size:14px;color:var(--mut);font-weight:700}
+.bar{display:grid;grid-template-columns:minmax(8em,16em) minmax(0,1fr) 9em;gap:10px;align-items:center;margin-bottom:8px;font-size:14.5px}
+.bar .t{height:16px;background:#ffeadb;border-radius:4px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--bar);border-radius:4px}
+.bar em{font-style:normal;text-align:right;font-weight:700}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#fff3ea;font-weight:900;position:sticky;top:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--mut)}
+#gate{max-width:440px;margin:8vh auto;text-align:center;background:#fff;border-radius:22px;padding:28px 24px;box-shadow:0 18px 50px #c4462a26}
+#gate p{color:var(--mut)}
+.hide{display:none!important}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{grid-template-columns:minmax(0,1fr) 7em}.bar .t{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in"><h1>教學遊戲館 管理後台</h1><div class="who"><span id="me"></span><button class="ghost hide" id="out" type="button">登出</button></div></div></header>
+
+<section id="gate" class="hide">
+ <h2 style="margin-top:0">請用管理員的 Google 帳號登入</h2>
+ <p id="gmsg">只有管理員能看到登入紀錄。</p>
+ <button id="login" type="button" style="width:100%">使用 Google 帳號登入</button>
+</section>
+
+<main class="band hide" id="main"><div class="in">
+ <div class="filters">
+  <label>遊戲<select id="fg"><option value="">全部遊戲</option></select></label>
+  <label>起日<input type="date" id="fs"></label>
+  <label>迄日<input type="date" id="fe"></label>
+  <label>搜尋姓名或 Email<input type="search" id="fq" placeholder="輸入關鍵字"></label>
+  <button type="button" id="reload">重新整理</button>
+  <button type="button" class="ghost" id="csv" style="border:1.5px solid var(--line)">下載 Excel（CSV）</button>
+ </div>
+ <p class="muted" id="status" aria-live="polite">讀取中…</p>
+ <div class="kpis" id="kpis"></div>
+ <h2>各遊戲使用情形</h2><div id="bars"></div>
+ <h2>使用者</h2><div class="scroll"><table><thead><tr><th>姓名</th><th>Email</th><th>次數</th><th>總使用時間</th><th>玩過的遊戲</th><th>最近使用</th></tr></thead><tbody id="people"></tbody></table></div>
+ <h2>每次登入紀錄</h2><div class="scroll"><table><thead><tr><th>開始時間</th><th>姓名</th><th>Email</th><th>遊戲</th><th>使用時間</th><th>最後活動</th><th>裝置</th><th>成績</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <p class="muted" style="font-size:13.5px;margin-top:10px">使用時間只計算畫面開在遊戲上的時間（切到別的分頁或鎖螢幕不算），每 20 秒更新一次。</p>
+</div></main>
+
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+{
+const CFG=window.SHH_GAMES_CONFIG,R=CFG.root||"gameLogs";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app=firebase.initializeApp(CFG.firebase,"shhadmin"),auth=app.auth(),db=app.database();
+const TITLE=Object.fromEntries(CFG.games.map(g=>[g.id,g.title]));
+$("fg").insertAdjacentHTML("beforeend",CFG.games.map(g=>`<option value="${esc(g.id)}">${esc(g.title)}</option>`).join(""));
+const pad=n=>String(n).padStart(2,"0");
+const dt=ms=>{if(!ms)return"—";const d=new Date(ms);return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const dur=s=>{s=Math.max(0,s|0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h} 小時 ${m} 分`:m?`${m} 分 ${r} 秒`:`${r} 秒`};
+const res=o=>o?Object.entries(o).map(([k,v])=>`${k}：${v}`).join("、"):"";
+let ALL=[];
+
+$("login").onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});auth.signInWithPopup(p).catch(e=>{if(/popup-blocked|not-supported/.test(e.code||""))auth.signInWithRedirect(p);else $("gmsg").textContent="登入沒有成功，請再試一次。"})};
+$("out").onclick=()=>auth.signOut();
+auth.getRedirectResult().catch(()=>{});
+auth.onAuthStateChanged(u=>{
+ $("me").textContent=u?(u.displayName||u.email):"";$("out").classList.toggle("hide",!u);
+ const ok=u&&u.emailVerified&&CFG.admins.map(a=>a.toLowerCase()).includes((u.email||"").toLowerCase());
+ $("gate").classList.toggle("hide",!!ok);$("main").classList.toggle("hide",!ok);
+ if(u&&!ok)$("gmsg").textContent=`${u.email} 沒有管理權限，請換管理員帳號登入。`;
+ if(ok)load();
+});
+
+function load(){
+ $("status").textContent="讀取中…";
+ const t=setTimeout(()=>{$("status").textContent="讀取太久，請按「重新整理」。"},10000);
+ db.ref(R+"/sessions").orderByChild("start").limitToLast(5000).once("value").then(snap=>{
+  clearTimeout(t);ALL=[];snap.forEach(c=>{const v=c.val()||{};ALL.push({id:c.key,...v})});ALL.reverse();draw();
+ }).catch(e=>{clearTimeout(t);$("status").textContent="讀取失敗："+(/permission/i.test(e.message)?"Firebase 規則還沒設定好，或這個帳號沒有讀取權限。":e.message)});
+}
+
+function filtered(){
+ const g=$("fg").value,q=$("fq").value.trim().toLowerCase();
+ const s=$("fs").value?new Date($("fs").value+"T00:00:00").getTime():0;
+ const e=$("fe").value?new Date($("fe").value+"T23:59:59").getTime():Infinity;
+ return ALL.filter(r=>(!g||r.game===g)&&(r.start||0)>=s&&(r.start||0)<=e&&(!q||(String(r.name)+" "+String(r.email)).toLowerCase().includes(q)));
+}
+
+function draw(){
+ const L=filtered();
+ const users=new Map();for(const r of L){const u=users.get(r.uid)||{name:r.name,email:r.email,n:0,sec:0,games:new Set(),last:0};u.n++;u.sec+=r.activeSec||0;u.games.add(r.game);u.last=Math.max(u.last,r.last||r.start||0);users.set(r.uid,u)}
+ const tot=L.reduce((a,r)=>a+(r.activeSec||0),0);
+ $("status").textContent=ALL.length?`共 ${ALL.length} 筆紀錄，篩選後 ${L.length} 筆。`:"目前還沒有人登入過。";
+ $("kpis").innerHTML=[[users.size,"登入人數"],[L.length,"使用次數"],[(tot/3600).toFixed(1),"總使用時數"],[L.length?Math.round(tot/L.length/60):0,"平均每次（分鐘）"]].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+ const per=CFG.games.map(g=>{const rs=L.filter(r=>r.game===g.id);return {t:g.title,n:rs.length,u:new Set(rs.map(r=>r.uid)).size,sec:rs.reduce((a,r)=>a+(r.activeSec||0),0)}}).sort((a,b)=>b.n-a.n);
+ const mx=Math.max(1,...per.map(p=>p.n));
+ $("bars").innerHTML=per.map(p=>`<div class="bar"><span>${esc(p.t)}</span><span class="t"><i style="width:${p.n/mx*100}%"></i></span><em>${p.u} 人 · ${p.n} 次</em></div>`).join("");
+ $("people").innerHTML=[...users.values()].sort((a,b)=>b.last-a.last).map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td class="n">${u.n}</td><td class="n">${dur(u.sec)}</td><td class="n">${u.games.size}</td><td>${dt(u.last)}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">沒有資料</td></tr>`;
+ $("rows").innerHTML=L.slice(0,1000).map(r=>`<tr><td>${dt(r.start)}</td><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(TITLE[r.game]||r.title||r.game)}</td><td class="n">${dur(r.activeSec)}</td><td>${dt(r.last)}</td><td>${esc(r.device)}</td><td>${esc(res(r.result))}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">沒有資料</td></tr>`;
+}
+["fg","fs","fe"].forEach(i=>$(i).addEventListener("change",draw));$("fq").addEventListener("input",draw);$("reload").onclick=load;
+
+$("csv").onclick=()=>{
+ const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+ const lines=[["開始時間","姓名","Email","遊戲","使用秒數","使用時間","最後活動","裝置","成績"].join(",")];
+ for(const r of filtered())lines.push([dt(r.start),r.name,r.email,TITLE[r.game]||r.title||r.game,r.activeSec||0,dur(r.activeSec),dt(r.last),r.device,res(r.result)].map(q).join(","));
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv"}));
+ const d=new Date();a.download=`遊戲使用紀錄_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+}
+</script>
+</body>
+</html>
